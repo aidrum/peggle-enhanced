@@ -110,6 +110,7 @@ namespace Sexy
             // in octaves, clamped to +/-1.
             mSound.Pitch = Math.Clamp(mPitch / 12f, -1f, 1f);
             mSound.Play();
+            OpenALDirectChannels.Apply(mSound, mSound.Pan != 0f);
             return true;
         }
 

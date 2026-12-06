@@ -233,6 +233,7 @@ namespace Sexy
 
                 track.Instance.Volume = mVolume;
                 track.Instance.Play();
+                OpenALDirectChannels.Apply(track.Instance);
 
                 mWakeEvent.Set();
             }
