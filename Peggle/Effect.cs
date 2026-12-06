@@ -1986,7 +1986,6 @@ namespace Sexy
         {
             int aStart = 0;
             int aFadeOut = 0x28;
-            g.SetColorizeImages(true);
             int anAlpha = 10;
             if (mUpdateCnt < aStart + 10)
             {
@@ -2004,6 +2003,10 @@ namespace Sexy
                     return;
                 }
             }
+            // Port fix: colorizing is turned on only past the early returns. The original turned it on first and
+            // returned without turning it off for a sparkle just born or nearly faded, so the next effect drawn
+            // (the ball sinking into a portal) was colorized with this near-transparent green and didn't show.
+            g.SetColorizeImages(true);
             int aH = SexyUtil.gPhysicalDisplayHeight;
             if (mFlags == 0)
             {
@@ -2033,7 +2036,9 @@ namespace Sexy
             g.SetColor(SexyUtil.MakeColor(0xffffff));
             foreach (Ball aBall in aBoard.mBalls)
             {
-                if (aBall.mFlagFE || aBall.mFlag11C)
+                // Port fix: not while the ball is inside a portal (SetHoleOut hides it): redrawing it here
+                // left it sitting on the portal over the ball-into-hole animation until it came out.
+                if ((aBall.mFlagFE || aBall.mFlag11C) && aBall.mHoleOutCounter == 0)
                 {
                     Transform aTrans = new Transform();
                     int aClipY = g.mClipRect.mY;
