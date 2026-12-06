@@ -503,12 +503,15 @@ namespace Sexy
             int aGameRight = mApp.mWidth;
             int aWindowLeft = 0;
             int aWindowRight = aGameRight;
+#if PEGGLE_IPHONE
             ScreenScales s = mApp.mScreenScales;
             if (s.mTransX > 0 && s.mScaleFactor > 0)
             {
                 aWindowLeft = (int)Math.Floor(-s.mTransX / s.mScaleFactor);
                 aWindowRight = (int)Math.Ceiling((s.mWidth - s.mTransX) / s.mScaleFactor);
             }
+#endif
+            // HD is letterboxed to 4:3: the bars reach the game's edges only.
             // The 960-wide layout's edges: the bars end there. Port: with PC Controls the wheel strip is gone and
             // the board centred, so they reach the board's edges (right-handed bars, ThunderballApp.IsLeftHanded).
             int aLeftEdge = SexyUtil.gGutterWidth;

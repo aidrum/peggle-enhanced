@@ -316,6 +316,10 @@ namespace Sexy
         {
             theLeft = 0;
             theRight = 0;
+#if !PEGGLE_IPHONE
+            // Port (HD): letterboxed to 4:3, so nothing lays itself out past the game.
+            return;
+#endif
             SexyAppBase app = GlobalStaticVars.gSexyAppBase;
             ScreenScales s = app.mScreenScales;
             if (s.mTransX <= 0 || s.mScaleFactor <= 0)

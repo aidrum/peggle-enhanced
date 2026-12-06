@@ -1274,11 +1274,16 @@ namespace Sexy
             }
             else
             {
+#if PEGGLE_IPHONE
+                // The whole window: the ultrawide margins draw past the game.
                 ScreenScales s = GlobalStaticVars.gSexyAppBase.mScreenScales;
                 aClipRect = new TRect(0 - (int)(s.mTransX / s.mScaleFactor), 0 - (int)(s.mTransY / s.mScaleFactor),
                     (int)(s.mWidth / s.mScaleFactor), (int)(s.mHeight / s.mScaleFactor)
                     );
-                //aClipRect = new TRect(0, 0, GlobalStaticVars.gSexyAppBase.mWidth, GlobalStaticVars.gSexyAppBase.mHeight);
+#else
+                // Port (HD): letterboxed to the game's 4:3; nothing draws in the bars around it.
+                aClipRect = new TRect(0, 0, GlobalStaticVars.gSexyAppBase.mWidth, GlobalStaticVars.gSexyAppBase.mHeight);
+#endif
             }
             mClipRect = aClipRect;
         }

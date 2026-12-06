@@ -252,6 +252,10 @@ namespace Sexy
         {
             base.Initialize();
             ScaleWindowForDpi();
+#if !PEGGLE_IPHONE
+            // Port addition (HD): the window stays 4:3; full screen and maximized still letterbox.
+            WindowAspectLock.Init(this);
+#endif
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -314,6 +318,9 @@ namespace Sexy
 
         protected override void Update(GameTime gameTime)
         {
+#if !PEGGLE_IPHONE
+            WindowAspectLock.Update(this, gameTime);
+#endif
             if (!base.IsActive && !DebugScript.Active)
             {
                 return;
@@ -374,6 +381,9 @@ namespace Sexy
                 base.GraphicsDevice.Clear(Color.Black);
                 long aStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 GlobalStaticVars.gSexyAppBase.DrawGame(gameTime);
+#if !PEGGLE_IPHONE
+                ClearLetterbox();
+#endif
                 base.Draw(gameTime);
                 if (gPerf)
                 {
@@ -382,6 +392,63 @@ namespace Sexy
                 DebugScript.AfterDraw(base.GraphicsDevice);
             }
         }
+
+#if !PEGGLE_IPHONE
+        /// <summary>
+        /// Port addition (HD): blacks out the letterbox bars around the 4:3 game after it has drawn. The clip rect
+        /// (Graphics.ClearClipRect) keeps plain image draws inside the game, but rotated and transformed ones (the
+        /// main menu's sun glow) aren't clipped by it, so anything that still reached the bars is covered here.
+        /// </summary>
+        private void ClearLetterbox()
+        {
+            SexyAppBase app = GlobalStaticVars.gSexyAppBase;
+            GraphicsDevice aDevice = base.GraphicsDevice;
+            if (app == null || aDevice.GetRenderTargets().Length != 0)
+            {
+                return;
+            }
+            int aScreenW = aDevice.PresentationParameters.BackBufferWidth;
+            int aScreenH = aDevice.PresentationParameters.BackBufferHeight;
+            TRect aGame = app.mScreenScales.Scale(new TRect(0, 0, app.mWidth, app.mHeight));
+            int aLeft = Math.Clamp(aGame.mX, 0, aScreenW);
+            int aTop = Math.Clamp(aGame.mY, 0, aScreenH);
+            int aRight = Math.Clamp(aGame.mX + aGame.mWidth, aLeft, aScreenW);
+            int aBottom = Math.Clamp(aGame.mY + aGame.mHeight, aTop, aScreenH);
+            if (aLeft == 0 && aTop == 0 && aRight == aScreenW && aBottom == aScreenH)
+            {
+                return;
+            }
+            if (mLetterboxBatch == null)
+            {
+                mLetterboxBatch = new SpriteBatch(aDevice);
+                mLetterboxPixel = new Texture2D(aDevice, 1, 1);
+                mLetterboxPixel.SetData(new[] { Color.White });
+            }
+            // Backbuffer pixels, over the whole screen whatever viewport the game left set.
+            Viewport aViewport = aDevice.Viewport;
+            aDevice.Viewport = new Viewport(0, 0, aScreenW, aScreenH);
+            mLetterboxBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            FillBlack(0, 0, aLeft, aScreenH);
+            FillBlack(aRight, 0, aScreenW - aRight, aScreenH);
+            FillBlack(aLeft, 0, aRight - aLeft, aTop);
+            FillBlack(aLeft, aBottom, aRight - aLeft, aScreenH - aBottom);
+            mLetterboxBatch.End();
+            aDevice.Viewport = aViewport;
+        }
+
+        private SpriteBatch mLetterboxBatch;
+
+        private Texture2D mLetterboxPixel;
+
+        private void FillBlack(int x, int y, int w, int h)
+        {
+            if (w > 0 && h > 0)
+            {
+                mLetterboxBatch.Draw(mLetterboxPixel, new Rectangle(x, y, w, h), Color.Black);
+            }
+        }
+#endif
 
         public void HandleInput(GameTime gameTime)
         {
