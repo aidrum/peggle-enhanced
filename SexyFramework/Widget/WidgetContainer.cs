@@ -394,7 +394,7 @@ namespace Sexy
 
         public virtual void UpdateAll(ModalFlags theFlags)
         {
-            new AutoModalFlags(theFlags, mWidgetFlagsMod);
+            theFlags.ModFlags(ref mWidgetFlagsMod); // Port: ModalFlags is a by-value struct, so this scopes like C++ AutoModalFlags (AutoModalFlags only modified its own copy)
             if ((theFlags.GetFlags() & 2) != 0)
             {
                 MarkDirty();
@@ -433,7 +433,7 @@ namespace Sexy
 
         public void UpdateFAll(ModalFlags theFlags, float theFrac)
         {
-            new AutoModalFlags(theFlags, mWidgetFlagsMod);
+            theFlags.ModFlags(ref mWidgetFlagsMod); // Port: ModalFlags is a by-value struct, so this scopes like C++ AutoModalFlags (AutoModalFlags only modified its own copy)
             if ((theFlags.GetFlags() & 1) != 0)
             {
                 UpdateF(theFrac);
@@ -466,7 +466,7 @@ namespace Sexy
             {
                 mWidgetManager.FlushDeferredOverlayWidgets(mPriority);
             }
-            new AutoModalFlags(theFlags, mWidgetFlagsMod);
+            theFlags.ModFlags(ref mWidgetFlagsMod); // Port: ModalFlags is a by-value struct, so this scopes like C++ AutoModalFlags (AutoModalFlags only modified its own copy)
             if (mClip && (theFlags.GetFlags() & 8) != 0)
             {
                 g.ClipRect(0, 0, mWidth, mHeight);
