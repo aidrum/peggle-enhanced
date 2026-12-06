@@ -154,12 +154,46 @@ namespace Sexy
             }
         }
 
+        /// <summary>
+        /// Port addition (mouse hover). The iOS buttons have no hover look: the over cel is the normal
+        /// cel, and mOverAlpha's fade-in (enter) and fade-out (leave) drew that translucent art twice, so
+        /// the button flashed brighter for a moment and went back to normal. With a mouse the button now
+        /// shows its lit cel (the down cel, as the blink pulse does) and stays lit while hovered, as on
+        /// PC; that's only the big blue/purple/orange buttons, whose down cel is that lit look. Other
+        /// buttons, and touch, just get no fade over the normal cel.
+        /// </summary>
         public override void Draw(Graphics g)
         {
             if (!mDraw)
             {
                 return;
             }
+            TRect anOverRect = mOverRect;
+            double anOverAlpha = mOverAlpha;
+            if (mOverRect.Equals(mNormalRect))
+            {
+                if (mHasOverlay && !Main.IsMobile && !mDownRect.Equals(mNormalRect) && mDownRect.mWidth > 0 && mDownRect.mHeight > 0)
+                {
+                    mOverRect = mDownRect;
+                }
+                else
+                {
+                    mOverAlpha = 0.0;
+                }
+            }
+            try
+            {
+                DrawThunder(g);
+            }
+            finally
+            {
+                mOverRect = anOverRect;
+                mOverAlpha = anOverAlpha;
+            }
+        }
+
+        private void DrawThunder(Graphics g)
+        {
             g.SetColorizeImages(true);
             g.SetColor(new Color(255, 255, 255, (int)(mFadeAlpha * 255.0f)));
             if (mFontColor != ButtonFontColor.NONE)
