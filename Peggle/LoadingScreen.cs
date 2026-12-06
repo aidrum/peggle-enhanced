@@ -625,7 +625,9 @@ namespace Sexy
 #if PEGGLE_IPHONE
             int x = (int)((int)(theLight * 13.9f + 224.0f) * H / 600.0 + LOADING_LEFT_OFFSET);
 #else
-            int x = (int)((int)(theLight * LOAD_BAR_X_END + 224.0f) * H / 600.0 + LOADING_LEFT_OFFSET);
+            // Port fix: rounded, not truncated to a whole PC px (1.28 screen px), so each light sits on its
+            // segment of the bar.
+            int x = (int)((theLight * LOAD_BAR_X_END + 224.0f) * H / 600.0 + LOADING_LEFT_OFFSET + 0.5);
 #endif
             g.DrawImage(lights, x, y, src);
         }

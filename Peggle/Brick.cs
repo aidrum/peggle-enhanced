@@ -54,6 +54,13 @@ namespace Sexy
 
         public int mCurvePoints;                                  // 0x114
 
+        /// <summary>
+        /// Port addition: the level left mCurvePoints out, so it took the default: 1 on iOS, but 2 on PC
+        /// (PeggleNights.exe Brick::SyncState 0x495580), whose curved bricks have twice the sides. With PC Peg
+        /// Size the outline is built with the PC default (CurvePointsToBuild).
+        /// </summary>
+        public bool mCurvePointsDefault;
+
         public int mBrickType;                                    // 0x118
 
         public int[] mCorners = new int[4];                       // 0x11c
@@ -114,9 +121,11 @@ namespace Sexy
 
         public override void SyncState(DataSync theSync)
         {
-            int defaultCurvePoints = 1;
+            // Port addition: PC-format data (PC replays) leaves out PC's default, 2.
+            int defaultCurvePoints = theSync.mPCFormat ? 2 : 1;
             SyncCommon(theSync, mSyncType == 3);
-            if (theSync.GetReader() != null)
+            bool aReading = theSync.GetReader() != null;
+            if (aReading)
             {
                 mBrickType = BRICK_CURVED;
                 mCurvePoints = defaultCurvePoints;
@@ -129,6 +138,11 @@ namespace Sexy
             if (mCurvePoints != 2)
             {
                 hasCurvePoints = mBrickType != BRICK_STRAIGHT;
+            }
+            if (mCurvePointsDefault && mCurvePoints == defaultCurvePoints)
+            {
+                // Port addition: a defaulted count stays left out, so it reads back as defaulted (the same value).
+                hasCurvePoints = false;
             }
             bool hasLeftAngle = mLeftAngle != 0.0f;
             bool hasRightAngle = mRightAngle != 0.0f;
@@ -164,6 +178,10 @@ namespace Sexy
             if (hasCurvePoints)
             {
                 theSync.SyncByte(ref mCurvePoints);
+            }
+            if (aReading)
+            {
+                mCurvePointsDefault = !hasCurvePoints && !theSync.mPCFormat;
             }
             if (hasLeftAngle)
             {
@@ -216,6 +234,16 @@ namespace Sexy
         }
 
         /// <summary>
+        /// Port addition: the curve points the outline is built with: PC's default (2) for a defaulted count
+        /// with PC Peg Size on (a replay's own mode while it's watched), else mCurvePoints. It changes the
+        /// hitbox too, as on PC.
+        /// </summary>
+        private int CurvePointsToBuild()
+        {
+            return mCurvePointsDefault && PegInfo.mPCSized ? 2 : mCurvePoints;
+        }
+
+        /// <summary>
         /// Builds the outline: the inner edge from the high-angle end to the low one, then the
         /// outer edge back, each curved (mCurvePoints intermediate points) or straight per type,
         /// centred on the midpoint of the two edges plus the offset.
@@ -234,7 +262,7 @@ namespace Sexy
                 curvedInner = false;
                 curvedOuter = false;
             }
-            int segs = Math.Max(mCurvePoints, 0);
+            int segs = Math.Max(CurvePointsToBuild(), 0);
             SexyVector2 p1 = new SexyVector2();
             SexyVector2 p2 = new SexyVector2();
             int count = 5;

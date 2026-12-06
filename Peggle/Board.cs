@@ -3273,21 +3273,22 @@ namespace Sexy
                 return;
             }
             PCAimAt(theX, theY);
-#if PEGGLE_IPHONE
-            mDialWidget.PressButton();
-#else
             // MouseDown moves the aim point to the raw click, which is off zoomed in (and drops the sub-pixel
-            // part), so keep the one PCAimAt just set.
+            // part), so keep the one PCAimAt just set. On iPhone the fire button's MouseDown is at (0, 0): the
+            // gun, not yet turned to the new aim point, turned to the board's top-left corner and fired left.
             int aMouseX = mLogicMgr.mMouseX;
             int aMouseY = mLogicMgr.mMouseY;
             float aFracX = mLogicMgr.mMouseFracX;
             float aFracY = mLogicMgr.mMouseFracY;
+#if PEGGLE_IPHONE
+            mDialWidget.PressButton();
+#else
             mLogicMgr.MouseDown(theX, theY, 1, false, false);
+#endif
             mLogicMgr.mMouseX = aMouseX;
             mLogicMgr.mMouseY = aMouseY;
             mLogicMgr.mMouseFracX = aFracX;
             mLogicMgr.mMouseFracY = aFracY;
-#endif
         }
 
         public override void MouseWheel(int theDelta)

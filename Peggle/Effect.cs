@@ -2040,7 +2040,17 @@ namespace Sexy
                     g.mClipRect.mY = aBoard.mBoardRect.mY;
                     aBall.Draw(g);
                     g.SetDrawMode(1);
-                    g.DrawImageTransform(Res.IMAGE_SPOOKYEYES, aTrans, BoardToScreen(aBall.mDrawX), BoardToScreen(aBall.mDrawY));
+                    if (PegInfo.mPCSized)
+                    {
+                        // Port addition: the eyes at the PC-sized ball's scale (Ball.Draw draws it 2r across).
+                        int aH = SexyUtil.gPhysicalDisplayHeight;
+                        g.DrawImageTransformF(Res.IMAGE_SPOOKYEYES, aBall.GetPCBallTransform(),
+                            aBall.mDrawX * aH / 600.0f, aBall.mDrawY * aH / 600.0f);
+                    }
+                    else
+                    {
+                        g.DrawImageTransform(Res.IMAGE_SPOOKYEYES, aTrans, BoardToScreen(aBall.mDrawX), BoardToScreen(aBall.mDrawY));
+                    }
                     g.SetDrawMode(0);
                     g.mClipRect.mY = aClipY;
                 }

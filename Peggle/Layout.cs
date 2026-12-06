@@ -401,7 +401,9 @@ namespace Sexy
         public static int LOADING_SPAWN_PARTICLES_START = -7;
         public static int LOADING_START_BUTTON_X = 317;
         public static int LOADING_START_BUTTON_Y = 560;
-        public static float LOAD_BAR_X_END = 12.5f;
+        // Port fix: 12.5 originally, which spaced the loading lights 16 px apart on the iPad bars, whose baked
+        // segments are ~16.2 px apart, so the lights drifted up to 5 px left of them.
+        public static float LOAD_BAR_X_END = 12.65f;
         public static int LOGICMGR_BEGIN_TURN_TEXT_MOVETO_X = 430;
         public static int LOGICMGR_BEGIN_TURN_TEXT_MOVETO_Y = 300;
         public static int LOGICMGR_BEGIN_TURN_TEXT_Y = 90;

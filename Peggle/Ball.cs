@@ -573,7 +573,10 @@ namespace Sexy
 
         private const float FIREBALL_ART_FILL = 27.56f / 34.0f;
 #else
-        private const float BALL_ART_FILL = 1.0f;
+        // 20 of 22 px: the port pads the HD ball and shadow atlas entries (data_res atlasImageMap.dat) with a
+        // transparent pixel, as the iPhone cels have a margin; the original's 20x20 ones end at the ball's
+        // outline, which got cut flat wherever the ball was drawn scaled.
+        private const float BALL_ART_FILL = 20.0f / 22.0f;
 
         private const float FIREBALL_ART_FILL = 33.80f / 38.0f;
 #endif
@@ -592,6 +595,15 @@ namespace Sexy
                 aTransform.RotateRad(theRot);
             }
             return aTransform;
+        }
+
+        /// <summary>
+        /// Port addition (PC Peg Size): the scale the ball art is drawn at, for overlays made to fit it (the
+        /// spooky ball's eyes).
+        /// </summary>
+        public Transform GetPCBallTransform()
+        {
+            return GetPCSizeTransform(Res.IMAGE_BALL, BALL_ART_FILL, 0.0f);
         }
 
         public void SetElectrified(bool on, int theSoundDelay)

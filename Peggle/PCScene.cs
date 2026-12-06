@@ -97,8 +97,9 @@ namespace Sexy
             int aSide = Math.Min(theSrc.mWidth / 2, (int)Math.Round(theSidePC * S));
             int h = theSrc.mHeight;
             int aRightX = mWindowX + mWindowW - aSide;
-            // The middle reaches a pixel under each side piece, so no seam shows.
-            g.DrawImage(theImage, new TRect(mWindowX + aSide - 1, aY, Math.Max(0, aRightX - mWindowX - aSide) + 2, h),
+            // The middle butts up against the side pieces exactly (whole pixels, so no gap): overlapping them
+            // blended the faded bright copy (HILLBRIGHT) twice there, leaving a light seam.
+            g.DrawImage(theImage, new TRect(mWindowX + aSide, aY, Math.Max(0, aRightX - mWindowX - aSide), h),
                 new TRect(theSrc.mX + aSide, theSrc.mY, theSrc.mWidth - aSide * 2, h));
             g.DrawImage(theImage, new TRect(mWindowX, aY, aSide, h), new TRect(theSrc.mX, theSrc.mY, aSide, h));
             g.DrawImage(theImage, new TRect(aRightX, aY, aSide, h), new TRect(theSrc.mX + theSrc.mWidth - aSide, theSrc.mY, aSide, h));

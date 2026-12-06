@@ -397,8 +397,8 @@
             <atlas-entry id="IMAGE_SPIN_RIMLIGHT" x="1582" y="309" width="24" height="24"/>
             <atlas-entry id="IMAGE_GUIDERECT" x="1102" y="368" width="22" height="22"/>
             <atlas-entry id="IMAGE_GUIDERECT2" x="1969" y="198" width="7" height="62"/>
-            <atlas-entry id="IMAGE_BALL" x="1743" y="388" width="20" height="20"/>
-            <atlas-entry id="IMAGE_BALLSHADOW" x="585" y="421" width="20" height="20"/>
+            <atlas-entry id="IMAGE_BALL" x="1742" y="387" width="22" height="22"/>
+            <atlas-entry id="IMAGE_BALLSHADOW" x="584" y="420" width="22" height="22"/>
             <atlas-entry id="IMAGE_GUIDEPOINT" x="2010" y="92" width="12" height="12"/>
         </atlas>
         <image id="IMAGE_SCREENFRAMELEFT" format="a4r4g4b4" path="images/1024x768/game/screenframeleft.txz"/>
