@@ -251,6 +251,54 @@ namespace Sexy
         protected override void Initialize()
         {
             base.Initialize();
+            ScaleWindowForDpi();
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDpiForSystem();
+
+        /// <summary>
+        /// Port addition (Windows display scaling): the exe declares itself DPI aware (app.manifest), so Windows
+        /// no longer renders it small and stretches it (which looked pixelated), and window sizes are real
+        /// pixels. The starting window is scaled by the display's scale (125%, 150%...) so it opens as large on
+        /// screen as before, but sharp; it's kept inside the screen.
+        /// </summary>
+        private void ScaleWindowForDpi()
+        {
+            if (!OperatingSystem.IsWindows() || IsMobile)
+            {
+                return;
+            }
+            float aScale;
+            try
+            {
+                aScale = GetDpiForSystem() / 96.0f;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+            if (aScale <= 1.0f)
+            {
+                return;
+            }
+            int aWidth = Main.graphics.PreferredBackBufferWidth;
+            int aHeight = Main.graphics.PreferredBackBufferHeight;
+            if (aWidth <= 0 || aHeight <= 0)
+            {
+                return;
+            }
+            // Leave room for the taskbar and title bar.
+            DisplayMode aMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            float aFit = Math.Min(aMode.Width * 0.9f / aWidth, aMode.Height * 0.85f / aHeight);
+            aScale = Math.Min(aScale, aFit);
+            if (aScale <= 1.0f)
+            {
+                return;
+            }
+            Main.graphics.PreferredBackBufferWidth = (int)(aWidth * aScale + 0.5f);
+            Main.graphics.PreferredBackBufferHeight = (int)(aHeight * aScale + 0.5f);
+            Main.graphics.GraphicsDeviceManager.ApplyChanges();
         }
 
         protected override void LoadContent()
