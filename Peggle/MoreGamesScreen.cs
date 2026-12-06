@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Xml;
 using Microsoft.Xna.Framework;
 using static Sexy.Layout;
 
@@ -47,50 +50,77 @@ namespace Sexy
         }
 
         // 00198eb8
+        /// <summary>
+        /// Port: the catalog downloaded into the save folder (MoreGamesContent) comes first, the packaged one when
+        /// there is none or its banners don't load; entries for Peggle itself (game="peggle") are left out. The
+        /// original read net_content/&lt;res&gt;/ per language; the port's banners are identical across versions and
+        /// untranslated, so the packaged ones live once at the content root.
+        /// </summary>
         public void LoadGames()
         {
-            // Port: the original read net_content/<res>/ per language; the port's banners are identical
-            // across versions and untranslated, so they live once at the content root.
-            string aDir = "net_content/";
-            XMLParser aParser = new XMLParser();
-            if (!aParser.OpenFile(aDir + "more_games.xml"))
+            if (mApp.mMoreGames?.Current is MoreGamesCatalog aDownloaded && LoadCatalog(aDownloaded))
             {
                 return;
             }
-            string aText = "";
-            XMLElement anElement = new XMLElement();
-            while (aParser.NextElement(ref anElement))
+            byte[] anXml = ContentFS.ReadAllBytes(CONTENT_DIR + "more_games.xml");
+            if (anXml == null)
             {
-                if (anElement.mType == XMLElementType.TYPE_START)
+                return;
+            }
+            try
+            {
+                LoadCatalog(MoreGamesCatalog.Parse(anXml));
+            }
+            catch (Exception e) when (e is XmlException or InvalidDataException)
+            {
+                Debug.OutputDebug("Packaged More Games catalog unreadable: {0}", e.Message);
+            }
+        }
+
+        private const string CONTENT_DIR = "net_content/";
+
+        private bool LoadCatalog(MoreGamesCatalog theCatalog)
+        {
+            List<(Image, string)> aRows = new List<(Image, string)>();
+            try
+            {
+                foreach (MoreGamesEntry anEntry in theCatalog.mEntries)
                 {
-                    aText = "";
-                    if (anElement.mValue == "entry")
+                    if (anEntry.IsThisGame)
                     {
-                        anElement.mAttributes.TryGetValue("image", out string anImageName);
-                        anElement.mAttributes.TryGetValue("link", out string aLink);
-                        if (!string.IsNullOrEmpty(anImageName) && !string.IsNullOrEmpty(aLink))
+                        continue;
+                    }
+                    Image anImage = theCatalog.mDirectory != null ?
+                        new Image(ImageFileLoader.LoadFile(GlobalStaticVars.g.GraphicsDevice, Path.Combine(theCatalog.mDirectory, anEntry.mImage))) :
+                        mApp.GetImage(CONTENT_DIR + anEntry.mImage, false);
+                    if (anImage == null)
+                    {
+                        // The packaged catalog skips a missing banner, as the original did; a downloaded one is
+                        // complete or not used.
+                        if (theCatalog.mDirectory != null)
                         {
-                            Image anImage = mApp.GetImage(aDir + anImageName, false);
-                            if (anImage != null)
-                            {
-                                mListWidget.AddRow(anImage, GetPortLink(anImageName, aLink));
-                            }
+                            throw new IOException("Missing More Games banner: " + anEntry.mImage);
                         }
+                        continue;
                     }
-                }
-                else if (anElement.mType == XMLElementType.TYPE_END)
-                {
-                    if (anElement.mValue == "lexText")
-                    {
-                        mLexText = aText;
-                    }
-                    aText = "";
-                }
-                else if (anElement.mType == XMLElementType.TYPE_ELEMENT)
-                {
-                    aText += anElement.mValue;
+                    aRows.Add((anImage, GetPortLink(anEntry.mImage, anEntry.mLink)));
                 }
             }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+            {
+                foreach ((Image anImage, string _) in aRows)
+                {
+                    anImage.Dispose();
+                }
+                Debug.OutputDebug("More Games images unavailable: {0}", e.Message);
+                return false;
+            }
+            foreach ((Image anImage, string aLink) in aRows)
+            {
+                mListWidget.AddRow(anImage, aLink);
+            }
+            mLexText = theCatalog.mText;
+            return true;
         }
 
         /// <summary>

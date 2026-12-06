@@ -332,6 +332,9 @@ namespace Sexy
 
         public MoreGamesScreen mMoreGamesScreen;                  // 0x2f8
 
+        /// <summary>Port addition: the More Games catalog downloaded into the save folder (MoreGamesContent).</summary>
+        public MoreGamesContent mMoreGames;
+
         public CreditsScreen mCreditsScreen;                      // 0x300
 
         public Image[] mFeverStars = new Image[12];               // 0x308
@@ -616,6 +619,13 @@ namespace Sexy
             if (mCheckForUpdates)
             {
                 UpdateChecker.Start();
+            }
+            // Port addition: the latest More Games catalog, fetched into the save folder in the background (not on
+            // scripted debug runs, which should see the packaged one). The screen takes it when next opened.
+            mMoreGames = new MoreGamesContent(applicationStoragePath);
+            if (Environment.GetEnvironmentVariable("SEXY_DEBUG_SCRIPT") == null)
+            {
+                _ = mMoreGames.StartAsync();
             }
         }
 
@@ -1070,6 +1080,7 @@ namespace Sexy
         {
             if (!mShutdown)
             {
+                mMoreGames?.Dispose();
                 base.Shutdown();
                 CleanupScreens(true, true);
                 mWidgetMover.Clear();
