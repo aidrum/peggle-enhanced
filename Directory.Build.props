@@ -159,5 +159,11 @@
       ..\Peggle\Content.HD\*.lproj\images\1024x768\help\Help-Icons.png;
       ..\Peggle\Content.HD\properties\content.xml
     </ConsoleHDExclude>
+    <!-- Shared sounds the Console edition replaces with the PS3's (Content.Console/sounds): two files at one path make
+         dotnet publish fail (NETSDK1152), so the shared ones are left out. -->
+    <ConsoleSharedExclude>
+      ..\Peggle\Content.Shared\sounds\button.wav;
+      ..\Peggle\Content.Shared\sounds\button2.wav
+    </ConsoleSharedExclude>
   </PropertyGroup>
 </Project>

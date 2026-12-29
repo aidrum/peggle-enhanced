@@ -80,7 +80,7 @@
   <ItemGroup>
     <!-- Converted game assets, read as loose files from the app bundle's Content folder
          (ContentFS's default: AppContext.BaseDirectory/Content). -->
-    <BundleResource Include="..\Peggle\Content.Shared\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="..\Peggle\Content.Shared\**\*" Exclude="$(ConsoleSharedExclude)" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
     <BundleResource Include="..\Peggle\Content.HD\**\*" Exclude="$(ConsoleHDExclude)" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(PeggleEdition)' == 'Console'" />
     <BundleResource Include="..\Peggle\Content.$(PeggleEdition)\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

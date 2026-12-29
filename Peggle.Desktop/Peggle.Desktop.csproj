@@ -54,7 +54,7 @@
   <ItemGroup>
     <!-- Converted game assets (see tools/convert_assets.py), loaded as raw files at run time:
          the edition's own art and data plus the sounds and music both editions share. -->
-    <Content Include="..\Peggle\Content.Shared\**\*" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Peggle\Content.Shared\**\*" Exclude="$(ConsoleSharedExclude)" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Console edition runs on the HD code and resource maps; its own art (Content.Console) sits under console/. -->
     <Content Include="..\Peggle\Content.HD\**\*" Exclude="$(ConsoleHDExclude)" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" Condition="'$(PeggleEdition)' == 'Console'" />
     <Content Include="..\Peggle\Content.$(PeggleEdition)\**\*" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
