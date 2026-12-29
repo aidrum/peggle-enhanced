@@ -107,6 +107,21 @@
     </NativeReference>
     <BundleResource Include="..\natives\dav1d\licenses\**\*" Link="Content\licenses\dav1d\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- Without libdav1d.a (every edition but Console, or a Console build without it), SexyFramework's "__Internal"
+       dav1d imports (Dav1d.cs) would be undefined symbols at the native link: they're left out, as the game never
+       calls them there (Dav1d.Available is false and the intro is skipped). -->
+  <ItemGroup Condition="'$(PeggleEdition)' != 'Console' Or !Exists('..\natives\dav1d\ios-arm64\libdav1d.a')">
+    <ReferenceNativeSymbol Include="dav1d_version" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_version_api" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_default_settings" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_open" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_send_data" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_get_picture" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_picture_unref" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_data_create" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_data_unref" SymbolType="Function" SymbolMode="Ignore" />
+    <ReferenceNativeSymbol Include="dav1d_close" SymbolType="Function" SymbolMode="Ignore" />
+  </ItemGroup>
   <Target Name="WarnNoOpenMpt" BeforeTargets="BeforeBuild" Condition="!Exists('..\natives\libopenmpt\ios-arm64\libopenmpt.a')">
     <Warning Text="No libopenmpt for iOS (run distribution/build_libopenmpt.sh ios-arm64 on a Mac): the PC Music option won't be offered." />
   </Target>
