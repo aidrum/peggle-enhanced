@@ -225,9 +225,29 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install ios
 
+      # The native libraries built below, kept between runs: the build scripts skip a library whose recipe stamp
+      # matches, so a restored cache makes both steps take seconds. A change to either script makes a new cache.
+      - name: Restore the native libraries
+        id: natives
+        uses: actions/cache@v6
+        with:
+          path: |
+            natives/libopenmpt/ios-arm64
+            natives/libopenmpt/osx-x64
+            natives/libopenmpt/osx-arm64
+            natives/dav1d/ios-arm64
+            natives/dav1d/osx-x64
+            natives/dav1d/osx-arm64
+          key: apple-natives-${{ hashFiles('distribution/build_libopenmpt.sh', 'distribution/build_dav1d.sh') }}
+
       # The PC Music option's tracker player for iOS (linked in statically) and both macOS CPUs (macos/build_edition.sh
-      # reuses them). libopenmpt's Makefile wants a newer GNU make than macOS's 3.81.
+      # reuses them). libopenmpt's Makefile wants a newer GNU make than macOS's 3.81. (Homebrew doesn't update
+      # itself first: that alone took minutes on the Intel runners.)
       - name: Build libopenmpt
+        if: steps.natives.outputs.cache-hit != 'true'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
         run: |
           set -euo pipefail
           brew install make || echo "::warning::No Homebrew GNU make; using the system make."
@@ -236,11 +256,18 @@ jobs:
           done
 
       # The Console edition's intro video decoder (dav1d) for iOS (linked in statically) and both macOS CPUs
-      # (macos/build_edition.sh reuses them).
+      # (macos/build_edition.sh reuses them). meson and ninja come from pip (quicker than Homebrew's, which brings
+      # its own Python); nasm, for the x86-64 build, from Homebrew without its self-update.
       - name: Build dav1d
+        if: steps.natives.outputs.cache-hit != 'true'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
         run: |
           set -euo pipefail
-          brew install meson ninja nasm
+          python3 -m pip install --user --break-system-packages meson ninja
+          export PATH="$(python3 -m site --user-base)/bin:$PATH"
+          brew install nasm
           for RID in ios-arm64 osx-x64 osx-arm64; do
             bash distribution/build_dav1d.sh "$RID"
           done
