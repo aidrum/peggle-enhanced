@@ -165,6 +165,9 @@ namespace Sexy
 
         public bool mZenThinking;                                      // 0x70
 
+        /// <summary>Port: the ZenBall search has finished (it runs during the "Divining" pause; not saved).</summary>
+        public bool mZenSearchDone;
+
         public LightningOrb mLightningOrb;                        // 0x74
 
         public int mLastStyleShotTime;                            // 0x78
@@ -204,6 +207,9 @@ namespace Sexy
         public SoundInstance mSighSound;                          // 0xa8
 
         public List<PegHitInfo> mPegHits = new List<PegHitInfo>(); // 0xac
+        /// <summary>Port addition (Peg Party): the types of every peg the shot has hit, the powers' (Flower Power,
+        /// Space Blast, ...) too, which mPegHits leaves out: the player's pod shows them all (PS3 vf85 gets each hit).</summary>
+        public readonly List<byte> mPodPegHits = new List<byte>();
 
         public List<ClickInfo> mClicks = new List<ClickInfo>();   // 0xb8
 
@@ -1129,6 +1135,8 @@ namespace Sexy
         {
             int aPrev = mShotScore;
             mShotScore += theScore;
+            // PS3 PegglePartyView: each hit peg's entry keeps its points (+0x14), for the round results' fade-out.
+            LanParty.PodShotPoints(this, theScore);
             if (!ClearedLevel(false))
             {
                 int[] aThresholds = { 25000, 75000, 125000 };
@@ -1143,9 +1151,10 @@ namespace Sexy
                         {
                             allowFreeBall = !mBoard.mTrophyInfo.mNoFreeballs;
                         }
+                        // PS3 Peg Party (0x1b90bc): the Ball-o-tron fills and sounds as ever, but no ball comes.
                         if (!mDuelMode)
                         {
-                            if (allowFreeBall)
+                            if (allowFreeBall && !PartyRules)
                             {
                                 IncNumBalls(1, 0, false);
                             }
@@ -1154,6 +1163,8 @@ namespace Sexy
                         {
                             DoStyleShot(100.0f, 88.0f, 0x13, null);
                         }
+                        // PS3 PeggleParty vf92: the tier shows on the player's pod (and SHOT_25K) on every device.
+                        LanParty.PodFreeBall(this, i);
                         if (allowFreeBall)
                         {
                             mBoard.mSoundMgr.AddSound(Res.SOUND_EXTRABALL + i);
@@ -1221,10 +1232,12 @@ namespace Sexy
             string[] aLines = { "", "" };
             bool big = false;
             bool jimmy = false;
-            int aScore = SexyUtil.GetStyleShotScore(theStyleShot, mDuelMode ? 1 : 0, 0);
-            if (mDuelMode && theStyleShot == 0x11)
+            // (PS3 0x1d1278: Peg Party's board scores style shots from the Duel's table too.)
+            bool aDuelScores = mDuelMode || PartyRules;
+            int aScore = SexyUtil.GetStyleShotScore(theStyleShot, aDuelScores ? 1 : 0, 0);
+            if (aDuelScores && theStyleShot == 0x11)
             {
-                aScore = mBucketBonusCount * SexyUtil.GetStyleShotScore(0x12, mDuelMode ? 1 : 0, 0) + aScore;
+                aScore = mBucketBonusCount * SexyUtil.GetStyleShotScore(0x12, aDuelScores ? 1 : 0, 0) + aScore;
                 mStats[mCurPlayer].mStyleShots[0x12] += mBucketBonusCount;
                 mBucketBonusCount++;
             }
@@ -1368,6 +1381,9 @@ namespace Sexy
                 mBoard.mInterfaceMgr.AddScoreUpdateDelay(0);
                 mStyleScore += aScore;
             }
+            // Peg Party's round results list the round's style shots on its bar (PS3 0x3d9278).
+            LanParty.NoteStyleShot(this, aLines[0], aScore);
+            LanParty.PodStyleShot(this, theStyleShot, aScore);
             mStats[mCurPlayer].mStyleShots[theStyleShot]++;
             float aFirstX = 0;
             for (int i = 0; i < 2; i++)
@@ -1409,8 +1425,12 @@ namespace Sexy
             }
         }
 
+        /// <summary>A LAN Peg Party board (PS3: the board's party flag): the Duel's bucket and style scores, no free balls.</summary>
+        public static bool PartyRules => LanParty.OnBoard;
+
         public void IncNumBalls(int theNum, int theType, bool toBucket)
         {
+            if (LanParty.OnBoard && theNum > 0) return;
             mBallsLeft[mCurPlayer] += theNum;
             if (theNum > 0)
             {

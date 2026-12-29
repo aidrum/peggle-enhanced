@@ -235,12 +235,24 @@ namespace Sexy
             {
                 int aBonus = mDuelMode ? 5000 : 10000;
                 double aH = (double)SexyUtil.gPhysicalDisplayHeight;
+#if PEGGLE_CONSOLE
+                // Port (Console): the tube is on the board's left, its balls at x 0x1e (InterfaceMgr.DrawConsoleBalls),
+                // and the replay controls are off it, so a replay's text needs no nudge.
+                int aX = (int)((double)(0x1e - mBoard.mBoardRect.mX) + (double)(Res.IMAGE_INT_BALL.mWidth / 2) * 600.0 / aH);
+#elif PEGGLE_IPHONE
                 int aX = (int)((double)(anInterface.GetBallX() - mBoard.mBoardRect.mX) +
                     (double)(Res.IMAGE_INT_BALL.mWidth / 2) * 600.0 / aH);
-#if !PEGGLE_IPHONE
+#else
+                // Port: plus the left-handed layout's shift (screen pixels), which DrawBalls gets from its translated
+                // Graphics.
+                int aX = (int)((double)(anInterface.GetBallX() - mBoard.mBoardRect.mX) +
+                    (double)(Res.IMAGE_INT_BALL.mWidth / 2 + anInterface.GetBallotronShift()) * 600.0 / aH);
+#endif
+#if !PEGGLE_IPHONE && !PEGGLE_CONSOLE
                 if (mMuteLoops)
                 {
-                    aX = EXTREMEFEVER_BALLSCORE_OFFSET_X + aX;
+                    // The replay controls cover the tube's side; left-handed, they and the tube are mirrored.
+                    aX = (anInterface.IsLeftHanded() ? -EXTREMEFEVER_BALLSCORE_OFFSET_X : EXTREMEFEVER_BALLSCORE_OFFSET_X) + aX;
                 }
 #endif
                 int aY = anInterface.GetTopBallY() - mBoard.mBoardRect.mY;
@@ -326,6 +338,15 @@ namespace Sexy
                 }
                 if (mInt1c0 < mShotScore)
                 {
+                    // Port change (user request): the count steps FEVER_COUNT_RATE times a second, each step with its
+                    // tick, as the PC's does (one SOUND_SCORECOUNTER per step); the pauses and the ball bonus keep
+                    // the 100 Hz pace.
+                    mFeverCountAccum += FEVER_COUNT_RATE;
+                    if (mFeverCountAccum < UPDATE_RATE)
+                    {
+                        return true;
+                    }
+                    mFeverCountAccum -= UPDATE_RATE;
                     int aLeft = mShotScore - mInt1c0;
                     if (aLeft >= 0x186a1)
                     {
@@ -351,14 +372,7 @@ namespace Sexy
                     {
                         mInt1c0 = mShotScore;
                     }
-                    // Port change (user request): the digits count up on every update as in the original,
-                    // but the tick sound plays at most FEVER_COUNT_RATE times a second.
-                    mFeverCountAccum += FEVER_COUNT_RATE;
-                    if (mFeverCountAccum >= UPDATE_RATE)
-                    {
-                        mFeverCountAccum -= UPDATE_RATE;
-                        mBoard.mSoundMgr.AddSound(Res.SOUND_SCORECOUNTER);
-                    }
+                    mBoard.mSoundMgr.AddSound(Res.SOUND_SCORECOUNTER);
                     if (mInt3c == 0)
                     {
                         return false;
@@ -431,6 +445,7 @@ namespace Sexy
             if (!IsShotScorePenalty())
             {
                 bool noFreeBalls = mBoard.mTrophyInfo != null && mBoard.mTrophyInfo.mNoFreeballs;
+                noFreeBalls |= LanParty.OnBoard;
                 if (mShotScore < 1 && mInt188 == 0 && !mDuelMode && !mFlag19 && !noFreeBalls)
                 {
                     aSoundMgr.AddSound(Res.SOUND_COINSPIN);
@@ -755,6 +770,13 @@ namespace Sexy
             Gun aGun = mBoard.mGun;
             float aTextX = aGun.mCenterX;
             float aTextY = aGun.mCenterY + 110.0f;
+            // A LAN duel: the other player's Zen shot is only shown here (the text, the gong); its result and the shot
+            // come from their board (LanDuel MSG_ZENDONE, then MSG_SHOT).
+            bool aWatching = LanDuel.WatchingZen(this) || LanParty.WatchingZen(this);
+            if (aWatching && mStateCount != 1)
+            {
+                return;
+            }
             if (mStateCount == 1)
             {
                 mBoard.mSoundMgr.AddSoundPitch(Res.SOUND_GONG, 5.0f, 5);
@@ -763,14 +785,38 @@ namespace Sexy
                 aText.mFadeIn = 10;
                 aText.mDuration = 0x78;
                 aText.mLayer = 3;
-            }
-            else if (mStateCount == 0x82 || mZenThinking)
-            {
-                string aMessage = SexyAppBase.Loc("Zen Achieved!");
-                if (!mMuteLoops)
+                // Port: the search runs in the background during "Divining Best Shot..." and finishes at
+                // "Zen Achieved!" (0x82), where PC Nights (0x4766a0) runs all of it at once.
+                mZenSearchDone = false;
+                if (!mMuteLoops && !aWatching)
                 {
                     mZenThinking = true;
                     DoHelperShot(false);
+                    mZenSearchDone = !mZenThinking;
+                }
+            }
+            else if (mStateCount < 0x82)
+            {
+                if (mZenThinking && !mMuteLoops)
+                {
+                    DoHelperShot(false);
+                    mZenSearchDone = !mZenThinking;
+                }
+            }
+            else if (mStateCount == 0x82 || (mStateCount > 0x82 && mZenThinking))
+            {
+                // (Past 0x82 only if the board held the AI back, e.g. paused, on the 0x82 frame.)
+                string aMessage = SexyAppBase.Loc("Zen Achieved!");
+                if (!mMuteLoops)
+                {
+                    if (!mZenSearchDone)
+                    {
+                        // Whatever is left (or all of it, e.g. after loading mid-pause) runs now.
+                        mZenThinking = true;
+                        mBoard.mAIMgr.mFramesPerUpdate = 10000;
+                        DoHelperShot(false);
+                        mZenSearchDone = !mZenThinking;
+                    }
                     if (!mZenThinking)
                     {
                         mInt6c = mStateCount;
@@ -821,21 +867,13 @@ namespace Sexy
                 }
                 if (!mZenThinking)
                 {
-                    FloatingText aText = AddStandardText(aMessage, aTextX, aTextY, 8);
-                    aText.mFadeOut = 10;
-                    aText.mFadeIn = 10;
-                    aText.mLayer = 3;
-                    mBoard.mSoundMgr.AddSound(Res.SOUND_GONG);
-                    aGun.SetAngle(mFloatD0, true);
-                    aGun.UpdateBouncyGuide();
-                    Ball aBall = aGun.mBall;
-                    double anAngle = (double)(mFloatD0 + 1.5707964f);
-                    float aX = (float)((double)aBall.GetX() + Math.Sin(anAngle) * 24.0);
-                    float aY = (float)((double)aBall.GetY() + Math.Cos(anAngle) * 24.0);
-                    mBoard.mEffectMgr.AddZenPowerup(aX, aY);
+                    ShowZenResult(aMessage, mFloatD0);
+                    LanDuel.OnZenResult(this, aMessage, mFloatD0);
+                    LanParty.OnZenResult(this, aMessage, mFloatD0);
                 }
             }
-            else if (mInt6c > 0 && mInt6c + 0x1e <= mStateCount)
+            // PC fires at 0xb4, 0x32 after the search (mobile waited 0x1e after its slower one).
+            else if (mInt6c > 0 && mInt6c + 0x32 <= mStateCount)
             {
                 mBoard.mCharacterMgr.SetYinYangEye(false);
                 mInt6c = -1;
@@ -847,6 +885,39 @@ namespace Sexy
                 mFlagD9 = false;
                 BeginShot(true);
             }
+        }
+
+        /// <summary>The ZenBall's result: its text, the gong, the gun turned to the shot found, the sparks.</summary>
+        public void ShowZenResult(string theMessage, float theAngle)
+        {
+            Gun aGun = mBoard.mGun;
+            FloatingText aText = AddStandardText(theMessage, aGun.mCenterX, aGun.mCenterY + 110.0f, 8);
+            aText.mFadeOut = 10;
+            aText.mFadeIn = 10;
+            aText.mLayer = 3;
+            mBoard.mSoundMgr.AddSound(Res.SOUND_GONG);
+            aGun.SetAngle(theAngle, true);
+            aGun.UpdateBouncyGuide();
+            Ball aBall = aGun.mBall;
+            if (aBall == null)
+            {
+                return;
+            }
+            double anAngle = (double)(theAngle + 1.5707964f);
+            float aX = (float)((double)aBall.GetX() + Math.Sin(anAngle) * 24.0);
+            float aY = (float)((double)aBall.GetY() + Math.Cos(anAngle) * 24.0);
+            mBoard.mEffectMgr.AddZenPowerup(aX, aY);
+        }
+
+        /// <summary>Port: the ZenBall's start (the click while aiming with Master Hu's power-up).</summary>
+        public void BeginZenShot()
+        {
+            Gun aGun = mBoard.mGun;
+            SetState(STATE_ZEN_SHOT);
+            aGun.SetDoBouncyGuide(true);
+            aGun.mSuperGuide = true;
+            aGun.SetAngle(mGunAngle, true);
+            aGun.UpdateBouncyGuide();
         }
 
         /// <summary>Asks the AI for the best shot (ZenBall, or the stealth helper for struggling adventure players).</summary>
@@ -870,10 +941,17 @@ namespace Sexy
                 }
                 else if (mZenThinking)
                 {
-                    anAI.mFramesPerUpdate = 1;
+                    anAI.mFramesPerUpdate = 10000;
                 }
-                // Mode 1 = ZenBall (search around the player's aim), 2 = stealth helper.
-                anAI.BeginThinking(false, aSaved, stealth ? 2 : 1, stealth ? mIntDC : -1);
+                // Mode 1 = ZenBall (search around the player's aim), 2 = stealth helper. Port: a ZenBall search
+                // begun during the pause advances the movers to 0x82, where PC Nights takes its snapshot.
+                int anExtraFrames = stealth ? mIntDC : (mState == STATE_ZEN_SHOT && mStateCount < 0x82 ? 0x82 - mStateCount : -1);
+                anAI.BeginThinking(false, aSaved, stealth ? 2 : 1, anExtraFrames);
+                if (!stealth && mZenThinking && mState == STATE_ZEN_SHOT && mStateCount < 0x82)
+                {
+                    // Port: spread over the "Divining Best Shot..." pause, a little left for 0x82 to finish.
+                    anAI.mFramesPerUpdate = Math.Max(1, anAI.mThinkFrames / 0x82);
+                }
             }
             if (!stealth)
             {
@@ -1012,11 +1090,10 @@ namespace Sexy
             mFlagA1 = aGun.NeedDrawMouseClick();
             if (mPowerupCount[7][mCurPlayer] > 0)
             {
-                SetState(STATE_ZEN_SHOT);
-                aGun.SetDoBouncyGuide(true);
-                aGun.mSuperGuide = true;
-                aGun.SetAngle(mGunAngle, true);
-                aGun.UpdateBouncyGuide();
+                BeginZenShot();
+                // A LAN duel: the other board shows the Zen shot's "thinking" too.
+                LanDuel.OnZenStart(this);
+                LanParty.OnZenStart(this);
             }
             else
             {
@@ -1149,15 +1226,35 @@ namespace Sexy
             int aLeft = mBoard.mBoardRect.mX + 0x18;
             int aRight = mBoard.mBoardRect.mX + mBoard.mBoardRect.mWidth + -0x18;
             int aH = SexyUtil.gPhysicalDisplayHeight;
+#if PEGGLE_CONSOLE
+            // PS3 0x1c9c34: both corner labels use 16-point outlines and alpha 0x80.
+            Font cornerFont = Res.FONT_OVERLOAD16OUTLINE;
+            var cornerColor = SexyUtil.MakeColor(0xffff00, 0x80);
+#else
+            Font cornerFont = Res.FONT_OVERLOAD10OUTLINE;
+            var cornerColor = SexyUtil.MakeColor(0xffff00);
+#endif
+            // The corner label (0x1b9a30 picks it). Port (Console): the console puts "Fast Forward" there first, over
+            // any power-up's label (Triple Score, Electrobolt...), while the game is actually being sped up: the
+            // fast-forward button works outside a shot (Board.Update's 8 steps), not while the ball is in play (only
+            // the RightClick Speedup cheat speeds a shot up), nor during a replay's own fast playback.
+            string aCorner = mCornerText;
+#if PEGGLE_CONSOLE
+            if (mBoard.mFFwdPressed && mState != STATE_LEVEL_DONE && (mState != STATE_SHOOTING || mBoard.mRightClickSpeedup) &&
+                !(mMuteLoops && mBoard.mReplayDialog.IsFast()))
+            {
+                aCorner = ConsoleStrings.Get("Fast Forward");
+            }
+#endif
             if (mMuteLoops)
             {
-                g.SetColor(SexyUtil.MakeColor(0xffff00));
-                g.SetFont(Res.FONT_OVERLOAD10OUTLINE);
+                g.SetColor(cornerColor);
+                g.SetFont(cornerFont);
                 string aReplay = SexyAppBase.Loc("Replay");
                 int aWidth = g.GetFont().StringWidth(aReplay);
-                if (mCornerText.Length != 0)
+                if (aCorner.Length != 0)
                 {
-                    int aCornerWidth = g.GetFont().StringWidth(mCornerText);
+                    int aCornerWidth = g.GetFont().StringWidth(aCorner);
                     if (aWidth < aCornerWidth)
                     {
                         aWidth = aCornerWidth;
@@ -1167,13 +1264,13 @@ namespace Sexy
                 g.DrawString(aReplay, (int)((double)(aH * aRight) / 600.0 - (double)aWidth), (int)((double)(aY * aH) / 600.0));
                 aY = (int)((double)aY + (double)g.GetFont().GetHeight() * 600.0 / (double)aH);
             }
-            if (mCornerText.Length != 0)
+            if (aCorner.Length != 0)
             {
-                g.SetColor(SexyUtil.MakeColor(0xffff00));
-                g.SetFont(Res.FONT_OVERLOAD10OUTLINE);
-                int aWidth = g.GetFont().StringWidth(mCornerText);
-                g.DrawString(mCornerText, (int)((double)(aLeft * aH) / 600.0), (int)((double)(aY * aH) / 600.0));
-                g.DrawString(mCornerText, (int)((double)(aRight * aH) / 600.0 - (double)aWidth), (int)((double)(aY * aH) / 600.0));
+                g.SetColor(cornerColor);
+                g.SetFont(cornerFont);
+                int aWidth = g.GetFont().StringWidth(aCorner);
+                g.DrawString(aCorner, (int)((double)(aLeft * aH) / 600.0), (int)((double)(aY * aH) / 600.0));
+                g.DrawString(aCorner, (int)((double)(aRight * aH) / 600.0 - (double)aWidth), (int)((double)(aY * aH) / 600.0));
             }
         }
 
@@ -1185,12 +1282,19 @@ namespace Sexy
             {
                 g.SetColor(SexyUtil.MakeColor(0xffff00));
                 g.SetFont(Res.FONT_OVERLOAD12OUTLINE);
-                string aText = SexyAppBase.Loc("Tap to Flip");
+                // Port: the wording follows the input: the mobile "Tap to Flip", the PC's "Click to Flip" with the
+                // mouse or keyboard, and the console's "Press {Cross} to Flip" (its string for the PC key) with a pad.
+                string aText = InputText.Pick(SexyAppBase.Loc("Tap to Flip"), SexyAppBase.Loc("Click to Flip"),
+#if PEGGLE_CONSOLE
+                    ConsoleStrings.Get("Click to Flip"));
+#else
+                    SexyAppBase.Loc("Press {Cross} to Flip"));
+#endif
                 int aY = LOGICMGR_TAP_TO_FLIP_Y;
                 int aLeft = (int)((double)(mBoard.mBoardRect.mX * aH) / 600.0 + (double)LOGICMGR_TAP_TO_FLIP_PAD_X);
                 int aRight = (int)((double)((mBoard.mBoardRect.mWidth + mBoard.mBoardRect.mX) * aH) / 600.0 - (double)(LOGICMGR_TAP_TO_FLIP_PAD_X << 1));
-                g.DrawString(aText, aLeft, aY);
-                g.DrawString(aText, aRight - g.GetFont().StringWidth(aText), aY);
+                InputText.Draw(g, aText, aLeft, aY);
+                InputText.Draw(g, aText, aRight - InputText.Width(g.GetFont(), aText), aY);
             }
             foreach (PhysObj anObj in mList394)
             {

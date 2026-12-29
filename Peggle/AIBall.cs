@@ -86,6 +86,22 @@ namespace Sexy
 
         public bool mIsMultiballChild;                            // 0x200
 
+        // Port change (user, 2026-12-29): the PC's AIBall (PeggleNights.exe vf22 0x44d0e0) in all editions.
+
+        /// <summary>PC: the score when it first hit a peg, for the lightning shot's pruning (-1 not yet). PC +0x1f4.</summary>
+        public int mCheckScore = -1;
+
+        /// <summary>PC: the launch velocity, set when its launch delay is up. PC +0x218/+0x21c.</summary>
+        public float mLaunchVX;
+
+        public float mLaunchVY;
+
+        /// <summary>PC: think frames it waits at the launcher before it's fired (a lightning shot's timings). PC +0x220.</summary>
+        public int mLaunchDelay;
+
+        /// <summary>PC +0x224.</summary>
+        public int mDelayCount;
+
         public AIBall() : base(false)
         {
             mPlaySounds = false;
@@ -560,6 +576,18 @@ namespace Sexy
             {
                 return;
             }
+            if (mDelayCount < mLaunchDelay)
+            {
+                mCollidable = false;
+                mDelayCount++;
+                return;
+            }
+            if (mDelayCount == mLaunchDelay && mLaunchDelay != 0)
+            {
+                mCollidable = true;
+                SetVelocity(mLaunchVX, mLaunchVY);
+            }
+            mDelayCount++;
             if (mBombTime >= 0 && mThinkCount % 20 == 0)
             {
                 DoTimeBomb();
@@ -570,7 +598,7 @@ namespace Sexy
             {
                 mPath.Add(new SexyVector2(mX, mY));
             }
-            if (mThinkCount > 500 && mBombTime < 0)
+            if (mLaunchDelay + 500 < mThinkCount && mBombTime < 0)
             {
                 mDone = 1;
             }

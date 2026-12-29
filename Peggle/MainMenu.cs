@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using static Sexy.Layout;
 
@@ -10,7 +10,7 @@ namespace Sexy
     /// The original's Store button (in-app purchases) is replaced by a QUIT button in the same spot;
     /// its "rate me" and update-available elements are online features and are not part of this port.
     /// </summary>
-    public class MainMenu : Widget, ButtonListener, INavHandler
+    public partial class MainMenu : Widget, ButtonListener, INavHandler
     {
         public const int MAINMENU_ADVENTURE = 0;
 
@@ -245,6 +245,9 @@ namespace Sexy
             mFlagE1 = false;
             mSunCounter = 0;
             mNoteIndex = 0;
+#if PEGGLE_CONSOLE
+            CreateConsole();
+#else
 #if PEGGLE_IPHONE
             Image buttonImage = mNightsMode ? Res.IMAGE_DLG_BUTTON_PURPLE : Res.IMAGE_DLG_BUTTON_BLUE;
 #else
@@ -253,7 +256,8 @@ namespace Sexy
             mAdventureButton = MakeModeButton(buttonImage, MAINMENU_ADVENTURE, "ADVENTURE");
             mQuickPlayButton = MakeModeButton(buttonImage, MAINMENU_QUICKPLAY, "QUICK PLAY");
             mChallengeButton = MakeModeButton(buttonImage, MAINMENU_CHALLENGE, "CHALLENGE");
-            mDuelButton = MakeModeButton(buttonImage, MAINMENU_DUEL, "DUEL");
+            // Port addition (iPhone and iPad): Duel is under Multiplayer with the LAN modes (MultiplayerDialog).
+            mDuelButton = MakeModeButton(buttonImage, MAINMENU_DUEL, "MULTIPLAYER");
             mMoreGamesButton = SexyUtil.MakeEmbeddedButton(MAINMENU_MORE_GAMES, this,
                 mNightsMode ? Res.IMAGE_MM_NIGHTS_MOREGAMES_BUTTON : Res.IMAGE_MM_MOREGAMES_BUTTON, false);
             mQuitButton = MakeModeButton(buttonImage, MAINMENU_QUIT, "QUIT");
@@ -269,7 +273,8 @@ namespace Sexy
             mChangeUserLink.mColor = SexyUtil.MakeColor(0x86065d);
             mChangeUserLink.mOverColor = SexyUtil.MakeColor(0xff);
             mChangeUserLink.mDoFinger = true;
-            mChangeUserLink.mLabel = SexyAppBase.Loc("Not You? Tap Here");
+            // Port: "Click Here" (the PC's) unless played by touch.
+            mChangeUserLink.mLabel = InputText.Current == InputText.Mode.Touch ? SexyAppBase.Loc("Not You? Tap Here") : SexyAppBase.Loc("Not You? Click Here");
             mChangeUserLink.mUnderlineSize = 1;
             mChangeUserLink.mUnderlineOffset = 1;
             int linkWidth = mChangeUserLink.mFont.StringWidth(mChangeUserLink.mLabel);
@@ -358,14 +363,17 @@ namespace Sexy
                 mMoreGamesButton.Move(MAINMENU_NIGHTS_MOREGAMES_BUTTON_X, MAINMENU_MOREGAMES_BUTTON_Y + MAINMENU_NIGHTS_MOREGAMES_BUTTON_OFFSET_Y);
             }
 #endif
+#endif
             mLinkX = mChangeUserLink.mX;
             mLinkY = mChangeUserLink.mY;
             SyncPlayerInfo();
+#if !PEGGLE_CONSOLE
             // Port addition: the PC Nights art has no spot for More Games.
             if (mNightsPCImage != null || mWoW)
             {
                 mMoreGamesButton.SetVisible(false);
             }
+#endif
 #if PEGGLE_IPHONE
             // Port addition (ultrawide): buttons may sit past the game's edges, so the menu doesn't clip them.
             mClip = false;
@@ -424,6 +432,17 @@ namespace Sexy
             return button;
         }
 
+        /// <summary>Duel on this device (theRandomLevel: the button was held, a random level).</summary>
+        public void StartLocalDuel(bool theRandomLevel)
+        {
+            mApp.mGameMode = GameMode.GAMEMODE_DUEL;
+            mRandomLevel = theRandomLevel;
+            if (!mApp.CheckSaveGame(true, false))
+            {
+                StartGame();
+            }
+        }
+
         /// <summary>Caches the player's progress and updates the Bjorn badge level (0-3).</summary>
         public void SyncPlayerInfo()
         {
@@ -461,7 +480,8 @@ namespace Sexy
             if (player.mAdventureWins > 0)
             {
                 badge = 1;
-                if (player.mPeggleTrophySet.Count > 0x27)
+                // Port: every Peggle challenge (the original's 40; Deluxe's and the iPad's here).
+                if (player.mPeggleTrophySet.Count >= mApp.mTrophyMgr.GetNumTrophiesForPack(0))
                 {
                     badge = 2;
                     if (player.mPeggleClearedLevelSet.Count > 0x36)
@@ -592,11 +612,15 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if !PEGGLE_CONSOLE
             if (mApp.mHelpScreen != null && mApp.mHelpScreen.mX == 0)
             {
                 return;
             }
-#if PEGGLE_IPHONE
+#endif
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+#elif PEGGLE_IPHONE
             DrawIPhone(g);
 #else
             if (mWoW)
@@ -822,6 +846,12 @@ namespace Sexy
         /// </summary>
         private void UpdateExtreme(bool theCanChew)
         {
+#if PEGGLE_CONSOLE
+            // Console: the headcrab is on the Single Player mural (ConsoleExtreme), so it chews aloud only there; the
+            // change-user link stays in the player panel.
+            ConsoleExtreme.sCounter = mUpdateCnt;
+            theCanChew &= mConsolePage == CONSOLE_PAGE_SINGLE;
+#endif
             if (theCanChew && mUpdateCnt % 100 == 10)
             {
                 int aChew = sRandom.Next(sChewSounds.Length);
@@ -830,11 +860,13 @@ namespace Sexy
                     mApp.PlaySample(sChewSounds[aChew]);
                 }
             }
+#if !PEGGLE_CONSOLE
             GetExtremeBubbleOffset(out int dx, out int dy);
             if (mChangeUserLink.mX != mLinkX + dx || mChangeUserLink.mY != mLinkY + dy)
             {
                 mChangeUserLink.Move(mLinkX + dx, mLinkY + dy);
             }
+#endif
         }
 
         /// <summary>
@@ -880,6 +912,9 @@ namespace Sexy
                 // The fire flickers every update.
                 MarkDirty();
             }
+#if PEGGLE_CONSOLE
+            UpdateConsole();
+#endif
 #if PEGGLE_IPHONE
             if (mUpdateCount < 0x7fffffff)
             {
@@ -935,6 +970,12 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (ConsoleButtonDepress(theId))
+            {
+                return;
+            }
+#endif
             mRandomLevel = false;
             switch (theId)
             {
@@ -950,12 +991,11 @@ namespace Sexy
                 }
                 break;
             case MAINMENU_DUEL:
-                mApp.mGameMode = GameMode.GAMEMODE_DUEL;
-                mRandomLevel = mDuelButton.mTouchCancelled;
-                if (!mApp.CheckSaveGame(true, false))
-                {
-                    StartGame();
-                }
+#if PEGGLE_CONSOLE
+                StartLocalDuel(mDuelButton.mTouchCancelled);
+#else
+                MultiplayerDialog.Show(mDuelButton.mTouchCancelled);
+#endif
                 break;
             case MAINMENU_CHALLENGE:
                 if (mApp.mPlayerInfo == null || PlayerInfo.gDebugUnlockAll || mApp.mPlayerInfo.mAdventureWins > 0 || mApp.mPlayerInfo.mNightsAdventureWins > 0)
@@ -991,6 +1031,14 @@ namespace Sexy
                 mApp.ShowMoreGamesScreen();
                 break;
             }
+        }
+
+        /// <summary>Port: a locked message's challenge count (the original's 40 / 60, in every language's text) as the
+        /// game's pages have it now (Peggle has Deluxe's and the iPad's).</summary>
+        private string ChallengeCount(string theText, int theOriginal, int theLevelPack)
+        {
+            int aCount = mApp.mTrophyMgr.GetNumTrophiesForPack(theLevelPack);
+            return aCount > 0 ? theText.Replace(theOriginal.ToString(), aCount.ToString()) : theText;
         }
 
         public void StartGame()
@@ -1033,13 +1081,13 @@ namespace Sexy
                 {
                     if (ThunderballApp.mGameLevelPack == 1 && player.mNightsAdventureWins < 1)
                     {
-                        DoNotYet(SexyAppBase.Loc("^FFFF00^PEGGLE NIGHTS CHALLENGE MODE LOCKED!^oldclr^\nThis mode presents 60 challenges for advanced players.\n\n^FFFF00^To Unlock:^oldclr^\nComplete Peggle Nights Adventure Mode!"),
+                        DoNotYet(ChallengeCount(SexyAppBase.Loc("^FFFF00^PEGGLE NIGHTS CHALLENGE MODE LOCKED!^oldclr^\nThis mode presents 60 challenges for advanced players.\n\n^FFFF00^To Unlock:^oldclr^\nComplete Peggle Nights Adventure Mode!"), 60, 1),
                             MAINMENU_CHALLENGE_MODE_LOCKED_DIALOG_WIDTH);
                         break;
                     }
                     if (ThunderballApp.mGameLevelPack == 0 && player.mAdventureWins < 1)
                     {
-                        DoNotYet(SexyAppBase.Loc("^FFFF00^PEGGLE CHALLENGE MODE LOCKED!^oldclr^\nThis mode presents 40 challenges for advanced players.\n\n^FFFF00^To Unlock:^oldclr^\nComplete Peggle Adventure Mode!"),
+                        DoNotYet(ChallengeCount(SexyAppBase.Loc("^FFFF00^PEGGLE CHALLENGE MODE LOCKED!^oldclr^\nThis mode presents 40 challenges for advanced players.\n\n^FFFF00^To Unlock:^oldclr^\nComplete Peggle Adventure Mode!"), 40, 0),
                             MAINMENU_CHALLENGE_MODE_LOCKED_DIALOG_WIDTH);
                         break;
                     }
@@ -1114,6 +1162,9 @@ namespace Sexy
 
         NavTarget INavHandler.NavDefault()
         {
+#if PEGGLE_CONSOLE
+            return ConsoleNavDefault();
+#endif
             return new NavTarget(mAdventureButton);
         }
 
@@ -1126,6 +1177,9 @@ namespace Sexy
         /// </summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
+#if PEGGLE_CONSOLE
+            return ConsoleNavAction(theAction);
+#endif
             NavTarget aSel = MenuNav.Selected;
             if (aSel.IsNone)
             {

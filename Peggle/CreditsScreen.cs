@@ -6,7 +6,7 @@ namespace Sexy
     /// Credits screen (Sexy::CreditsScreen, id 44): a full-screen ThunderDialog with Master Hu,
     /// "Hu Made It" and the scrolling CreditsWidget, plus a blinking BACK button.
     /// </summary>
-    public class CreditsScreen : ThunderDialog
+    public partial class CreditsScreen : ThunderDialog
     {
         public ThunderballApp mApp;                               // 0x128
 
@@ -25,6 +25,10 @@ namespace Sexy
             mScrollWidget = new ThunderScrollWidget();
             AddWidget(mScrollWidget);
             mScrollWidget.AddWidget(mCreditsWidget);
+#if PEGGLE_CONSOLE
+            InitConsole();
+            return;
+#endif
             Image orange = Res.IMAGE_BUTTON_ORANGE;
             int w = orange.mWidth;
             int h = orange.mHeight;
@@ -44,6 +48,7 @@ namespace Sexy
         // 0019cbd0
         public override void Dispose()
         {
+
             RemoveAllWidgets(true, true);
             base.Dispose();
         }
@@ -52,6 +57,10 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
             int top = mContentInsets.mTop;
             int scrollY = CREDITS_SCR_SCROLL_WIDGET_Y;
             int scrollH = CREDITS_SCR_SCROLL_WIDGET_H;
@@ -65,12 +74,20 @@ namespace Sexy
         // 0019ce40
         public override void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            CloseConsoleCredits();
+#else
             mApp.DoToMenu();
+#endif
         }
 
         // 0019ce78
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
             base.Draw(g);
 #if !PEGGLE_IPHONE
             g.DrawImage(Res.IMAGE_HU_LARGE, CREDITS_SCR_HU_IMG_X, CREDITS_SCR_HU_IMG_Y);

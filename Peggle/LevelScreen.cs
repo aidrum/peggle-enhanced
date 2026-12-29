@@ -11,7 +11,7 @@ namespace Sexy
     /// Port addition: in Quick Play further pages hold the bonus levels (Nights bonus, Extreme), and the two jump
     /// buttons are GameArrowButtons showing the logo of the page they go to.
     /// </summary>
-    public class LevelScreen : ThunderDialog, ThumbnailDialogListener, LevelThumbnailsWidgetListener, INavHandler
+    public partial class LevelScreen : ThunderDialog, ThumbnailDialogListener, LevelThumbnailsWidgetListener, INavHandler
     {
         public ThunderballApp mApp;                               // 0x130
 
@@ -88,7 +88,8 @@ namespace Sexy
             UpdateArrows();
             AddWidget(mLeftButton);
             AddWidget(mRightButton);
-            mYesButton.mLabel = SexyAppBase.Loc("Main Menu");
+            // Port addition: opened from a LAN lobby's options it goes back to the lobby, not the main menu.
+            mYesButton.mLabel = SexyAppBase.Loc(LanDuel.ChoosingLevel || LanParty.ChoosingLevel ? "Back" : "Main Menu");
             mDetailsDialog = new LevelDetailsDialog(mApp, this);
             bool isDuel = mApp.mGameMode == GameMode.GAMEMODE_DUEL;
             bool isChallenge = mApp.mGameMode == GameMode.GAMEMODE_CHALLENGE;
@@ -108,11 +109,20 @@ namespace Sexy
                     mDialogHeader = aTrophy.mName;
                 }
             }
+            else if (LanParty.ChoosingLevel || LanParty.Session != null)
+            {
+                // LAN Peg Party's level select (the host's Choose Level).
+                mDialogHeader = SexyAppBase.Loc("Pick Level");
+            }
             else
             {
                 mDialogHeader = SexyAppBase.Loc("Quick Play");
             }
             mAutoSizeYesButton = true;
+#if PEGGLE_CONSOLE
+            // Console edition: the console's level list (Console/LevelScreen.Console.cs) over this screen's data.
+            CreateConsole();
+#endif
         }
 
         public override void Dispose()
@@ -188,6 +198,13 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            if (mConsoleRows != null)
+            {
+                LayoutConsole();
+                return;
+            }
+#endif
             int aTop = mContentInsets.mTop + LEVEL_SCREEN_OFFSET_TOP_Y;
             int aBottom = mYesButton.mY - LEVEL_SCREEN_OFFSET_BOTTOM_Y;
             int aLeft = mContentInsets.mLeft + 2;
@@ -227,6 +244,11 @@ namespace Sexy
 
         public void DoPlay()
         {
+            // A LAN duel's host: the guest is told the level, or it can't be played (a custom level the guest lacks).
+            if (!LanDuel.HostPlay() || !LanParty.HostPlay())
+            {
+                return;
+            }
             mApp.mLevelScreenScrollX = mThumbnails.mX;
             mApp.mLevelScreenScrollY = mThumbnails.mY;
             mApp.mLevelScreenPage = mPage;
@@ -314,6 +336,13 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            if (mConsoleRows != null)
+            {
+                DrawConsole(g);
+                return;
+            }
+#endif
             base.Draw(g);
             TRect aRect = mScrollWidget.GetRect();
             aRect.Inflate(LEVEL_SCREEN_SCROLL_ALPHA_EXTRA_PIX, LEVEL_SCREEN_SCROLL_ALPHA_EXTRA_PIX);
@@ -325,10 +354,27 @@ namespace Sexy
 
         public override void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            if (ConsoleButtonDepress(theId))
+            {
+                return;
+            }
+#endif
             if (theId == 1000)
             {
                 mWidgetManager?.RemoveWidget(mDetailsDialog);
                 GlobalStaticVars.gSexyAppBase.KillDialog(this);
+                // The host of a LAN duel choosing the level: fade back to the lobby.
+                if (LanParty.ChoosingLevel)
+                {
+                    LanParty.EndChooseLevel();
+                    return;
+                }
+                if (LanDuel.ChoosingLevel)
+                {
+                    LanDuel.EndChooseLevel();
+                    return;
+                }
                 mApp.DoToMenu();
             }
             else if (theId == 0)
@@ -354,6 +400,12 @@ namespace Sexy
         /// <summary>Port addition (menu navigation): the thumbnail last chosen on this page, else its first.</summary>
         NavTarget INavHandler.NavDefault()
         {
+#if PEGGLE_CONSOLE
+            if (mConsoleRows != null)
+            {
+                return ConsoleNavDefault();
+            }
+#endif
             int aCount = mThumbnails.GetNavCellCount();
             for (int i = 0; i < aCount; i++)
             {
@@ -370,6 +422,12 @@ namespace Sexy
         /// <summary>Port addition (menu navigation): a thumbnail on another page turns to it; the page is kept in view.</summary>
         void INavHandler.NavSelectionChanged()
         {
+#if PEGGLE_CONSOLE
+            if (mConsoleRows != null)
+            {
+                return;
+            }
+#endif
             NavTarget aSel = MenuNav.Selected;
             if (aSel.mWidget != mThumbnails || aSel.mCell < 0)
             {
@@ -390,6 +448,12 @@ namespace Sexy
         /// </summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
+#if PEGGLE_CONSOLE
+            if (mConsoleRows != null)
+            {
+                return ConsoleNavAction(theAction);
+            }
+#endif
             NavTarget aSel = MenuNav.Selected;
             bool onCell = aSel.mWidget == mThumbnails && aSel.mCell >= 0;
             switch (theAction)

@@ -119,10 +119,17 @@ namespace Sexy
 
         public string mSmallDesc = "";                            // 0x8
 
+        /// <summary>Port: the game the page is in (0 Peggle, 1 Nights): a page's "LevelPackNights: 1", else Peggle for the
+        /// first 8 pages and Nights after them (the original's rule, for trophy.cfg files without the key).</summary>
+        public int mLevelPack;
+
         public List<TrophyInfo> mTrophies = new List<TrophyInfo>(); // 0xc
     }
 
-    /// <summary>Reads levels/trophy.cfg: pages of challenges, Peggle pages 0-7 then Nights (Sexy::TrophyMgr).</summary>
+    /// <summary>
+    /// Reads levels/trophy.cfg: pages of challenges (Sexy::TrophyMgr). The original had Peggle pages 0-7 then Nights; port:
+    /// pages are marked with their game ("LevelPackNights: 1"), so Peggle has Deluxe's pages and the iPad's after them.
+    /// </summary>
     public class TrophyMgr
     {
         public ThunderballApp mApp;                               // 0x04
@@ -137,10 +144,34 @@ namespace Sexy
             Clear();
         }
 
+        /// <summary>Port: a page has said its game, so unmarked ones are Peggle's.</summary>
+        private bool mPageKeyedPacks;
+
         public void Clear()
         {
             mPages.Clear();
             mTrophyMap.Clear();
+            mPageKeyedPacks = false;
+        }
+
+        /// <summary>Port: the pages of a game (0 Peggle, 1 Nights), in the file's order.</summary>
+        public List<TrophyPage> GetPagesForPack(int theLevelPack)
+        {
+            return mPages.FindAll(p => p.mLevelPack == theLevelPack);
+        }
+
+        /// <summary>Port: the number of challenges of a game.</summary>
+        public int GetNumTrophiesForPack(int theLevelPack)
+        {
+            int aCount = 0;
+            foreach (TrophyPage aPage in mPages)
+            {
+                if (aPage.mLevelPack == theLevelPack)
+                {
+                    aCount += aPage.mTrophies.Count;
+                }
+            }
+            return aCount;
         }
 
         public int GetNumTrophies()
@@ -431,6 +462,7 @@ namespace Sexy
             TrophyPage page = new TrophyPage();
             mPages.Add(page);
             page.mName = theParser.GetGroupName();
+            page.mLevelPack = -1;
             bool inTrophy = false;
             while (theParser.ReadNext())
             {
@@ -443,7 +475,7 @@ namespace Sexy
                         TrophyInfo trophy = new TrophyInfo();
                         page.mTrophies.Add(trophy);
                         trophy.mName = theParser.GetGroupName();
-                        trophy.mLevelPack = mPages.Count > 8 ? 1 : 0;
+                        trophy.mLevelPack = page.mLevelPack;
                     }
                     else
                     {
@@ -463,6 +495,15 @@ namespace Sexy
                     else if (theParser.KeyIs("SmallDesc"))
                     {
                         page.mSmallDesc = theParser.GetValParser().ReadString();
+                    }
+                    else if (theParser.KeyIs("LevelPackNights"))
+                    {
+                        page.mLevelPack = theParser.GetValParser().ReadInt();
+                        mPageKeyedPacks = true;
+                        foreach (TrophyInfo aTrophy in page.mTrophies)
+                        {
+                            aTrophy.mLevelPack = page.mLevelPack;
+                        }
                     }
                     else
                     {
@@ -520,6 +561,23 @@ namespace Sexy
                     parser.Error("Unexpected stuff", false, true);
                 }
             }
+            // The pages that didn't say their game (-1), once the whole file is read: Peggle's if any page did, else the
+            // original's rule (pages 0-7 Peggle, then Nights).
+            for (int i = 0; i < mPages.Count; i++)
+            {
+                TrophyPage aPage = mPages[i];
+                if (aPage.mLevelPack < 0)
+                {
+                    aPage.mLevelPack = !mPageKeyedPacks && i >= 8 ? 1 : 0;
+                }
+                foreach (TrophyInfo aTrophy in aPage.mTrophies)
+                {
+                    if (aTrophy.mLevelPack < 0)
+                    {
+                        aTrophy.mLevelPack = aPage.mLevelPack;
+                    }
+                }
+            }
         }
 
         public void Load(string theFileName)
@@ -541,14 +599,15 @@ namespace Sexy
             return mTrophyMap.TryGetValue(theId, out TrophyInfo info) ? info : null;
         }
 
+        // Port: counted from the pages (the original's 12 / 8 pages and 60 / 40 challenges).
         public static int GetNumPagesCurGame()
         {
-            return ThunderballApp.mGameLevelPack == 1 ? 0xc : 8;
+            return ThunderballApp.gApp.mTrophyMgr.GetPagesForPack(ThunderballApp.mGameLevelPack == 1 ? 1 : 0).Count;
         }
 
         public static int GetNumTrophiesCurGame()
         {
-            return ThunderballApp.mGameLevelPack == 1 ? 0x3c : 0x28;
+            return ThunderballApp.gApp.mTrophyMgr.GetNumTrophiesForPack(ThunderballApp.mGameLevelPack == 1 ? 1 : 0);
         }
     }
 }

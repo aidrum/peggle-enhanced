@@ -77,12 +77,24 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            int aWidth = mWidth - 70;
+            int aButtonWidth = (aWidth - 20) / 2;
+            mEditButton.Resize(35, mHeight - 118, aButtonWidth, 46);
+            mDeleteButton.Resize(55 + aButtonWidth, mHeight - 118, aButtonWidth, 46);
+            // Dialog's main footer buttons are top-level siblings; Edit/Delete are children.
+            mYesButton.Resize(mX + 35, mY + mHeight - 62, aButtonWidth, 46);
+            mNoButton.Resize(mX + 55 + aButtonWidth, mY + mHeight - 62, aButtonWidth, 46);
+            mThumbnails.Resize(0, 0, aWidth, ReplayThumbnailsWidget.GetPreferredHeight(mThumbnails));
+            mScrollWidget.Resize(35, 75, aWidth, mHeight - 210);
+#else
             int aWidth = mWidth - REPLAY_FILE_DIALOG_OFFSET_W;
             mEditButton.Layout(0x1103, mYesButton, 0, 0, 0, 0);
             mNoButton.Layout(0x4403, mYesButton, 0, 0, 0, 0);
             mDeleteButton.Layout(0x1103, mNoButton, 0, 0, 0, 0);
             mThumbnails.Resize(0, 0, aWidth, ReplayThumbnailsWidget.GetPreferredHeight(mThumbnails));
             mScrollWidget.Resize(REPLAY_FILE_DIALOG_X, REPLAY_FILE_DIALOG_Y, aWidth, REPLAY_FILE_SCROLL_H);
+#endif
         }
 
         public override int GetPreferredHeight(int theWidth)
@@ -225,8 +237,10 @@ namespace Sexy
             mBoard.mRightScorePod.Resume();
             mBoard.mLeftScorePod.SetRepeats(0);
             mBoard.mRightScorePod.SetRepeats(0);
+#if !PEGGLE_CONSOLE
             mBoard.mLeftScorePod.SetVisible(true);
             mBoard.mRightScorePod.SetVisible(true);
+#endif
             mBoard.mRestored = true;
             mBoard.ShowReplay(0, false);
             mBoard.mReplayDialog.mReplayIndex = 0;
@@ -298,7 +312,9 @@ namespace Sexy
                     aDialog.SetString(mThumbnails.mFiles[mThumbnails.mSelected].mCaption);
                     aDialog.mEditOffsetY = DIALOG_SAVE_REPLAY_EDIT_EXTRA_OFFSET_Y;
                     aDialog.mContentInsets.mBottom /= 2;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+                    aDialog.PositionConsole();
+#elif PEGGLE_IPHONE
                     SexyUtil.PositionDialog(aDialog, mApp.mWidth, false, -1);
 #else
                     SexyUtil.PositionDialog(aDialog, SCREEN_WIDTH, false, -1);

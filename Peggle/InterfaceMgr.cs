@@ -1,6 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using static Sexy.Layout;
+using XnaG = Microsoft.Xna.Framework.Graphics;
 
 namespace Sexy
 {
@@ -9,7 +11,7 @@ namespace Sexy
     /// replay covers, the fever meter and multiplier bars, the free-ball shot meter, the balls-left
     /// counter and the score marquees. Also loads the per-character interface image group.
     /// </summary>
-    public class InterfaceMgr
+    public partial class InterfaceMgr
     {
         public class BallInfo
         {
@@ -212,7 +214,10 @@ namespace Sexy
 
         private static int GetBallSpacing()
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            // The console spaces the balls by INT_BALL's height (0x1a7378 in the PS3 EBOOT): 20.
+            return 0x14;
+#elif PEGGLE_IPHONE
             return 0x14;
 #else
             return BALL_SPACING;
@@ -231,7 +236,12 @@ namespace Sexy
 
         public int GetBallBottom()
         {
+#if PEGGLE_CONSOLE
+            // The console tube's bottom (0x1a7320): 0x1e0 in its PC-scale Ball-o-tron; PC's shorter one (mouse/touch) 0x19a.
+            int aBottom = mBallOffset + (UseConsolePCTube ? 0x19a : 0x1e0) + mVisibleBalls * 3;
+#else
             int aBottom = mBallOffset + 0x19a + mVisibleBalls * 3;
+#endif
             if (mLoadCount != 0)
             {
                 if (mLoadCount < 0x15)
@@ -308,6 +318,14 @@ namespace Sexy
             {
                 mApp.mResourceManager.DeleteResources(mResGroup);
             }
+            // Port addition: an old character's frame still fading out.
+            if (mFadeResGroup.Length != 0 && mFadeResGroup != mResGroup)
+            {
+                mApp.mResourceManager.DeleteResources(mFadeResGroup);
+            }
+            mFadeResGroup = "";
+            mFrameFade = 0;
+            DisposeFramePieces();
         }
 
         public void SyncState(DataSync theSync)
@@ -410,7 +428,7 @@ namespace Sexy
             if (aLevel != null && StageMgr.IsBonusStage(aStage))
             {
                 // Port addition: a bonus page's stages take the colours of its game's first stages.
-                aStage = aStage - StageMgr.GetBonusPage(aStage).mFirstStage + aPlayer.mFirstAdventureStage;
+                aStage = StageMgr.GetStageInBonusPage(aStage) + aPlayer.mFirstAdventureStage;
             }
             if (ThunderballApp.mBonusAdventure != null)
             {
@@ -446,6 +464,20 @@ namespace Sexy
         /// <summary>Loads the interface image group for the current character ("IP" or "IP_n") and looks up its frame images.</summary>
         public void UpdateInterfaceColor()
         {
+            // Port addition: a Peg Party mirror (another player's board, never drawn with a frame) leaves the group
+            // alone: it is loaded one at a time app-wide, so a mirror's swapping it to its player's character unloaded
+            // the player's own frame images and the next draw crashed on a null one (user, 2026-12-27).
+            if (mBoard.IsMirror || Board.sMirrorCtor)
+            {
+                AdoptSharedGroup();
+                return;
+            }
+            if (!mKeepOldResGroup)
+            {
+                // Port addition: any other recolour (a new level, a restore) ends a Duel frame fade first, so the
+                // old character's group isn't mistaken for the one wanted here (IsGroupLoaded).
+                FinishFrameFade();
+            }
             int aChar = mBoard.mCharacterMgr.GetCurCharacter();
             string aGroup = aChar < 1 ? "IP" : string.Format("IP_{0}", aChar);
             ResourceManager aResMgr = mApp.mResourceManager;
@@ -453,7 +485,7 @@ namespace Sexy
             {
                 return;
             }
-            if (mResGroup.Length != 0)
+            if (mResGroup.Length != 0 && !mKeepOldResGroup)
             {
                 aResMgr.DeleteResources(mResGroup);
             }
@@ -466,6 +498,7 @@ namespace Sexy
                 mApp.ShowResourceError(true);
             }
             mResGroup = aGroup;
+            sGroupOwner = this;
             mBallImageId = (int)Res.GetIdByStringId("IMAGE_" + aGroup + "_B");
             mBallFrameImageId = (int)Res.GetIdByStringId("IMAGE_" + aGroup + "_BALLOFRAME");
             mFeverMeterFrameImageId = (int)Res.GetIdByStringId("IMAGE_" + aGroup + "_FEVERMETER_FRAME");
@@ -478,6 +511,305 @@ namespace Sexy
             mRightBarImageId = (int)Res.GetIdByStringId("IMAGE_" + aGroup + "_RIGHT_BAR");
             mLeftHandedBarImageId = (int)Res.GetIdByStringId("IMAGE_" + aGroup + "_LEFT_HANDED_BAR");
 #endif
+        }
+
+        /// <summary>Port addition: the (non-mirror) manager that loaded the app-wide interface group last.</summary>
+        private static InterfaceMgr sGroupOwner;
+
+        /// <summary>
+        /// Port addition (Peg Party mirrors): a mirror never loads a group of its own (that would unload the player's),
+        /// so it draws with the loaded one's images; called before each of its draws, the player's board can have
+        /// changed character since (user crash, 2026-12-27: a mirror's never-set ids drew null images).
+        /// </summary>
+        public void AdoptSharedGroup()
+        {
+            InterfaceMgr o = sGroupOwner;
+            if (o == null || o == this) return;
+            mResGroup = "";
+            mBallImageId = o.mBallImageId;
+            mBallFrameImageId = o.mBallFrameImageId;
+            mFeverMeterFrameImageId = o.mFeverMeterFrameImageId;
+            mLeftWindowFrameImageId = o.mLeftWindowFrameImageId;
+            mRightWindowFrameImageId = o.mRightWindowFrameImageId;
+            mShooterBackImageId = o.mShooterBackImageId;
+            mWheelFrameImageId = o.mWheelFrameImageId;
+#if PEGGLE_IPHONE
+            mLeftBarImageId = o.mLeftBarImageId;
+            mRightBarImageId = o.mRightBarImageId;
+            mLeftHandedBarImageId = o.mLeftHandedBarImageId;
+#endif
+            mFadeBallImageId = mFadeBallFrameImageId = mFadeFeverMeterFrameImageId = mFadeLeftWindowFrameImageId = -1;
+            mFadeRightWindowFrameImageId = mFadeShooterBackImageId = mFadeWheelFrameImageId = -1;
+#if PEGGLE_IPHONE
+            mFadeLeftBarImageId = mFadeRightBarImageId = mFadeLeftHandedBarImageId = -1;
+#endif
+        }
+
+        /// <summary>Port addition: how long (updates) the old character's frame takes to fade out on a Duel turn swap.</summary>
+        private const int FRAME_FADE_TIME = 50;
+
+        /// <summary>Port addition: the frame fade's countdown (FRAME_FADE_TIME to 0); 0 when not fading.</summary>
+        public int mFrameFade;
+
+        /// <summary>Port addition: the old character's interface group, kept loaded until its frame has faded out.</summary>
+        private string mFadeResGroup = "";
+
+        /// <summary>Port addition: set while UpdateInterfaceColor must leave the current group loaded (it's fading out).</summary>
+        private bool mKeepOldResGroup;
+
+        /// <summary>Port addition: the old character and its frame images, drawn over the new ones while fading.</summary>
+        public int mFadeCharacter = -1;
+
+        public int mFadeBallImageId = -1;
+
+        public int mFadeBallFrameImageId = -1;
+
+        public int mFadeFeverMeterFrameImageId = -1;
+
+        public int mFadeLeftWindowFrameImageId = -1;
+
+        public int mFadeRightWindowFrameImageId = -1;
+
+        public int mFadeShooterBackImageId = -1;
+
+        public int mFadeWheelFrameImageId = -1;
+
+#if PEGGLE_IPHONE
+        public int mFadeLeftBarImageId = -1;
+
+        public int mFadeRightBarImageId = -1;
+
+        public int mFadeLeftHandedBarImageId = -1;
+#endif
+
+        /// <summary>
+        /// Port addition: a Duel turn swap. As in the PC version, the frame doesn't swap at once: the old character's
+        /// frame fades out over the new one. Its group stays loaded until the fade ends (FinishFrameFade).
+        /// </summary>
+        public void FadeInterfaceColor(int theOldCharacter)
+        {
+            FinishFrameFade();
+            string anOldGroup = mResGroup;
+            mFadeBallImageId = mBallImageId;
+            mFadeBallFrameImageId = mBallFrameImageId;
+            mFadeFeverMeterFrameImageId = mFeverMeterFrameImageId;
+            mFadeLeftWindowFrameImageId = mLeftWindowFrameImageId;
+            mFadeRightWindowFrameImageId = mRightWindowFrameImageId;
+            mFadeShooterBackImageId = mShooterBackImageId;
+            mFadeWheelFrameImageId = mWheelFrameImageId;
+#if PEGGLE_IPHONE
+            mFadeLeftBarImageId = mLeftBarImageId;
+            mFadeRightBarImageId = mRightBarImageId;
+            mFadeLeftHandedBarImageId = mLeftHandedBarImageId;
+#endif
+            mKeepOldResGroup = true;
+            UpdateInterfaceColor();
+            mKeepOldResGroup = false;
+            if (mResGroup == anOldGroup || anOldGroup.Length == 0 || theOldCharacter == mBoard.mCharacterMgr.GetCurCharacter())
+            {
+                // Same frame (or nothing to fade from): nothing kept, no fade.
+                return;
+            }
+            mFadeResGroup = anOldGroup;
+            mFadeCharacter = theOldCharacter;
+            mFrameFade = FRAME_FADE_TIME;
+        }
+
+        /// <summary>Port addition: ends the frame fade, freeing the old character's group.</summary>
+        private void FinishFrameFade()
+        {
+            mFrameFade = 0;
+            if (mFadeResGroup.Length != 0)
+            {
+                if (mFadeResGroup != mResGroup)
+                {
+                    mApp.mResourceManager.DeleteResources(mFadeResGroup);
+                }
+                mFadeResGroup = "";
+            }
+            mFadeCharacter = -1;
+            foreach (FramePiece aPiece in mFramePieces.Values)
+            {
+                aPiece.mReady = false;
+                aPiece.mNew = null;
+                aPiece.mOld = null;
+            }
+        }
+
+        /// <summary>Port addition: steps the frame fade (from Update) and renders its crossfaded pieces.</summary>
+        private void UpdateFrameFade()
+        {
+            if (mFrameFade > 0 && --mFrameFade == 0)
+            {
+                FinishFrameFade();
+            }
+            if (mFrameFade > 0)
+            {
+                RenderFramePieces();
+            }
+        }
+
+        /// <summary>Port addition: how much of the old frame shows (1 at the swap, 0 at the end), easing out.</summary>
+        private float GetFrameFadeT()
+        {
+            float t = mFrameFade / (float)FRAME_FADE_TIME;
+            return t * t * (3.0f - 2.0f * t);
+        }
+
+        /// <summary>Port addition: one frame piece being crossfaded: its two images and the blend of them.</summary>
+        private class FramePiece
+        {
+            public Image mNew, mOld;
+
+            public TRect mNewSrc, mOldSrc;
+
+            public Color mNewTint, mOldTint;
+
+            public MemoryImage mImage;
+
+            public bool mReady;
+        }
+
+        private readonly Dictionary<string, FramePiece> mFramePieces = new Dictionary<string, FramePiece>();
+
+        /// <summary>
+        /// Port addition: the image to draw for a frame piece (theNew's theNewSrc, tinted theNewTint). While a Duel
+        /// frame fade runs it's the piece crossfaded with the old character's (theOld's theOldSrc, tinted
+        /// theOldTint): both blended into one image (premultiplied, (1-t) new + t old), so the frame's translucent
+        /// parts don't double up and brighten as drawing one over the other did. The blend is made in Update, not
+        /// mid-draw; until it's there the old piece shows (the fade starts on it). theSrc and theTint are what to
+        /// draw the returned image with.
+        /// </summary>
+        public Image GetFrameImage(string theKey, Image theNew, TRect theNewSrc, Color theNewTint, Image theOld, TRect theOldSrc,
+            Color theOldTint, out TRect theSrc, out Color theTint)
+        {
+            theSrc = theNewSrc;
+            theTint = theNewTint;
+            if (mFrameFade <= 0 || theNew == null || theOld == null)
+            {
+                return theNew;
+            }
+            if (!mFramePieces.TryGetValue(theKey, out FramePiece aPiece))
+            {
+                aPiece = new FramePiece();
+                mFramePieces[theKey] = aPiece;
+            }
+            if (aPiece.mNew != theNew || aPiece.mOld != theOld || !aPiece.mNewSrc.Equals(theNewSrc) || !aPiece.mOldSrc.Equals(theOldSrc) ||
+                aPiece.mNewTint != theNewTint || aPiece.mOldTint != theOldTint)
+            {
+                aPiece.mNew = theNew;
+                aPiece.mOld = theOld;
+                aPiece.mNewSrc = theNewSrc;
+                aPiece.mOldSrc = theOldSrc;
+                aPiece.mNewTint = theNewTint;
+                aPiece.mOldTint = theOldTint;
+                aPiece.mReady = false;
+            }
+            if (!aPiece.mReady)
+            {
+                theSrc = theOldSrc;
+                theTint = theOldTint;
+                return theOld;
+            }
+            theSrc = new TRect(0, 0, theNewSrc.mWidth, theNewSrc.mHeight);
+            theTint = Color.White;
+            return aPiece.mImage;
+        }
+
+        /// <summary>Port addition: GetFrameImage for a whole, untinted image and the old character's image id.</summary>
+        public Image GetFrameImage(string theKey, Image theNew, int theOldId)
+        {
+            if (mFrameFade <= 0 || theNew == null)
+            {
+                return theNew;
+            }
+            Image anOld = SexyUtil.GetImageById(theOldId);
+            TRect aNewSrc = new TRect(0, 0, theNew.mWidth, theNew.mHeight);
+            TRect anOldSrc = anOld != null ? new TRect(0, 0, anOld.mWidth, anOld.mHeight) : aNewSrc;
+            return GetFrameImage(theKey, theNew, aNewSrc, Color.White, anOld, anOldSrc, Color.White, out _, out _);
+        }
+
+        /// <summary>Port addition: the crossfade's own batch and its (One, One) blend, as ConsoleBackdrop blurs.</summary>
+        private XnaG.SpriteBatch mFrameFadeBatch;
+
+        private static readonly XnaG.BlendState sFrameFadeBlend = new XnaG.BlendState
+        {
+            Name = "FrameFadeAdd",
+            ColorSourceBlend = XnaG.Blend.One,
+            AlphaSourceBlend = XnaG.Blend.One,
+            ColorDestinationBlend = XnaG.Blend.One,
+            AlphaDestinationBlend = XnaG.Blend.One
+        };
+
+        /// <summary>
+        /// Port addition: blends each requested piece into its image (from Update, outside any draw). The image is
+        /// cleared, then (1-t) new + t old are added into it, premultiplied, so drawing it once over the scene is
+        /// the exact crossfade of the two pieces. Its own sprite batch with explicit states (not Graphics' shared
+        /// blend tracking, which left the blend normal and the pieces part see-through), and the clear with the
+        /// scissor opened to the whole image.
+        /// </summary>
+        private void RenderFramePieces()
+        {
+            float t = GetFrameFadeT();
+            XnaG.GraphicsDevice aDevice = GlobalStaticVars.g.GraphicsDevice;
+            mFrameFadeBatch ??= new XnaG.SpriteBatch(aDevice);
+            foreach (FramePiece aPiece in mFramePieces.Values)
+            {
+                if (aPiece.mNew?.Texture == null || aPiece.mOld?.Texture == null)
+                {
+                    continue;
+                }
+                int w = aPiece.mNewSrc.mWidth;
+                int h = aPiece.mNewSrc.mHeight;
+                if (w <= 0 || h <= 0)
+                {
+                    continue;
+                }
+                if (aPiece.mImage == null || aPiece.mImage.mWidth != w || aPiece.mImage.mHeight != h)
+                {
+                    aPiece.mImage?.Dispose();
+                    aPiece.mImage = new MemoryImage();
+                    aPiece.mImage.Create(w, h);
+                }
+                // Graphics switches to the image and back (as GetConsoleShooter does); the drawing is the batch's.
+                Graphics g = Graphics.GetNew(aPiece.mImage);
+                aDevice.ScissorRectangle = new Rectangle(0, 0, w, h);
+                aDevice.Clear(Color.Transparent);
+                mFrameFadeBatch.Begin(XnaG.SpriteSortMode.Deferred, sFrameFadeBlend, XnaG.SamplerState.PointClamp,
+                    XnaG.DepthStencilState.None, XnaG.RasterizerState.CullNone);
+                Rectangle aDest = new Rectangle(0, 0, w, h);
+                mFrameFadeBatch.Draw(aPiece.mNew.Texture, aDest, AtlasRect(aPiece.mNew, aPiece.mNewSrc), ScaleTint(aPiece.mNewTint, 1.0f - t));
+                mFrameFadeBatch.Draw(aPiece.mOld.Texture, aDest, AtlasRect(aPiece.mOld, aPiece.mOldSrc), ScaleTint(aPiece.mOldTint, t));
+                mFrameFadeBatch.End();
+                g.SetRenderTarget(null);
+                g.PrepareForReuse();
+                aPiece.mReady = true;
+            }
+        }
+
+        /// <summary>An image's source rect in its texture (atlas images sit at mS, mT).</summary>
+        private static Rectangle AtlasRect(Image theImage, TRect theSrc)
+        {
+            return new Rectangle(theImage.mS + theSrc.mX, theImage.mT + theSrc.mY, theSrc.mWidth, theSrc.mHeight);
+        }
+
+        /// <summary>A tint scaled by theFraction, premultiplied (the textures are), for the batch's vertex colour.</summary>
+        private static Color ScaleTint(Color theTint, float theFraction)
+        {
+            float f = Math.Clamp(theFraction, 0.0f, 1.0f) * theTint.A / 255.0f;
+            return new Color((int)(theTint.R * f), (int)(theTint.G * f), (int)(theTint.B * f), (int)(255 * f));
+        }
+
+        /// <summary>Port addition: frees the crossfade images (InterfaceMgr.Dispose).</summary>
+        private void DisposeFramePieces()
+        {
+            foreach (FramePiece aPiece in mFramePieces.Values)
+            {
+                aPiece.mImage?.Dispose();
+            }
+            mFramePieces.Clear();
+            mFrameFadeBatch?.Dispose();
+            mFrameFadeBatch = null;
         }
 
 #if PEGGLE_IPHONE
@@ -493,10 +825,27 @@ namespace Sexy
         /// </summary>
         public void DrawSidebars(Graphics g)
         {
+            // Port addition: each bar (and the wide-window fill) is its Duel crossfade while one runs (GetFrameImage).
+            bool aLeftHanded = mApp.IsLeftHanded();
+            Image aLeftBar = GetFrameImage(aLeftHanded ? "lefthandedbar" : "leftbar",
+                SexyUtil.GetImageById(aLeftHanded ? mLeftHandedBarImageId : mLeftBarImageId), aLeftHanded ? mFadeLeftHandedBarImageId : mFadeLeftBarImageId);
+            Image aRightBar = GetFrameImage("rightbar", SexyUtil.GetImageById(mRightBarImageId), mFadeRightBarImageId);
+            Image anAtlas = SexyUtil.GetImageById((int)Res.GetIdByStringId("IMAGE_" + mResGroup));
+            Image anOldAtlas = mFrameFade > 0 && mFadeResGroup.Length != 0 ? SexyUtil.GetImageById((int)Res.GetIdByStringId("IMAGE_" + mFadeResGroup)) : null;
+            anAtlas = GetFrameImage("ultrawidefill", anAtlas, ULTRAWIDE_FILL_SRC, Color.White, anOldAtlas, ULTRAWIDE_FILL_SRC, Color.White,
+                out TRect aFillSrc, out _);
+            DrawSidebarSet(g, aLeftBar, aRightBar, anAtlas, aFillSrc);
+        }
+
+        /// <summary>DrawSidebars' drawing, with the bars and the fill's image and source rect.</summary>
+        private void DrawSidebarSet(Graphics g, Image aLeftBar, Image aRightBar, Image anAtlas, TRect theFillSrc)
+        {
             Graphics g2 = g.Create();
             g2.ClearClipRect();
-            Image aLeftBar = SexyUtil.GetImageById(mApp.IsLeftHanded() ? mLeftHandedBarImageId : mLeftBarImageId);
-            Image aRightBar = SexyUtil.GetImageById(mRightBarImageId);
+            if (aLeftBar == null || aRightBar == null)
+            {
+                return;
+            }
             // Screen x (0..mApp.mWidth is the game) to g's coordinates; the bars sit at the game's
             // edges in both handednesses.
             int aOrigin = -g.mTransX;
@@ -537,18 +886,17 @@ namespace Sexy
             int aLeftGapW = aLeftEdge - aInnerW - aLeftGapX;
             int aRightGapX = aRightEdge + aInnerW;
             int aRightGapW = aWindowRight - aOuterW - aRightGapX;
-            Image anAtlas = SexyUtil.GetImageById((int)Res.GetIdByStringId("IMAGE_" + mResGroup));
             if (anAtlas != null)
             {
                 // Atlas row 1 is the art's top row (row 0 is the edge padding), so the strip starts at y = -1.
                 // Each fill reaches 1 pixel under the bar parts on both sides, so no seam shows.
                 if (aSplitLeft)
                 {
-                    g2.DrawImage(anAtlas, new TRect(aOrigin + aLeftGapX - 1, -1, aLeftGapW + 2, 642), ULTRAWIDE_FILL_SRC);
+                    g2.DrawImage(anAtlas, new TRect(aOrigin + aLeftGapX - 1, -1, aLeftGapW + 2, 642), theFillSrc);
                 }
                 if (aSplitRight)
                 {
-                    g2.DrawImage(anAtlas, new TRect(aOrigin + aRightGapX - 1, -1, aRightGapW + 2, 642), ULTRAWIDE_FILL_SRC);
+                    g2.DrawImage(anAtlas, new TRect(aOrigin + aRightGapX - 1, -1, aRightGapW + 2, 642), theFillSrc);
                 }
             }
             // Left bar: outer part at the window's left edge, inner part against the game.
@@ -1042,24 +1390,25 @@ namespace Sexy
         {
             LogicMgr aLogic = mBoard.mLogicMgr;
             int aX = INTERFACE_BALLOTRON_OFFSET_X - 1;
-            Image aBallFrame = SexyUtil.GetImageById(mBallFrameImageId);
+            // Port addition: each character piece is its Duel crossfade while one runs (GetFrameImage).
+            Image aBallFrame = GetFrameImage("ballframe", SexyUtil.GetImageById(mBallFrameImageId), mFadeBallFrameImageId);
             g.DrawImage(aBallFrame, aX, 0);
             g.DrawImage(Res.IMAGE_IP_BALLOTRON_BADGE, aX, INTERFACE_BALLOTRON_BADGE_OFFSET_Y);
-            Image aLeftFrame = SexyUtil.GetImageById(mLeftWindowFrameImageId);
+            Image aLeftFrame = GetFrameImage("leftwindow", SexyUtil.GetImageById(mLeftWindowFrameImageId), mFadeLeftWindowFrameImageId);
             if (aLeftFrame != null)
             {
                 g.DrawImage(aLeftFrame, aX + aBallFrame.mWidth, 0);
             }
             g.DrawImage(Res.IMAGE_IP_SHOOTERORB, INTERFACE_MGR_SHOOTER_ORB_OFFSET_X + (BOARD_W - Res.IMAGE_IP_SHOOTERORB.mWidth) / 2, 0);
-            Image aFeverFrame = SexyUtil.GetImageById(mFeverMeterFrameImageId);
+            Image aFeverFrame = GetFrameImage("feverframe", SexyUtil.GetImageById(mFeverMeterFrameImageId), mFadeFeverMeterFrameImageId);
             g.DrawImage(aFeverFrame, BOARD_W - aFeverFrame.mWidth, 0);
             g.DrawImage(Res.IMAGE_IP_FEVERMETER_BADGE, BOARD_W - Res.IMAGE_IP_FEVERMETER_BADGE.mWidth, INTERFACE_FEVERMETER_BADGE_OFFSET_Y);
-            Image aRightFrame = SexyUtil.GetImageById(mRightWindowFrameImageId);
+            Image aRightFrame = GetFrameImage("rightwindow", SexyUtil.GetImageById(mRightWindowFrameImageId), mFadeRightWindowFrameImageId);
             if (aRightFrame != null)
             {
                 g.DrawImage(aRightFrame, BOARD_W - aFeverFrame.mWidth - aRightFrame.mWidth, 0);
             }
-            g.DrawImageRotated(SexyUtil.GetImageById(mBallImageId), aBallFrame.mWidth + aX, SCREEN_HEIGHT, 1.5707963705062866, 0, 0);
+            g.DrawImageRotated(GetFrameImage("ball", SexyUtil.GetImageById(mBallImageId), mFadeBallImageId), aBallFrame.mWidth + aX, SCREEN_HEIGHT, 1.5707963705062866, 0, 0);
             DrawBalls(g);
             if (mBoard.mPeggleZoom)
             {
@@ -1093,14 +1442,26 @@ namespace Sexy
                 DrawTwoPlayer(g);
             }
         }
+#elif PEGGLE_CONSOLE
+        public void DrawBack(Graphics g)
+        {
+            DrawConsoleFrame(g);
+        }
 #else
         public void DrawBack(Graphics g)
         {
+            // Port addition (HD): Peg Party's frame is the Console's (Board.PartyHD.cs).
+            if (mBoard.PartyLayout)
+            {
+                DrawPartyBack(g);
+                return;
+            }
             LogicMgr aLogic = mBoard.mLogicMgr;
             // The left frame (BALLOFRAME) holds the fever meter, the right one (FEVERMETER_FRAME) the Ball-o-tron.
-            Image aBallFrame = SexyUtil.GetImageById(mBallFrameImageId);
+            // Port addition: each character piece is its Duel crossfade while one runs (GetFrameImage).
+            Image aBallFrame = GetFrameImage("ballframe", SexyUtil.GetImageById(mBallFrameImageId), mFadeBallFrameImageId);
             g.DrawImage(aBallFrame, 0, 0);
-            Image aFeverFrame = SexyUtil.GetImageById(mFeverMeterFrameImageId);
+            Image aFeverFrame = GetFrameImage("feverframe", SexyUtil.GetImageById(mFeverMeterFrameImageId), mFadeFeverMeterFrameImageId);
             g.DrawImage(aFeverFrame, BOARD_W - aFeverFrame.mWidth, 0);
             int aFeverShift = GetFeverShift();
             int aBallotronShift = GetBallotronShift();
@@ -1114,12 +1475,12 @@ namespace Sexy
                 g.DrawImage(aBallFrame, aFeverShift, LEFT_HANDED_STRIP_Y, aStrip);
             }
             g.DrawImage(Res.IMAGE_IP_FEVERMETER_BADGE, aFeverShift, INTERFACE_BALLOTRON_BADGE_OFFSET_Y + 0x14);
-            g.DrawImage(SexyUtil.GetImageById(mLeftWindowFrameImageId), aBallFrame.mWidth, 0);
+            g.DrawImage(GetFrameImage("leftwindow", SexyUtil.GetImageById(mLeftWindowFrameImageId), mFadeLeftWindowFrameImageId), aBallFrame.mWidth, 0);
             g.DrawImage(Res.IMAGE_IP_BALLOTRON_BADGE, BOARD_W - Res.IMAGE_IP_FEVERMETER_BADGE.mWidth + aBallotronShift, INTERFACE_FEVERMETER_BADGE_OFFSET_Y + 0x14);
-            Image aRightFrame = SexyUtil.GetImageById(mRightWindowFrameImageId);
+            Image aRightFrame = GetFrameImage("rightwindow", SexyUtil.GetImageById(mRightWindowFrameImageId), mFadeRightWindowFrameImageId);
             g.DrawImage(aRightFrame, BOARD_W - aFeverFrame.mWidth - aRightFrame.mWidth, 0);
             g.DrawImage(Res.IMAGE_IP_SHOOTERORB, (BOARD_W - Res.IMAGE_IP_SHOOTERORB.mWidth) / 2, 0);
-            g.DrawImageRotated(SexyUtil.GetImageById(mBallImageId), aBallFrame.mWidth - 0x2a, SCREEN_HEIGHT, 1.5707963705062866, 0, 0);
+            g.DrawImageRotated(GetFrameImage("ball", SexyUtil.GetImageById(mBallImageId), mFadeBallImageId), aBallFrame.mWidth - 0x2a, SCREEN_HEIGHT, 1.5707963705062866, 0, 0);
             // Replay controls aren't shifted here: their buttons sit where Board.PositionReplayDialog put them.
             g.Translate(aBallotronShift, 0);
             if (mBallotronMode == BALLOTRON_BALLS)
@@ -1202,7 +1563,9 @@ namespace Sexy
         /// <summary>The replay controls drawn into the Ballotron slot while watching a replay.</summary>
         public void DrawReplayCtrls(Graphics g)
         {
+#if !PEGGLE_CONSOLE
             g.DrawImage(Res.IMAGE_INT_REPLAY_BGD, BOARD_DIAL_RECT_X + GetBallotronShift(), BOARD_DIAL_RECT_Y);
+#endif
             ReplayDialog aDialog = mBoard.mReplayDialog;
             if (aDialog == null || aDialog.mPlayButton == null)
             {
@@ -1220,7 +1583,13 @@ namespace Sexy
 #if !PEGGLE_IPHONE
         private static void DrawReplayButton(Graphics g, ReplayDialog theDialog, ThunderButton theButton)
         {
+#if PEGGLE_CONSOLE
+            Board board = theDialog.mBoard;
+            g.DrawImageCel(theButton.mComponentImage, theDialog.mX + theButton.mX - board.mX,
+                theDialog.mY + theButton.mY - board.mY, theButton.mIsDown ? 1 : 0);
+#else
             g.DrawImageCel(theButton.mComponentImage, theDialog.mX + theButton.mX, theDialog.mY + theButton.mY, theButton.mIsDown ? 1 : 0);
+#endif
         }
 #endif
 
@@ -1250,9 +1619,16 @@ namespace Sexy
         /// <summary>Shot meter, balls-left counter, the free-ball light-up and the Ballotron cover.</summary>
         public void DrawFront(Graphics g)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            DrawConsoleFront(g);
+#elif PEGGLE_IPHONE
             DrawFrontContents(g);
 #else
+            // (Peg Party has no Ball-o-tron: no shot meter, balls count or free-ball light-up; its sound still plays.)
+            if (mBoard.PartyLayout)
+            {
+                return;
+            }
             // Port addition (left-handed): all of it belongs to the Ball-o-tron, so it moves with it.
             int aShift = GetBallotronShift();
             g.Translate(aShift, 0);
@@ -1557,10 +1933,38 @@ namespace Sexy
             mShotMeterTarget = 0;
         }
 
+        /// <summary>
+        /// Port addition (DualShock 4 / DualSense): the light bar with the Ball-o-tron's free ball (DrawShotMeter's flash):
+        /// its tier's colour (green 25k, purple 75k, gold 125k) while the flash is lit, flickering with it (against white)
+        /// every 15 updates for its first 300, then held until it starts to fade; -1 when the flash isn't showing.
+        /// </summary>
+        private int GetShotMeterLight()
+        {
+            if (mShotMeterBlink == 0)
+            {
+                return -1;
+            }
+            int aColor = mShotMeterScore < 75000 ? 0x20ff20 : mShotMeterScore < 125000 ? 0xb020ff : 0xffb000;
+            int aFrame = mShotMeterBlink / 0xf;
+            bool canFreeBall = mBoard.mTrophyInfo == null || !mBoard.mTrophyInfo.mNoFreeballs;
+            if (!canFreeBall || aFrame < 20)
+            {
+                // The off beats are white, not what's under (a peg's flash, the rainbow): just the flicker.
+                return aFrame % 2 == 1 ? aColor : 0xffffff;
+            }
+            // Held, until the flash fades (past 60 more updates).
+            return mShotMeterBlink - 300 > 0x3c ? -1 : aColor;
+        }
+
         public void DoShotMeterBlink()
         {
             mShotMeterBlink = 1;
+            // A LAN duel: the other player's free ball doesn't light this pad (it is theirs).
+            mShotMeterLightOff = LanDuel.IsRemoteShot(mBoard.mLogicMgr);
         }
+
+        /// <summary>Port addition (LAN Duel): the Ball-o-tron flash showing is the other player's, so the light bar stays white.</summary>
+        private bool mShotMeterLightOff;
 
         public void DoFeverBlink()
         {
@@ -1643,6 +2047,11 @@ namespace Sexy
                     mShotMeterBlink = 0;
                 }
             }
+#if PEGGLE_CONSOLE
+            PadExtras.SetLightBarOverride(mShotMeterLightOff ? -1 : GetShotMeterLight());
+#else
+            PadExtras.SetLightBarOverride(GetShotMeterLight());
+#endif
             if (mShotMeterDisp == mShotMeterTarget)
             {
                 return;
@@ -2010,6 +2419,10 @@ namespace Sexy
 
         public void Update()
         {
+            UpdateFrameFade();
+#if PEGGLE_CONSOLE
+            UpdateConsoleReplayHover();
+#endif
 #if !PEGGLE_IPHONE
             if (mUpdateCnt < int.MaxValue)
             {
@@ -2177,7 +2590,12 @@ namespace Sexy
         public void UpdateDial()
         {
             Board.DialObj aDial = mBoard.mDialObj;
+            // (Peg Party's HD wheel is always up, without the Ball-o-tron: Board.PartyHD.cs.)
+#if PEGGLE_CONSOLE
             if (mBallotronMode == BALLOTRON_DIAL)
+#else
+            if (mBallotronMode == BALLOTRON_DIAL || mBoard.PartyLayout && !mBoard.UsePCControls())
+#endif
             {
                 if (!aDial.mDown && aDial.mDelta != 0)
                 {

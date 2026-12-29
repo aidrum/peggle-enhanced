@@ -4,8 +4,8 @@
 #                        when set. CI sets it to ".<run number>" for automatic builds, so each one has a new
 #                        version (1.1.17 for build 17), which AltStore / SideStore need to see an update; a
 #                        version tag build leaves it empty, so its version is exactly <Version> (1.2).
-#   edition_info HD|iPhone
-#                        sets APP_NAME (display name), EXE (executable / file name prefix), APP_ID (bundle /
+#   edition_info HD|iPhone|Console
+#                        sets APP_NAME (display name), EXE (executable), ARTIFACT (archive name prefix), APP_ID (bundle /
 #                        application id) and VERSION (port_version).
 
 port_version() {
@@ -18,7 +18,10 @@ edition_info() {
   case "$1" in
     HD)     APP_NAME="Peggle HD"; EXE="PeggleHD"; APP_ID="com.aidrum.peggle.hd" ;;
     iPhone) APP_NAME="Peggle";    EXE="Peggle";   APP_ID="com.aidrum.peggle" ;;
-    *) echo "Edition must be HD or iPhone (got '$1')" >&2; return 1 ;;
+    Console) APP_NAME="Peggle"; EXE="Peggle"; APP_ID="com.aidrum.peggle.console" ;;
+    *) echo "Edition must be HD, iPhone or Console (got '$1')" >&2; return 1 ;;
   esac
+  ARTIFACT="$EXE"
+  if [[ "$1" = Console ]]; then ARTIFACT="PeggleConsole"; fi
   VERSION="$(port_version)"
 }

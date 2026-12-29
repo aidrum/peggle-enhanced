@@ -1,0 +1,23 @@
+# The console art the LAN Duel and Peg Party ask for by id, on every edition (the rest of the console's is in Content.Console's resources.txt). Same format.
+Dialog	IMAGE_DLG_BIGQUESTIONMARK	images/1280x720/dialog/bigquestion	1	1	none	1	
+Dialog	IMAGE_DLG_BLUEFRAME	images/1280x720/dialog/blueframe	1	1	none	1	
+Dialog	IMAGE_DLG_GLOSS	images/1280x720/dialog/gloss	1	1	none	1	
+Dialog	IMAGE_DLG_SELECTORFRAME	images/1280x720/dialog/selectorframe	1	1	none	1	
+Dialog	IMAGE_DLG_TEXTRECT	images/1280x720/dialog/textrect	1	1	none	1	
+Game	IMAGE_FLAMETRAIL	images/1280x720/game/flametrail	1	1	none	1	
+Interface	IMAGE_INT_FBGLOW	images/1280x720/interface/fbglow	1	1	none	1	
+Interface	IMAGE_INT_FBLIGHTUP	images/1280x720/interface/fblightup	1	3	none	1	
+Interface	IMAGE_INT_FBPOINTS	images/1280x720/interface/fbpoints	2	3	none	1	
+LeaderboardMenu	IMAGE_LB_BACKING	images/1280x720/leaderboards/backing	1	1	none	1	
+LevelSelect	IMAGE_LS_RANDOMLEVEL	images/1280x720/levelselect/randomlevels	1	7	none	1	
+Game	IMAGE_VS_DUEL	images/1280x720/game/vs_duel	1	1	none	1	
+Game	IMAGE_VS_DUELBACK	images/1280x720/game/vs_duelback	1	1	none	1	
+NightsTU	IMAGE_MARINA_BG	images/1280x720/game/marina_bg	1	1	none	1	
+NightsTULocEN	IMAGE_PARTY_BOLT_EN	tu_loc/1280x720/en/partybolt	1	1	none	1	
+IP	IMAGE_IP_PARTY_TOP	images/1280x720/ip/party/top	1	1	none	1	
+IP	IMAGE_IP_PARTY_LEFT	images/1280x720/ip/party/left	1	1	none	1	
+IP	IMAGE_IP_PARTY_RIGHT	images/1280x720/ip/party/right	1	1	none	1	
+IP	IMAGE_IP_PARTY_BOTTOM	images/1280x720/ip/party/bottom	1	1	none	1	
+IP	IMAGE_IP_LWINDOW	images/1280x720/ip/lwindow	1	1	none	1	
+IP	IMAGE_IP_RWINDOW	images/1280x720/ip/rwindow	1	1	none	1	
+IP	IMAGE_IP_GOLD_PLATE	images/1280x720/ip/godpate	1	1	none	1	

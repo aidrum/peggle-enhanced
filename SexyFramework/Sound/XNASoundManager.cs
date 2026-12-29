@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
+using NVorbis;
 
 namespace Sexy
 {
@@ -63,12 +65,14 @@ namespace Sexy
             SoundEffect aSound;
             try
             {
-                using (System.IO.Stream stream = ContentFS.OpenRead(theFilename))
+                using (Stream stream = ContentFS.OpenRead(theFilename))
                 {
-                    aSound = SoundEffect.FromStream(stream);
+                    aSound = theFilename.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)
+                        ? LoadVorbisEffect(stream)
+                        : SoundEffect.FromStream(stream);
                 }
             }
-            catch (System.IO.IOException)
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is ArgumentException)
             {
                 return false;
             }
@@ -76,6 +80,30 @@ namespace Sexy
             xnasoundEntry.mSound = aSound;
             mSounds[(int)((UIntPtr)theSfxID)] = xnasoundEntry;
             return true;
+        }
+
+        private static SoundEffect LoadVorbisEffect(Stream stream)
+        {
+            using var reader = new VorbisReader(stream, false);
+            AudioChannels channels = reader.Channels switch
+            {
+                1 => AudioChannels.Mono,
+                2 => AudioChannels.Stereo,
+                _ => throw new InvalidDataException("A sound effect must be mono or stereo."),
+            };
+            float[] samples = new float[4096 * reader.Channels];
+            using var pcm = new MemoryStream();
+            using var writer = new BinaryWriter(pcm);
+            int count;
+            while ((count = reader.ReadSamples(samples, 0, samples.Length)) != 0)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    writer.Write((short)(Math.Clamp(samples[i], -1f, 1f) * short.MaxValue));
+                }
+            }
+            writer.Flush();
+            return new SoundEffect(pcm.ToArray(), reader.SampleRate, channels);
         }
 
         public override int LoadSound(string theFilename)
@@ -146,7 +174,8 @@ namespace Sexy
 
         public override SoundInstance GetSoundInstance(uint theSfxID)
         {
-            if (mInstances.Count >= ACTIVE_SOUNDS_LIMIT)
+            // Port addition: no sound while a hidden board (a Peg Party player's mirror) runs.
+            if (sSuppressed || mInstances.Count >= ACTIVE_SOUNDS_LIMIT)
             {
                 return null;
             }

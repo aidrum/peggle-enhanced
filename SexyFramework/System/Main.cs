@@ -74,6 +74,8 @@ namespace Sexy
 
         private MouseState previousMouseState;
 
+        private bool mMousePolled;
+
         // UIKit-style tap counting (UITouch.tapCount): the game toggles its zoom on a double tap.
         private const double MULTI_TAP_SECONDS = 0.35;
 
@@ -92,6 +94,12 @@ namespace Sexy
         private GamePadState previousGamepadState;
 
         public string applicationStoragePath;
+
+        /// <summary>Port addition: runs before MonoGame's Game constructor starts SDL (PadExtras' hints must be in by then).</summary>
+        static Main()
+        {
+            PadExtras.SetEarlyHints();
+        }
 
         public Main()
         {
@@ -113,7 +121,7 @@ namespace Sexy
             // viewport alone, which is lost whenever a render target is unset; there the backbuffer
             // takes the whole screen and ScreenScales letterboxes, as it does in a resized window.
             Main.graphics.PreferredBackBufferWidth = NativeScreenSize?.X ?? Constants.DefaultWindowWidth;
-            Main.graphics.PreferredBackBufferHeight = NativeScreenSize?.Y ?? Constants.ScreenHeight;
+            Main.graphics.PreferredBackBufferHeight = NativeScreenSize?.Y ?? Constants.DefaultWindowHeight;
             GraphicsState.mGraphicsDeviceManager.DeviceCreated += graphics_DeviceCreated;
             // The game renders into offscreen images mid-frame (e.g. floating texts build their
             // image lazily in Draw). With the default DiscardContents, switching back to the
@@ -159,7 +167,50 @@ namespace Sexy
                 MatchBackBufferToWindow(bounds);
                 GlobalStaticVars.gSexyAppBase.mScreenScales.Init(bounds.Width, bounds.Height, Constants.ScreenWidth, Constants.ScreenHeight);
                 Graphics.Resized();
+                mAppliedSize = new Point(bounds.Width, bounds.Height);
             }
+        }
+
+        /// <summary>The window size the screen scales were last set up for.</summary>
+        private Point mAppliedSize;
+
+        /// <summary>
+        /// Port fix (desktop): a resize the game made itself (the high-DPI start size, set in Initialize) doesn't
+        /// raise ClientSizeChanged, as MonoGame skips the event when the back buffer was already given the new size,
+        /// and the window may only reach that size after LoadContent read it. The screen scales then stayed at the
+        /// old size: the game drew small in the top left, cropped. Any size the scales, the back buffer or the
+        /// viewport missed is caught here, once per frame.
+        /// </summary>
+        private void CheckWindowSize()
+        {
+            if (IsMobile || GlobalStaticVars.gSexyAppBase == null)
+            {
+                return;
+            }
+            Rectangle aBounds = Window.ClientBounds;
+            if (aBounds.Width <= 0 || aBounds.Height <= 0)
+            {
+                return;
+            }
+            PresentationParameters pp = base.GraphicsDevice.PresentationParameters;
+            bool aBufferWrong = !Main.graphics.GraphicsDeviceManager.IsFullScreen
+                && (pp.BackBufferWidth != aBounds.Width || pp.BackBufferHeight != aBounds.Height);
+            // (The viewport only counts on the back buffer; a render target has its own.)
+            Viewport aView = base.GraphicsDevice.Viewport;
+            bool aViewWrong = base.GraphicsDevice.RenderTargetCount == 0 && aView.X != 0 || aView.Y != 0 || aView.Width != pp.BackBufferWidth || aView.Height != pp.BackBufferHeight;
+            if (!aBufferWrong && !aViewWrong && mAppliedSize == new Point(aBounds.Width, aBounds.Height))
+            {
+                return;
+            }
+            if (aBufferWrong)
+            {
+                Main.graphics.PreferredBackBufferWidth = aBounds.Width;
+                Main.graphics.PreferredBackBufferHeight = aBounds.Height;
+                Main.graphics.GraphicsDeviceManager.ApplyChanges();
+                pp = base.GraphicsDevice.PresentationParameters;
+            }
+            base.GraphicsDevice.Viewport = new Viewport(0, 0, pp.BackBufferWidth, pp.BackBufferHeight);
+            OnResize(null, null);
         }
 
         /// <summary>
@@ -185,13 +236,30 @@ namespace Sexy
 
         private Point mWindowedSize;
 
+        private Point mWindowedPosition;
+
+        private bool mWindowedMaximized;
+
+        /// <summary>
+        /// Port addition: full screen on Windows is a borderless window over the display (ToggleBorderless), so it
+        /// is never the exclusive kind (the OpenGL driver may take a full-screen SDL window exclusive).
+        /// </summary>
+        public static bool sBorderlessFullscreen;
+
         /// <summary>
         /// Switches between a window and borderless full screen at the desktop resolution (no mode change),
-        /// restoring the window size on the way back.
+        /// restoring the window size on the way back. Windows: a borderless window covering the window's display;
+        /// elsewhere SDL's desktop full screen (already borderless there, no mode change).
         /// </summary>
         public void ToggleFullscreen()
         {
             GraphicsDeviceManager aManager = Main.graphics.GraphicsDeviceManager;
+            if (OperatingSystem.IsWindows() && !aManager.IsFullScreen)
+            {
+                ToggleBorderless(aManager);
+                SaveFullscreen();
+                return;
+            }
             if (!aManager.IsFullScreen)
             {
                 mWindowedSize = new Point(Window.ClientBounds.Width, Window.ClientBounds.Height);
@@ -211,6 +279,69 @@ namespace Sexy
                 }
             }
             aManager.ApplyChanges();
+            OnResize(null, null);
+            SaveFullscreen();
+        }
+
+        /// <summary>Port addition: the setting the next launch starts in (RestoreFullscreen).</summary>
+        private static void SaveFullscreen()
+        {
+            GlobalStaticVars.gSexyAppBase?.RegistryWriteBoolean("Fullscreen", Main.graphics.IsFullScreen);
+        }
+
+        /// <summary>Port addition (desktops): back in full screen at launch when the game was left in it.</summary>
+        public void RestoreFullscreen()
+        {
+            bool aFullscreen = false;
+            if (IsMobile || OperatingSystem.IsBrowser() || GlobalStaticVars.gSexyAppBase == null
+                || !GlobalStaticVars.gSexyAppBase.RegistryReadBoolean("Fullscreen", ref aFullscreen) || !aFullscreen
+                || Main.graphics.IsFullScreen)
+            {
+                return;
+            }
+            ToggleFullscreen();
+        }
+
+        private void ToggleBorderless(GraphicsDeviceManager theManager)
+        {
+            IntPtr aHandle = Window.Handle;
+            if (!sBorderlessFullscreen)
+            {
+                mWindowedMaximized = WindowAspectLock.SetMaximized(aHandle, false);
+                mWindowedSize = new Point(Window.ClientBounds.Width, Window.ClientBounds.Height);
+                mWindowedPosition = Window.Position;
+                if (!WindowAspectLock.TryGetDisplayBounds(aHandle, out Rectangle aBounds))
+                {
+                    DisplayMode aMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+                    aBounds = new Rectangle(0, 0, aMode.Width, aMode.Height);
+                }
+                sBorderlessFullscreen = true;
+                Window.AllowUserResizing = false;
+                Window.IsBorderless = true;
+                // One row taller than the display (hanging off its bottom): a window exactly covering the screen is
+                // still taken full screen by the OpenGL driver, which switches modes (a flicker) when focus leaves it.
+                theManager.PreferredBackBufferWidth = aBounds.Width;
+                theManager.PreferredBackBufferHeight = aBounds.Height + 1;
+                theManager.ApplyChanges();
+                Window.Position = new Point(aBounds.X, aBounds.Y);
+            }
+            else
+            {
+                sBorderlessFullscreen = false;
+                Window.IsBorderless = false;
+                Window.AllowUserResizing = true;
+                if (mWindowedSize.X > 0 && mWindowedSize.Y > 0)
+                {
+                    theManager.PreferredBackBufferWidth = mWindowedSize.X;
+                    theManager.PreferredBackBufferHeight = mWindowedSize.Y;
+                }
+                theManager.ApplyChanges();
+                Window.Position = mWindowedPosition;
+                if (mWindowedMaximized)
+                {
+                    WindowAspectLock.SetMaximized(aHandle, true);
+                }
+            }
             OnResize(null, null);
         }
 
@@ -253,9 +384,56 @@ namespace Sexy
             base.Initialize();
             ScaleWindowForDpi();
 #if !PEGGLE_IPHONE
+            // Port addition: an online match or lobby goes on while the window is being dragged or resized (Windows'
+            // modal loop; WindowAspectLock's timer), the screen catching up once it's let go.
+            WindowAspectLock.sModalTick = ModalTick;
+            WindowAspectLock.sModalEnd = () => { mModalLast = 0; ResetElapsedTime(); };
+#endif
+#if PEGGLE_CONSOLE
+            // Port addition (Console): the window can't get narrower than 4:3 (the console screen crops to its 4:3
+            // middle at most); any wider shape is free.
+            WindowAspectLock.Init(this, true);
+#elif !PEGGLE_IPHONE
             // Port addition (HD): the window stays 4:3; full screen and maximized still letterbox.
             WindowAspectLock.Init(this);
 #endif
+        }
+
+        private static readonly bool sModalTest = Environment.GetEnvironmentVariable("SEXY_MODAL_TEST") == "1";
+
+        /// <summary>The Stopwatch time ModalTick last caught up to (0: the loop just started).</summary>
+        private long mModalLast;
+
+        /// <summary>
+        /// One timer tick of the drag/resize loop: as many 10 ms game updates as the time gone by calls for (at most
+        /// 10 at once), without input. Only while the game is meant to keep running in the background.
+        /// </summary>
+        private void ModalTick()
+        {
+            SexyAppBase app = GlobalStaticVars.gSexyAppBase;
+            // (A scripted run's frames are its own, so it doesn't get these; SEXY_MODAL_TEST=1 lets it, to test this.)
+            if (app == null || !SexyAppBase.sKeepRunningInBackground || DebugScript.Active && !sModalTest)
+            {
+                mModalLast = 0;
+                return;
+            }
+            long aNow = System.Diagnostics.Stopwatch.GetTimestamp();
+            long aStep = System.Diagnostics.Stopwatch.Frequency / 100;
+            if (mModalLast == 0)
+            {
+                mModalLast = aNow - aStep;
+            }
+            int aSteps = (int)Math.Min(10, (aNow - mModalLast) / aStep);
+            if (aSteps <= 0)
+            {
+                return;
+            }
+            mModalLast = aSteps == 10 ? aNow : mModalLast + aSteps * aStep;
+            // (As Update runs it: outside the draw lock.)
+            for (int i = 0; i < aSteps; i++)
+            {
+                app.UpdateApp();
+            }
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -312,16 +490,20 @@ namespace Sexy
             MatchBackBufferToWindow(Window.ClientBounds);
             GlobalStaticVars.gSexyAppBase.mScreenScales.Init(Window.ClientBounds.Width, Window.ClientBounds.Height, Constants.ScreenWidth, Constants.ScreenHeight);
             Graphics.Resized();
+            mAppliedSize = new Point(Window.ClientBounds.Width, Window.ClientBounds.Height);
             GlobalStaticVars.gSexyAppBase.StartLoadingThread();
         }
 
 
         protected override void Update(GameTime gameTime)
         {
+            // Port addition: the DualShock 4 / DualSense light bar's fades and rainbow.
+            PadExtras.UpdateLightBar((float)gameTime.ElapsedGameTime.TotalSeconds);
 #if !PEGGLE_IPHONE
             WindowAspectLock.Update(this, gameTime);
 #endif
-            if (!base.IsActive && !DebugScript.Active)
+            CheckWindowSize();
+            if (!base.IsActive && !DebugScript.Active && !SexyAppBase.sKeepRunningInBackground)
             {
                 return;
             }
@@ -353,6 +535,15 @@ namespace Sexy
             MenuNav.Update(GlobalStaticVars.gSexyAppBase, gameTime.ElapsedGameTime.TotalSeconds);
             long aStart = System.Diagnostics.Stopwatch.GetTimestamp();
             GlobalStaticVars.gSexyAppBase.UpdateApp();
+            for (int i = 1; i < DebugScript.sSpeed && DebugScript.Active && !DebugScript.ShotPending; i++)
+            {
+                if (!DebugScript.Update(GlobalStaticVars.gSexyAppBase))
+                {
+                    ExitGame();
+                    return;
+                }
+                GlobalStaticVars.gSexyAppBase.UpdateApp();
+            }
             mPerfUpdateTicks += System.Diagnostics.Stopwatch.GetTimestamp() - aStart;
             base.Update(gameTime);
         }
@@ -395,7 +586,7 @@ namespace Sexy
 
 #if !PEGGLE_IPHONE
         /// <summary>
-        /// Port addition (HD): blacks out the letterbox bars around the 4:3 game after it has drawn. The clip rect
+        /// Port addition (HD; Console: only a window narrower than 4:3's bands, see ScreenScales.GetDrawRect): blacks out the letterbox bars around the 4:3 game after it has drawn. The clip rect
         /// (Graphics.ClearClipRect) keeps plain image draws inside the game, but rotated and transformed ones (the
         /// main menu's sun glow) aren't clipped by it, so anything that still reached the bars is covered here.
         /// </summary>
@@ -409,7 +600,11 @@ namespace Sexy
             }
             int aScreenW = aDevice.PresentationParameters.BackBufferWidth;
             int aScreenH = aDevice.PresentationParameters.BackBufferHeight;
+#if PEGGLE_CONSOLE
+            TRect aGame = app.mScreenScales.Scale(app.mScreenScales.GetDrawRect(app.mWidth, app.mHeight));
+#else
             TRect aGame = app.mScreenScales.Scale(new TRect(0, 0, app.mWidth, app.mHeight));
+#endif
             int aLeft = Math.Clamp(aGame.mX, 0, aScreenW);
             int aTop = Math.Clamp(aGame.mY, 0, aScreenH);
             int aRight = Math.Clamp(aGame.mX + aGame.mWidth, aLeft, aScreenW);
@@ -456,11 +651,19 @@ namespace Sexy
             ScreenScales s = app.mScreenScales;
             // Mobile input is touch only (below); polling the mouse there too would double taps.
             MouseState msstate = IsMobile ? previousMouseState : Mouse.GetState();
+            // Port addition: the first poll isn't a move (the cursor "moving" from (0, 0) to where it is), which would
+            // count as the mouse being used before anything was (MenuNav.InputSeen).
+            if (!mMousePolled)
+            {
+                mMousePolled = true;
+                previousMouseState = msstate;
+            }
             CGPoint mouse = s.InvMapTouch(new CGPoint(msstate.Position.X, msstate.Position.Y));
             int mx = (int)mouse.x;
             int my = (int)mouse.y;
             if (previousMouseState.Position != msstate.Position)
             {
+                MenuNav.PointerUsed();
                 MenuNav.Cancel();
                 app.mWidgetManager.MouseMove(mx, my);
             }
@@ -470,6 +673,7 @@ namespace Sexy
                 (msstate.MiddleButton == ButtonState.Pressed && previousMouseState.MiddleButton == ButtonState.Released) ||
                 msstate.ScrollWheelValue != previousMouseState.ScrollWheelValue)
             {
+                MenuNav.PointerUsed();
                 MenuNav.Cancel();
             }
             if (msstate.LeftButton == ButtonState.Pressed && previousMouseState.LeftButton == ButtonState.Released)
@@ -507,17 +711,39 @@ namespace Sexy
             {
                 app.mWidgetManager.MouseWheel(msstate.ScrollWheelValue - previousMouseState.ScrollWheelValue);
             }
-            GamePadState pad = GamePad.GetState(PlayerIndex.One);
+            // Port addition: pads one and two; the game is given pad one, or in a two-pad duel the pads routed (PadPlayers).
+            PadPlayers.Poll();
+            GamePadState pad = PadPlayers.Compose(app.GetPadRoute());
             KeyboardState keys = Keyboard.GetState();
             if ((keys.IsKeyDown(Keys.Escape) && previousKeyboardState.IsKeyUp(Keys.Escape)) || BackRequested)
             {
                 BackRequested = false;
                 app.BackButtonPress();
             }
-            HandleGamePad(app, pad, gameTime);
+            if (PadPlayers.Captured)
+            {
+                // A screen reads both pads itself (the two-pad character select); only its back press comes here.
+                previousGamepadState = pad;
+                if (PadPlayers.TakeBackRequest())
+                {
+                    app.BackButtonPress();
+                }
+            }
+            else
+            {
+                PadPlayers.TakeBackRequest();
+                HandleGamePad(app, pad, gameTime);
+            }
+            // Port addition: the TV remote's arrows, OK and Menu (Android TV), posted by the platform.
+            TvRemote.Update(app);
             bool began = false;
             foreach (TouchLocation touchLocation in TouchPanel.GetState())
             {
+                // Port addition: a finger is the pointer in use (InputText.Current, PC Controls off).
+                if (touchLocation.State == TouchLocationState.Pressed || touchLocation.State == TouchLocationState.Moved)
+                {
+                    MenuNav.TouchUsed();
+                }
                 _Touch touch = default(_Touch);
                 touch.location.mX = s.InvMapTouchX(touchLocation.Position.X);
                 touch.location.mY = s.InvMapTouchY(touchLocation.Position.Y);
@@ -562,12 +788,40 @@ namespace Sexy
                 ToggleFullscreen();
             }
             // Port addition: the menus take the arrows/WASD, Space/Z/Enter and Q/E (MenuNav) unless text is typed.
+            // On a TV the remote's keys are the remote's (TvRemote): should any come as keys too, they're left out.
+            if (MenuNav.TvDevice)
+            {
+                keys = new KeyboardState(Array.FindAll(keys.GetPressedKeys(), k => !IsTvRemoteKey(k)));
+            }
             MenuNav.UpdateKeys(app, keys);
             foreach (Keys k in keys.GetPressedKeys())
             {
                 if (previousKeyboardState.IsKeyUp(k) && !(aAltEnter && k == Keys.Enter) && !MenuNav.KeyDown(app, k))
                 {
                     app.mWidgetManager.KeyDown((KeyCode)k);
+                    if (IsRepeatKey(k))
+                    {
+                        mRepeatKey = k;
+                        mRepeatWait = KEY_REPEAT_DELAY;
+                    }
+                }
+            }
+            // Port addition: a held Backspace/Delete repeats as the OS's text boxes do (the press edge
+            // above only sends it once).
+            if (mRepeatKey != Keys.None)
+            {
+                if (keys.IsKeyUp(mRepeatKey))
+                {
+                    mRepeatKey = Keys.None;
+                }
+                else
+                {
+                    mRepeatWait -= gameTime.ElapsedGameTime.TotalSeconds;
+                    while (mRepeatWait <= 0)
+                    {
+                        app.mWidgetManager.KeyDown((KeyCode)mRepeatKey);
+                        mRepeatWait += KEY_REPEAT_RATE;
+                    }
                 }
             }
             foreach (Keys k in previousKeyboardState.GetPressedKeys())
@@ -583,14 +837,30 @@ namespace Sexy
 
         private int mTouchTapCount = 1;
 
+        private const double KEY_REPEAT_DELAY = 0.5;
+        private const double KEY_REPEAT_RATE = 0.035;
+        private Keys mRepeatKey = Keys.None;
+        private double mRepeatWait;
+
+        private static bool IsRepeatKey(Keys theKey)
+        {
+            return theKey == Keys.Back || theKey == Keys.Delete;
+        }
+
+        /// <summary>Keys a TV remote's arrows, OK and CH+/- could come as.</summary>
+        private static bool IsTvRemoteKey(Keys theKey)
+        {
+            return theKey == Keys.Up || theKey == Keys.Down || theKey == Keys.Left || theKey == Keys.Right
+                || theKey == Keys.Enter || theKey == Keys.Space || theKey == Keys.PageUp || theKey == Keys.PageDown;
+        }
+
         /// <summary>
-        /// Port addition (controller): Back and B go back (Android's back button); then the game takes the pad if it
-        /// wants it (the board), or else it works the menus (MenuNav).
+        /// Circle/B cancels. The game gets Select/View before menu Back handling, so gameplay
+        /// can use that physical button for zoom without changing Escape or system Back.
         /// </summary>
         private void HandleGamePad(SexyAppBase theApp, GamePadState thePad, GameTime theTime)
         {
-            if ((thePad.Buttons.Back == ButtonState.Pressed && previousGamepadState.Buttons.Back == ButtonState.Released) ||
-                (thePad.Buttons.B == ButtonState.Pressed && previousGamepadState.Buttons.B == ButtonState.Released))
+            if (thePad.Buttons.B == ButtonState.Pressed && previousGamepadState.Buttons.B == ButtonState.Released)
             {
                 theApp.BackButtonPress();
             }
@@ -600,6 +870,8 @@ namespace Sexy
             }
             else
             {
+                if (thePad.Buttons.Back == ButtonState.Pressed && previousGamepadState.Buttons.Back == ButtonState.Released)
+                    theApp.BackButtonPress();
                 MenuNav.UpdatePad(theApp, thePad, previousGamepadState);
             }
             previousGamepadState = thePad;

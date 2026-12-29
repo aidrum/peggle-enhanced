@@ -210,6 +210,23 @@ namespace Sexy
 #endif
                 mFireballSound = null;
             }
+            else if (mFireballSound != null)
+            {
+                // Port: no board left to fade it (the board is being torn down); cut it rather than orphan it.
+                mFireballSound.Stop();
+                mFireballSound.Release();
+                mFireballSound = null;
+            }
+        }
+
+        /// <summary>
+        /// Port addition: ends both of the ball's loops, for when the ball is dropped (a cleared gun, a restored
+        /// state); left playing, an orphaned instance looped on with nothing left to stop it.
+        /// </summary>
+        public void StopLoopSounds()
+        {
+            StopFireballSound();
+            StopLightningSound();
         }
 
         public void StopLightningSound()
@@ -225,6 +242,13 @@ namespace Sexy
 #else
                 board.mSoundMgr.AddFadeSound(mLightningSound);
 #endif
+                mLightningSound = null;
+            }
+            else if (mLightningSound != null)
+            {
+                // Port: no board left to fade it (the board is being torn down); cut it rather than orphan it.
+                mLightningSound.Stop();
+                mLightningSound.Release();
                 mLightningSound = null;
             }
             mLightningSoundDelay = 0;
@@ -399,7 +423,9 @@ namespace Sexy
                 mMaxY = mY + mRadius;
                 mHatX = mX;
                 mHatY = mY;
-                if (mFireball)
+                // Port fix: not the Magic Hat's hidden hat ball (mFireball only lets it pass through pegs; it never
+                // had a loop). Loading a snapshot with one (a LAN duel's, a replay's) started a fireball loop on it.
+                if (mFireball && !mIsHatBall)
                 {
                     StartFireballSound();
                 }
@@ -559,7 +585,8 @@ namespace Sexy
         public void SetFireballRadius()
         {
             // Port: with PC Peg Size, the PC fireball radius (11, PeggleNights.exe 0x4926c0) instead of the mobile 10.
-            mRadius = PegInfo.mPCSized ? PC_FIREBALL_RADIUS : 10.0f;
+            // (PC's in an online match whatever the option: PegInfo.mPCPhysics.)
+            mRadius = PegInfo.mPCPhysics ? PC_FIREBALL_RADIUS : 10.0f;
         }
 
         /// <summary>The PC fireball's radius (PeggleNights.exe 0x4926c0); the mobile builds use 10.</summary>

@@ -11,6 +11,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- The update check (UpdateChecker) asks GitHub for the latest release. -->
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- LAN Duel (Sexy.Net.LanDiscovery): the Wi-Fi multicast lock lets the host's broadcast beacon through. -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <application android:icon="@mipmap/icon">
     <activity
         android:name="peggle.android.GameActivity"

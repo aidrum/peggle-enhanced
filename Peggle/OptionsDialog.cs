@@ -121,21 +121,7 @@ namespace Sexy
             mNewChallengeButton = SexyUtil.MakeButton(OptionsDialog_NewChallenge, this, SexyAppBase.Loc("New Challenge"));
             // DONE uses the blue image but keeps the orange button's size, as in the original.
             mDoneButton = MakeNavButton(Res.IMAGE_MM_BUTTON_BLUE, 1000, SexyAppBase.Loc("DONE"), w, h);
-            if (fromBoard && app.mGameMode == GameMode.GAMEMODE_CHALLENGE)
-            {
-                mNextLevelButton.mLabel = SexyAppBase.Loc("Restart Challenge");
-            }
-            else if (app.mGameMode == GameMode.GAMEMODE_ADVENTURE || app.mGameMode == GameMode.GAMEMODE_ADVENTURE_NIGHTS)
-            {
-                if (app.mBoard == null || !app.mBoard.mLevelBeaten)
-                {
-                    mNextLevelButton.mLabel = SexyAppBase.Loc("Restart Level");
-                }
-                else
-                {
-                    mNextLevelButton.mLabel = SexyAppBase.Loc("Next Level");
-                }
-            }
+            mNextLevelButton.mLabel = NextLevelLabel(app, fromBoard);
             if (app.mPlayerInfo != null)
             {
                 mColorblindCheckbox.mChecked = app.mPlayerInfo.mColorblind;
@@ -146,14 +132,19 @@ namespace Sexy
             mNextLevelButton.SetVisible(fromBoard);
             mNewChallengeButton.SetVisible(fromBoard && app.mGameMode == GameMode.GAMEMODE_CHALLENGE);
             mHelpButton.SetVisible(true);
-            // Port: PC Controls set the handedness (left-handed on HD, right-handed on iPhone), so Fullscreen
-            // shows in the Left Handed checkbox's place then.
-            mLeftHandedCheckbox.SetVisible(!app.mPCControls);
-            mFullscreenCheckbox.SetVisible(app.mPCControls);
+            // Port: Left Handed always (the only thing that flips the layout now); Fullscreen, which took its place
+            // under PC Controls, is in Extra Options (PortOptionsDialog).
+            mLeftHandedCheckbox.SetVisible(true);
+            mFullscreenCheckbox.SetVisible(false);
             if (fromBoard && (app.mGameMode == GameMode.GAMEMODE_REPLAY || app.mGameMode == GameMode.GAMEMODE_DEMO))
             {
                 mNextLevelButton.SetVisible(false);
                 mHelpButton.SetVisible(false);
+            }
+            // Port: a LAN match's level is the room's; New Level would open a local duel's level select.
+            if (fromBoard && (LanDuel.Active || LanParty.Active))
+            {
+                mNextLevelButton.SetVisible(false);
             }
             mCreditsLink = new HyperlinkWidget(OptionsDialog_Credits, this);
             mCreditsLink.SetFont(Res.FONT_OVERLOAD12OUTLINE);
@@ -421,31 +412,10 @@ namespace Sexy
                 app.DoConfirmMainMenuDialog();
                 break;
             case OptionsDialog_NextLevel:
-                if (app.mBoard == null || app.mBoard.mEndLevelDialog.mWidgetManager != null || app.mBoard.mLevelBeaten
-                    || (app.mBoard.mLogicMgr.mState == LogicMgr.STATE_LEVEL_DONE && app.mBoard.mLogicMgr.BeatLevel()))
-                {
-                    if (app.mGameMode == GameMode.GAMEMODE_CHALLENGE)
-                    {
-                        app.mBoard.mResetCount = 0;
-                        app.mBoard.mTrophyLevelIdx = 0;
-                    }
-                    if (NextLevelSafteyCheck(app))
-                    {
-                        app.mBoard.Reset();
-                    }
-                    app.FinishOptionsDialog(true, true);
-                }
-                else
-                {
-                    app.DoConfirmRestartLevelDialog(-1);
-                }
+                DoNextLevel(app);
                 break;
             case OptionsDialog_NewChallenge:
-                app.DoConfirmNewChallengeDialog();
-                if (app.mBoard == null || app.mBoard.mEndLevelDialog.mWidgetManager != null)
-                {
-                    app.FinishConfirmNewChallengeDialog(true);
-                }
+                DoNewChallenge(app);
                 break;
             case OptionsDialog_Demo:
                 if (app.mPlayerInfo == null || app.mPlayerInfo.mMaxStage > 1 || app.mPlayerInfo.mNightsMaxStage > 0xc)
@@ -478,11 +448,58 @@ namespace Sexy
             }
         }
 
+        /// <summary>The pause menu's level button: New Level, Restart Challenge, or Restart/Next Level in Adventure.</summary>
+        public static string NextLevelLabel(ThunderballApp app, bool fromBoard)
+        {
+            if (fromBoard && app.mGameMode == GameMode.GAMEMODE_CHALLENGE)
+            {
+                return SexyAppBase.Loc("Restart Challenge");
+            }
+            if (app.mGameMode == GameMode.GAMEMODE_ADVENTURE || app.mGameMode == GameMode.GAMEMODE_ADVENTURE_NIGHTS)
+            {
+                return SexyAppBase.Loc(app.mBoard == null || !app.mBoard.mLevelBeaten ? "Restart Level" : "Next Level");
+            }
+            return SexyAppBase.Loc("New Level");
+        }
+
+        /// <summary>The pause menu's level button: moves on when the level is over, else asks to restart it.</summary>
+        public static void DoNextLevel(ThunderballApp app)
+        {
+            if (app.mBoard == null || app.mBoard.mEndLevelDialog.mWidgetManager != null || app.mBoard.mLevelBeaten
+                || (app.mBoard.mLogicMgr.mState == LogicMgr.STATE_LEVEL_DONE && app.mBoard.mLogicMgr.BeatLevel()))
+            {
+                if (app.mGameMode == GameMode.GAMEMODE_CHALLENGE)
+                {
+                    app.mBoard.mResetCount = 0;
+                    app.mBoard.mTrophyLevelIdx = 0;
+                }
+                if (NextLevelSafteyCheck(app))
+                {
+                    app.mBoard.Reset();
+                }
+                app.FinishOptionsDialog(true, true);
+            }
+            else
+            {
+                app.DoConfirmRestartLevelDialog(-1);
+            }
+        }
+
+        /// <summary>The pause menu's New Challenge button (asks first unless the level is over).</summary>
+        public static void DoNewChallenge(ThunderballApp app)
+        {
+            app.DoConfirmNewChallengeDialog();
+            if (app.mBoard == null || app.mBoard.mEndLevelDialog.mWidgetManager != null)
+            {
+                app.FinishConfirmNewChallengeDialog(true);
+            }
+        }
+
         /// <summary>
         /// Before restarting/advancing from the pause menu, diverts to the story, trophy room or
         /// progress screen when the level just finished calls for one. Returns true to reset the board.
         /// </summary>
-        public bool NextLevelSafteyCheck(ThunderballApp theApp)
+        public static bool NextLevelSafteyCheck(ThunderballApp theApp)
         {
             Board board = theApp.mBoard;
             if (ThunderballApp.mBonusAdventure != null)

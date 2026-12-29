@@ -75,8 +75,16 @@ namespace Sexy
             TRect aBounds = theLogo == LOGO_EXTREME ? new TRect(40, 6, 162, 108)
                 : theLogo == LOGO_DUALSHOT ? new TRect(48, 15, 157, 94) : new TRect(38, 15, 156, 96);
 #else
-            TRect aBounds = theLogo == LOGO_EXTREME ? new TRect(48, 7, 195, 129)
-                : theLogo == LOGO_DUALSHOT ? new TRect(58, 18, 188, 112) : new TRect(46, 18, 187, 115);
+            // Each logo's opaque bounds in its cel (the Peggle, Nights and Nights DLC logos reach past WoW's).
+            TRect aBounds = theLogo switch
+            {
+                LOGO_PEGGLE => new TRect(60, 23, 186, 94),
+                LOGO_NIGHTS => new TRect(47, 7, 186, 133),
+                LOGO_NIGHTSDLC => new TRect(26, 7, 248, 133),
+                LOGO_EXTREME => new TRect(48, 7, 195, 129),
+                LOGO_DUALSHOT => new TRect(58, 18, 188, 112),
+                _ => new TRect(46, 18, 187, 115),
+            };
 #endif
             aBounds.mX += theLogo * aCelW;
             return aBounds;

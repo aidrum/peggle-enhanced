@@ -7,6 +7,30 @@ namespace Sexy {
 
         public void Init(int screenWidth, int screenHeight, int virtualWidth, int virtualHeight) 
         {
+#if PEGGLE_CONSOLE
+            // Port (Console, dynamic aspect): fit the screen's 4:3 middle at least, so a window from 16:9 down to
+            // 4:3 fills its height and crops the screen's sides evenly (mTransX < 0); wider or narrower ones get
+            // margins. Centred either way.
+            mScaleFactor = Math.Min(screenHeight / (float)virtualHeight,
+                screenWidth / (float)Math.Min(virtualWidth, Constants.CONSOLE_MIN_VISIBLE_WIDTH));
+            mTransX = (int)Math.Round((screenWidth - virtualWidth * mScaleFactor) / 2);
+            mTransY = (int)Math.Round((screenHeight - virtualHeight * mScaleFactor) / 2);
+            // The board (the PC 800x600 space at CONSOLE_PC_ORIGIN_X) sits 15 px right of the screen's centre, and the
+            // PS3's 4:3 output centres the board: as the window crops from 16:9 to 4:3, the crop's centre slides from
+            // the screen's to the board's.
+            float aVisibleW = screenWidth / mScaleFactor;
+            if (aVisibleW < virtualWidth)
+            {
+                float aMinW = Math.Min(virtualWidth, Constants.CONSOLE_MIN_VISIBLE_WIDTH);
+                float aCrop = Math.Clamp((virtualWidth - aVisibleW) / Math.Max(1.0f, virtualWidth - aMinW), 0.0f, 1.0f);
+                float aBoardCentre = Constants.CONSOLE_PC_ORIGIN_X + 400.0f;
+                float aCentre = virtualWidth / 2.0f + (aBoardCentre - virtualWidth / 2.0f) * aCrop;
+                mTransX = (int)Math.Round(screenWidth / 2.0f - aCentre * mScaleFactor);
+            }
+            mWidth = screenWidth;
+            mHeight = screenHeight;
+            return;
+#endif
             double W, H;
             if ((screenHeight * virtualWidth) >= (screenWidth * virtualHeight))
             {
@@ -35,6 +59,30 @@ namespace Sexy {
             mWidth = screenWidth;
             mHeight = screenHeight;
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port (Console, dynamic aspect): what of the window the game may draw on, in game coordinates. The whole
+        /// window, except one narrower than 4:3: that letterboxes, its bands above and below the game left black.
+        /// </summary>
+        public TRect GetDrawRect(int theGameWidth, int theGameHeight)
+        {
+            if (mScaleFactor <= 0 || mWidth <= 0 || mHeight <= 0)
+            {
+                return new TRect(0, 0, theGameWidth, theGameHeight);
+            }
+            int x = (int)Math.Round(-mTransX / mScaleFactor);
+            int y = (int)Math.Round(-mTransY / mScaleFactor);
+            int w = (int)Math.Ceiling(mWidth / mScaleFactor);
+            int h = (int)Math.Ceiling(mHeight / mScaleFactor);
+            if (mTransY > 0)
+            {
+                y = 0;
+                h = theGameHeight;
+            }
+            return new TRect(x, y, w, h);
+        }
+#endif
 
         public float TranslationX
         {

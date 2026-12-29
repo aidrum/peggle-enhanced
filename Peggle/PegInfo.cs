@@ -53,28 +53,53 @@ namespace Sexy
         /// <summary>The PC Peg Size option as set (saved as "PCPegSize"); mPCSized is what applies right now.</summary>
         public static bool mPCSizedOption;
 
+        /// <summary>
+        /// Port addition: an online match (LAN Duel, Peg Party) is on. Every device must play the same physics, so
+        /// there PC Peg Size only changes the look and the physics are always PC's (mPCPhysics). Set each update by
+        /// the LAN code.
+        /// </summary>
+        public static bool sOnlineMatch;
+
+        /// <summary>
+        /// Port addition: what PC Peg Size changes in play rather than in the look (the fireball's radius, a brick's
+        /// default curve points): PC's in an online match whatever the option; while a replay is watched, the mode
+        /// it was recorded in.
+        /// </summary>
+        public static bool mPCPhysics
+        {
+            get
+            {
+                Board aBoard = SexyUtil.GetBoard();
+                if (aBoard != null && (aBoard.mIsReplay || aBoard.mReplayRestorePoint != null))
+                {
+                    return aBoard.mReplayPCPhysics;
+                }
+                return sOnlineMatch || mPCSizedOption;
+            }
+        }
+
         /// <summary>The PC peg cel's size in board units.</summary>
         public const float PC_PEG_SIZE = 20.0f;
 
-        private static readonly ResourceId[] NormalIds =
+        internal static readonly ResourceId[] NormalIds =
         {
             ResourceId.IMAGE_BALLPEG0_ID, ResourceId.IMAGE_BALLPEG1_ID, ResourceId.IMAGE_BALLPEG2_ID, ResourceId.IMAGE_BALLPEG3_ID,
             ResourceId.IMAGE_BALLPEG4_ID, ResourceId.IMAGE_BALLPEG5_ID, ResourceId.IMAGE_BALLPEG6_ID, ResourceId.IMAGE_BALLPEG7_ID
         };
 
-        private static readonly ResourceId[] ColorBlindIds =
+        internal static readonly ResourceId[] ColorBlindIds =
         {
             ResourceId.IMAGE_BALLPEGCB0_ID, ResourceId.IMAGE_BALLPEGCB1_ID, ResourceId.IMAGE_BALLPEGCB2_ID, ResourceId.IMAGE_BALLPEGCB3_ID,
             ResourceId.IMAGE_BALLPEGCB4_ID, ResourceId.IMAGE_BALLPEGCB5_ID, ResourceId.IMAGE_BALLPEGCB6_ID, ResourceId.IMAGE_BALLPEGCB7_ID
         };
 
-        private static readonly ResourceId[] LargeNormalIds =
+        internal static readonly ResourceId[] LargeNormalIds =
         {
             ResourceId.IMAGE_BALLPEG0_LARGE_ID, ResourceId.IMAGE_BALLPEG1_LARGE_ID, ResourceId.IMAGE_BALLPEG2_LARGE_ID, ResourceId.IMAGE_BALLPEG3_LARGE_ID,
             ResourceId.IMAGE_BALLPEG4_LARGE_ID, ResourceId.IMAGE_BALLPEG5_LARGE_ID, ResourceId.IMAGE_BALLPEG6_LARGE_ID, ResourceId.IMAGE_BALLPEG7_LARGE_ID
         };
 
-        private static readonly ResourceId[] LargeColorBlindIds =
+        internal static readonly ResourceId[] LargeColorBlindIds =
         {
             ResourceId.IMAGE_BALLPEGCB0_LARGE_ID, ResourceId.IMAGE_BALLPEGCB1_LARGE_ID, ResourceId.IMAGE_BALLPEGCB2_LARGE_ID, ResourceId.IMAGE_BALLPEGCB3_LARGE_ID,
             ResourceId.IMAGE_BALLPEGCB4_LARGE_ID, ResourceId.IMAGE_BALLPEGCB5_LARGE_ID, ResourceId.IMAGE_BALLPEGCB6_LARGE_ID, ResourceId.IMAGE_BALLPEGCB7_LARGE_ID
@@ -219,13 +244,64 @@ namespace Sexy
             g.SetDrawMode(Graphics.DrawMode.DRAWMODE_NORMAL);
         }
 
-        /// <summary>Colour-blind symbols are not drawn on iOS (empty in the original).</summary>
+        /// <summary>PC colour-blind symbols; the mobile edition's implementation is empty.</summary>
         public void DrawColorblind(Graphics g, PhysObj theObj)
         {
+#if PEGGLE_CONSOLE
+            if (mType != PegType.PEG_SCORE && mType != PegType.PEG_POWERUP) return;
+            // Round pegs: both peg sheets (PC and High Quality) have the symbols painted into their colourblind art,
+            // so only the PC bricks below get the icon drawn over them.
+            if (!(theObj is Brick)) return;
+            Image anIcon = ConsoleRes.GetImage(mType == PegType.PEG_POWERUP ? "IMAGE_POWERUPICON" : "IMAGE_SCOREICON");
+            if (anIcon == null) return;
+            TRect aCel = anIcon.GetCelRect(mHit ? 1 : 0);
+            SexyVector2 aCenter = theObj.GetCenter();
+            float aScale = SexyUtil.gPhysicalDisplayHeight / 600.0f;
+            if (theObj is Brick aBrick)
+            {
+                // High Quality Pegs: HD's colourblind brick art (iPad's) has its symbols painted in; nothing over it.
+                if (mHighQualityPegs) return;
+                // PC Nights' Brick (0x4953b2) draws the icon into the brick's own image, centred, turned by the
+                // brick's angle (mod 360, raised into 180..359, plus 90); the image then turns with the brick, so the
+                // icon goes round with it: the image's centre turns about the brick's centre as DrawBrick's vertices do.
+                int aDeg = (int)aBrick.mAngle % 360;
+                if (aDeg < 0) aDeg += 360;
+                if (aDeg < 180) aDeg += 180;
+                aDeg += 90;
+                double aRot = aDeg * Math.PI / 180.0 + aBrick.mDrawRotation;
+                float aW = aCel.mWidth * aScale, aH = aCel.mHeight * aScale;
+                float c = (float)Math.Cos(aBrick.mDrawRotation), sn = (float)Math.Sin(aBrick.mDrawRotation);
+                float aDX = aBrick.mImageDX * c + aBrick.mImageDY * sn, aDY = aBrick.mImageDY * c - aBrick.mImageDX * sn;
+                float aX = (aBrick.mCenterX + aDX) * aScale - aW / 2, aY = (aBrick.mCenterY + aDY) * aScale - aH / 2;
+                g.PushState();
+                g.SetColorizeImages(false);
+                XnaTransform2D aTrans = new XnaTransform2D();
+                aTrans.Translate(-(g.mTransX + aX + aW / 2), -(g.mTransY + aY + aH / 2));
+                aTrans.Scale(aScale, aScale);
+                aTrans.RotateRad((float)-aRot);
+                aTrans.Translate(g.mTransX + aX + aW / 2, g.mTransY + aY + aH / 2);
+                Graphics.PushTransform(ref aTrans, true);
+                g.DrawImage(anIcon, (int)Math.Round(aX + aW / 2 - aCel.mWidth / 2f), (int)Math.Round(aY + aH / 2 - aCel.mHeight / 2f), aCel);
+                Graphics.PopTransform();
+                g.PopState();
+                return;
+            }
+            g.PushState();
+            g.SetColorizeImages(false);
+            g.DrawImage(anIcon, new TRect((int)Math.Round(aCenter.x * aScale - aCel.mWidth * aScale / 2),
+                (int)Math.Round(aCenter.y * aScale - aCel.mHeight * aScale / 2),
+                (int)Math.Round(aCel.mWidth * aScale), (int)Math.Round(aCel.mHeight * aScale)), aCel);
+            g.PopState();
+#endif
         }
 
         public Image GetPegImage(int theIndex, bool large)
         {
+#if PEGGLE_CONSOLE
+            // With HD pegs disabled, zoom retains the PC sheet as well as normal play.
+            if (!mHighQualityPegs)
+                return Res.GetImageById(mColorblind ? ColorBlindIds[theIndex] : NormalIds[theIndex]);
+#endif
             if (large)
             {
                 return Res.GetImageById(mColorblind ? LargeColorBlindIds[theIndex] : LargeNormalIds[theIndex]);
@@ -337,6 +413,32 @@ namespace Sexy
 
         /// <summary>The PC peg shadow's offset in board units: left and down.</summary>
         public const float PC_SHADOW_OFFSET = 3.0f;
+
+        /// <summary>
+        /// Port addition (PC Peg Size): a peg brick's shadow, as PC's Brick::vf24 (PeggleNights.exe 0x497740) draws it in
+        /// the shadow pass: the brick again in black at alpha 0x90, three board units left and down.
+        /// </summary>
+        public void DrawBrickShadow(Brick theBrick, Graphics g)
+        {
+            int index = mType - 1;
+            if (index >= 4 || index < 0 || PhysObj.mOutlineMode == 2)
+            {
+                return;
+            }
+            if (mHit)
+            {
+                index = mType + 3;
+            }
+            int anOffset = (int)Math.Round(PC_SHADOW_OFFSET * SexyUtil.gPhysicalDisplayHeight / 600.0f);
+            Microsoft.Xna.Framework.Color aColor = g.GetColor();
+            g.SetColorizeImages(true);
+            g.SetColor(SexyUtil.MakeColor(0x000000, 0x90));
+            g.Translate(-anOffset, anOffset);
+            theBrick.DrawBrick(g, index);
+            g.Translate(anOffset, -anOffset);
+            g.SetColorizeImages(false);
+            g.SetColor(aColor);
+        }
 
         public void DrawBrick(Brick theBrick, Graphics g, bool glowPass)
         {

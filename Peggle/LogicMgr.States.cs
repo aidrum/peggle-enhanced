@@ -148,6 +148,12 @@ namespace Sexy
 
         public void CheckDoCharacterDialog()
         {
+            if (LanParty.OnBoard && LanParty.sRandomCharacters)
+            {
+                LanParty.PickCharacter(CharacterDialog.CHARACTER_RANDOM);
+                FinishInitLevel();
+                return;
+            }
             bool scrollIn = !mFlag158;
             mFlag158 = false;
             if (mBoard.mTrophyCharacter)
@@ -228,15 +234,24 @@ namespace Sexy
             mFlag21 = true;
             ThunderDialog aDialog = (ThunderDialog)mBoard.mApp.DoDialog(DialogId.DIALOG_GAME_TIP, false, SexyAppBase.Loc("Duel Rules"), "", SexyAppBase.Loc("Continue"), 3);
             mBoard.mShowingGameTip = true;
+#if !PEGGLE_CONSOLE
             aDialog.mContentInsets.mBottom = aDialog.mContentInsets.mBottom - DIALOG_DUEL_TUTORIAL_BUTTON_EXTRA_OFFSET_Y;
+#endif
             aDialog.mCloseOnButton = true;
             aDialog.mTextAlign = 0;
+#if !PEGGLE_CONSOLE
             aDialog.mDrawLinesOnly = true;
+#endif
             aDialog.mDialogLines += SexyAppBase.Loc("Duel Rules\n\n");
             aDialog.mDialogLines += SexyAppBase.Loc("Players ^00FF00^take turns^oldclr^ shooting the ball.\n\n");
             aDialog.mDialogLines += SexyAppBase.Loc("The goal is to ^00FF00^score more points^oldclr^ than your opponent.\n\n");
             aDialog.mDialogLines += SexyAppBase.Loc("You are ^FF4444^penalized^oldclr^ if you ^00FF00^fail to hit an orange peg^oldclr^ on a shot!");
+#if PEGGLE_CONSOLE
+            // The console (0x1cf3a0 area) shows it as a plain dialog where DoDialog puts it: placed again for its lines.
+            SexyUtil.PositionDialog(aDialog, aDialog.mWidth, false, -1);
+#else
             aDialog.Resize(LOGICMGR_DUEL_RULES_X + mBoard.mX, LOGICMGR_DUEL_RULES_Y, LOGICMGR_DUEL_RULES_W, LOGICMGR_DUEL_RULES_H);
+#endif
             aDialog.mAutoSizeYesButton = true;
             mInt28 = 0xf;
             if (!mFlag158)
@@ -337,7 +352,8 @@ namespace Sexy
             if (mIsComputer[mCurPlayer] && aDelay <= mStateCount && !anAI.mThinking)
             {
                 anAI.mDelayFrames = 100;
-                anAI.mFramesPerUpdate = 1;
+                // PC (0x473xxx): 10 think frames an update (iPhone: 1), in all editions (user, 2026-12-29).
+                anAI.mFramesPerUpdate = 10;
                 AIMgr.mSkillLevel = mComputerSkill[mCurPlayer];
                 anAI.BeginThinking(false, 0.0f, 0, 0);
             }

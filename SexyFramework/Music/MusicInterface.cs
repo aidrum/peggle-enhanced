@@ -21,6 +21,23 @@ namespace Sexy
             return false;
         }
 
+        /// <summary>
+        /// Port addition: a song that is a tracker module (the PC games' .mo3 music) played from theStartOrder.
+        /// Several songs can share one module, each starting at its own order.
+        /// </summary>
+        public virtual bool LoadMusic(int theSongId, string theFileName, int theStartOrder, int theGainMillibel = 0)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Port addition: while theSongId (a tracker module) plays, it moves to theOrder once its row crosses the
+        /// next multiple of theBoundaryRows (the PC games' music intensity changes).
+        /// </summary>
+        public virtual void QueueMusicOrder(int theSongId, int theOrder, int theBoundaryRows)
+        {
+        }
+
         /// <summary>Port addition: gets a song ready so PlayMusic starts it without a stall.</summary>
         public virtual void PreloadMusic(int theSongId)
         {
@@ -125,9 +142,18 @@ namespace Sexy
             return false;
         }
 
+        public virtual bool HasMusicFailed(int theSongId) => false;
+
         public virtual void SetVolume(float theVolume)
         {
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>A track's gain beneath the music volume and fade envelope (the console's Fever slider).</summary>
+        public virtual void SetSongGain(int theSongId, float theGain)
+        {
+        }
+#endif
 
         public abstract float GetVolume();
 

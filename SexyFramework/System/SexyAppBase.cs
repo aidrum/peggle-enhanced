@@ -240,8 +240,28 @@ namespace Sexy
         {
         }
 
+        /// <summary>
+        /// Opt in to loading resource textures on the game thread, one slice of work per frame.
+        /// </summary>
+        protected virtual bool LoadOnGameThread => false;
+
+        private const double LOADING_SLICE_MS = 15.0;
+
+        /// <summary>
+        /// While true, the game-thread loading waits: a single resource can take a few frames' time, which would
+        /// stall an intro animation that's playing.
+        /// </summary>
+        protected virtual bool HoldGameThreadLoading => false;
+
+        private IEnumerator<bool> mLoadingSteps;
+
         public void StartLoadingThread()
         {
+            if (!mLoadingThreadStarted && LoadOnGameThread)
+            {
+                mLoadingSteps = LoadingThreadSteps().GetEnumerator();
+                mLoadingThreadStarted = true;
+            }
             if (!mLoadingThreadStarted)
             {
                 new Thread(new ThreadStart(LoadingThreadProcStub))
@@ -260,6 +280,33 @@ namespace Sexy
 
         public virtual void LoadingThreadProc()
         {
+        }
+
+        /// <summary>
+        /// The loading work in steps, when <see cref="LoadOnGameThread"/> is enabled: each yield is a point
+        /// where the frame may continue. By default all of LoadingThreadProc in one step.
+        /// </summary>
+        public virtual IEnumerable<bool> LoadingThreadSteps()
+        {
+            LoadingThreadProc();
+            yield break;
+        }
+
+        /// <summary>Runs the single-threaded loading steps for up to a slice of this frame.</summary>
+        private void RunLoadingSlice()
+        {
+            long aStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            do
+            {
+                if (!mLoadingSteps.MoveNext())
+                {
+                    mLoadingSteps.Dispose();
+                    mLoadingSteps = null;
+                    mLoadingThreadCompleted = true;
+                    return;
+                }
+            }
+            while (System.Diagnostics.Stopwatch.GetElapsedTime(aStart).TotalMilliseconds < LOADING_SLICE_MS);
         }
 
         public virtual void LoadingThreadCompleted()
@@ -312,6 +359,10 @@ namespace Sexy
         public virtual bool DoUpdateFrames()
         {
             mUpdateCount++;
+            if (mLoadingSteps != null && !HoldGameThreadLoading)
+            {
+                RunLoadingSlice();
+            }
             if (mLoadingThreadCompleted && !mLoaded)
             {
                 if (mLoadingThreadAfterWorksSteps == null) 
@@ -360,6 +411,15 @@ namespace Sexy
             return false;
         }
 
+        /// <summary>
+        /// Port addition (controller): which pads the game is given (PadPlayers.Compose): every pad (ROUTE_ALL) normally;
+        /// a two-pad duel gives the shooter's (0/1) while the board takes the pad, both merged elsewhere.
+        /// </summary>
+        public virtual int GetPadRoute()
+        {
+            return PadPlayers.ROUTE_ALL;
+        }
+
         /// <summary>Port addition (controller/keyboard): true while the menus take the pad and keys (MenuNav), not the game.</summary>
         public virtual bool WantsMenuNav()
         {
@@ -368,6 +428,15 @@ namespace Sexy
 
         /// <summary>Port addition (controller): Start in the menus, when the screen on top has no use for it; false sends Enter.</summary>
         public virtual bool NavStart()
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Port addition (TV remote): the game's chance to take the remote this update (TvRemote; thePressed has a bit
+        /// per key pressed). False leaves it to the menus (MenuNav.UpdateTv).
+        /// </summary>
+        public virtual bool TvRemoteUpdate(int thePressed)
         {
             return false;
         }
@@ -798,6 +867,9 @@ namespace Sexy
         public virtual void GotFocus()
         {
         }
+
+        /// <summary>Port addition: the game goes on updating while its window isn't active (a LAN duel is on).</summary>
+        public static bool sKeepRunningInBackground;
 
         public virtual void LostFocus()
         {

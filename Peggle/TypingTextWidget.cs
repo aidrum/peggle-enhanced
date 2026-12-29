@@ -103,6 +103,19 @@ namespace Sexy
             }
         }
 
+        /// <summary>
+        /// A letter's sound. Console: the PS3's own takes, SOUND_STORY_TYPING (Typing) in Adventure (StoryScreen
+        /// 0x4027cc) and SOUND_TYPING (Typing2, level_select.ogg) in Nights (0x395aa8).
+        /// </summary>
+        private void PlayTyping()
+        {
+#if PEGGLE_CONSOLE
+            ConsoleUISounds.Play(ThunderballApp.mGameLevelPack == 1 ? "level_select" : "typing");
+#else
+            mStoryScreen.mApp.PlaySample(Res.SOUND_TYPING);
+#endif
+        }
+
         public override void Update()
         {
             if (mDelay != 0)
@@ -115,7 +128,7 @@ namespace Sexy
                 if (!IsDone())
                 {
                     mNumChars++;
-                    mStoryScreen.mApp.PlaySample(Res.SOUND_TYPING);
+                    PlayTyping();
                 }
                 int aBase = 0;
                 for (int i = 0; i < 2; i++)
@@ -143,7 +156,7 @@ namespace Sexy
             else if (!IsDone())
             {
                 mNumChars++;
-                mStoryScreen.mApp.PlaySample(Res.SOUND_TYPING);
+                PlayTyping();
                 int aPos = mNumChars - 1;
                 if (aPos >= 0 && aPos < mText.Length)
                 {

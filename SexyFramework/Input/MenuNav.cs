@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -17,7 +17,11 @@ namespace Sexy
         Back,
         Start,
         PageLeft,
-        PageRight
+        PageRight,
+        /// <summary>The pad's X (the X key in the Console edition): a screen's extra action, the level select's Random.</summary>
+        Extra,
+        /// <summary>Port addition (Console): the pad's Triangle (Xbox Y), e.g. the main menu's change player.</summary>
+        Triangle
     }
 
     /// <summary>
@@ -107,6 +111,24 @@ namespace Sexy
         /// <summary>True from a pad or key input until the mouse or a finger is used.</summary>
         public static bool Active { get; private set; }
 
+#if PEGGLE_CONSOLE
+        /// <summary>Port addition: the pad was the last input used (not the mouse, a finger or the keyboard).</summary>
+        public static bool PadLastUsed => ControllerActive;
+#else
+        /// <summary>Port addition: the pad was the last input used (not the mouse, a finger or the keyboard).</summary>
+        public static bool PadLastUsed { get; private set; }
+
+        /// <summary>Port addition: as the Console edition's (the LAN screens' pad hints), the pad was used last.</summary>
+        public static bool ControllerActive => PadLastUsed;
+
+        private static bool AnyPadInput(GamePadState thePad)
+        {
+            return thePad.IsConnected && (thePad.Buttons != default(GamePadButtons) || thePad.DPad != default(GamePadDPad)
+                || thePad.ThumbSticks.Left.Length() > STICK_DEADZONE || thePad.ThumbSticks.Right.Length() > STICK_DEADZONE
+                || thePad.Triggers.Left > STICK_DEADZONE || thePad.Triggers.Right > STICK_DEADZONE);
+        }
+#endif
+
         private static NavTarget sSelected;
 
         /// <summary>Earlier selections, most recent last: when a dialog closes, the button that opened it is selected again.</summary>
@@ -128,6 +150,93 @@ namespace Sexy
 
         public static NavTarget Selected => sSelected;
 
+#if PEGGLE_CONSOLE
+        public static bool ControllerActive { get; private set; }
+
+        /// <summary>Port addition (Console): the Extra button (Xbox X, PlayStation Square) is held down.</summary>
+        public static bool ExtraHeld { get; private set; }
+
+        private static Widget sConsolePressed;
+        private static long sConsolePressUntil;
+        private static bool sConsoleConfirmHeld;
+
+        /// <summary>Console artwork only; activation timing and bindings are unchanged.</summary>
+        public static bool IsPressing(Widget widget) => widget != null && widget == sConsolePressed
+            && (Environment.TickCount64 < sConsolePressUntil || (sConsoleConfirmHeld && IsHighlighted(widget)));
+
+#endif
+
+        /// <summary>A PlayStation pad's glyphs and button names are shown (DualShock or DualSense).</summary>
+        public static bool PlayStationController => Style == PadStyle.PlayStation || Style == PadStyle.PS5 || Style == PadStyle.PS3;
+
+        /// <summary>
+        /// Port addition: the controller whose glyphs and button names are shown: the player's choice (StyleOverride),
+        /// else the TV remote while it was the last input, else the pad's (DetectedStyle). Unknown pads are Xbox's.
+        /// </summary>
+        public static PadStyle Style => StyleOverride >= 0 && StyleOverride < (int)PadStyle.Count ? (PadStyle)StyleOverride
+            : TvActive ? PadStyle.TV : DetectedStyle;
+
+        /// <summary>The pad's family, from the platform's report of it or MonoGame's device name (and SDL's USB ids).</summary>
+        public static PadStyle DetectedStyle { get; set; }
+
+        /// <summary>The player's choice of glyphs (a PadStyle), or -1 for the pad's own (the Console edition's setting).</summary>
+        public static int StyleOverride = -1;
+
+        /// <summary>Port addition (TV remote): the remote was the last input (TvRemote).</summary>
+        public static bool TvActive { get; private set; }
+
+        /// <summary>
+        /// Port addition (TV remote): the game runs on a TV (Android TV / Google TV, set by the platform): the remote
+        /// drives it from the start, and nothing but a pad takes that over (no mouse or touch there, and the
+        /// remote's own keys may come as keys).
+        /// </summary>
+        public static bool TvDevice { get; private set; }
+
+        public static void SetTvDevice()
+        {
+            TvDevice = true;
+            TvUsed();
+        }
+
+        private static string sDetectedName;
+
+        private static bool IsPlayStationController(string theName)
+        {
+            PadStyle aStyle = PadIdentity.Detect(theName, 0, 0);
+            return aStyle == PadStyle.PlayStation || aStyle == PadStyle.PS5 || aStyle == PadStyle.PS3;
+        }
+
+        /// <summary>A pad was used: its family (once per pad, the SDL lookup being by name).</summary>
+        private static void DetectPad()
+        {
+            PadIdentity.PadInfo anInfo = PadIdentity.PlatformPad?.Invoke();
+            // On a TV the remote stays in charge until a real pad (one the platform reports) is used.
+            if (TvDevice && anInfo == null)
+            {
+                return;
+            }
+            TvActive = false;
+            if (anInfo != null)
+            {
+                DetectedStyle = PadIdentity.Detect(anInfo.mName, anInfo.mVendor, anInfo.mProduct);
+                return;
+            }
+            string aName = GamePad.GetCapabilities((PlayerIndex)PadPlayers.LastActive).DisplayName;
+            if (aName == sDetectedName)
+            {
+                return;
+            }
+            sDetectedName = aName;
+            PadExtras.GetPadIds(aName, out int aVendor, out int aProduct);
+            DetectedStyle = PadIdentity.Detect(aName, aVendor, aProduct);
+            // DsHidMini's XInput mode: a DualShock 3 seen as SDL's generic XInput pad.
+            if (aVendor == 0x045e && aProduct == 0x02ff && PadExtras.WindowsDualShock3Present())
+            {
+                DetectedStyle = PadStyle.PS3;
+            }
+            Console.WriteLine($"[pad] \"{aName}\" {aVendor:x4}:{aProduct:x4} -> {DetectedStyle}");
+        }
+
         /// <summary>True while theWidget is highlighted (it may draw its own highlight; Widget.DrawsNavHighlight).</summary>
         public static bool IsHighlighted(Widget theWidget)
         {
@@ -137,11 +246,64 @@ namespace Sexy
         /// <summary>0..1, the highlight's pulse.</summary>
         public static float Pulse => (float)(0.5 + 0.5 * Math.Sin(sTime * Math.PI * 2.0));
 
+        /// <summary>
+        /// Port addition: a finger, not the mouse or keyboard, was the last pointer input (starts as the platform's: touch
+        /// on phones and tablets). Phones and tablets send their touches only (a mouse there is a finger); on a
+        /// desktop the system's mouse events made from a touch are ignored for a moment after it.
+        /// </summary>
+        /// <summary>Debug aid: SEXY_FORCE_TOUCH=1 keeps the touch controls up on a desktop, the mouse standing in for a
+        /// finger (a pad still switches to PC Controls while it's used; the mouse brings touch back).</summary>
+        private static readonly bool sForceTouch = Environment.GetEnvironmentVariable("SEXY_FORCE_TOUCH") == "1";
+
+        public static bool TouchLastUsed { get; private set; } = Main.IsMobile || sForceTouch;
+
+        private static long sLastTouchTicks = long.MinValue / 2;
+
+        /// <summary>Port addition: any input (a finger, the mouse, a key, a pad or the remote) has come since the start;
+        /// until then screens may guess the input from the device (the Console title's Press Start).</summary>
+        public static bool InputSeen { get; private set; }
+
+        /// <summary>Port addition: a finger touched or moved.</summary>
+        public static void TouchUsed()
+        {
+            InputSeen = true;
+            TouchLastUsed = true;
+            sLastTouchTicks = Environment.TickCount64;
+        }
+
+        /// <summary>Port addition: the mouse moved or clicked, or a key was used.</summary>
+        public static void PointerUsed()
+        {
+            InputSeen = true;
+            if (sForceTouch)
+            {
+                TouchLastUsed = true;
+                return;
+            }
+            if (Environment.TickCount64 - sLastTouchTicks >= 750)
+            {
+                TouchLastUsed = false;
+            }
+        }
+
         /// <summary>The mouse moved or clicked, or a finger touched: the highlight goes until the next pad or key input.</summary>
         public static void Cancel()
         {
+            if (TvDevice)
+            {
+                return;
+            }
             Active = false;
             sShowing = false;
+            TvActive = false;
+#if !PEGGLE_CONSOLE
+            PadLastUsed = false;
+#endif
+#if PEGGLE_CONSOLE
+            ControllerActive = false;
+            sConsolePressed = null;
+            sConsoleConfirmHeld = false;
+#endif
         }
 
         /// <summary>Selects theTarget (a screen's own steering), scrolling a cell into view.</summary>
@@ -196,12 +358,40 @@ namespace Sexy
         /// <summary>The pad, while the menus have it (the game didn't take it this update).</summary>
         public static void UpdatePad(SexyAppBase theApp, GamePadState thePad, GamePadState thePrevPad)
         {
+#if PEGGLE_CONSOLE
+            sConsoleConfirmHeld = (thePad.IsConnected && (thePad.IsButtonDown(Buttons.A) || thePad.IsButtonDown(Buttons.Start)))
+                || TvRemote.IsHeld(TvRemote.Key.Ok);
+            // (The TV remote's CH+ is its Extra button: held, it views the board behind the character picker too.)
+            ExtraHeld = (thePad.IsConnected && thePad.IsButtonDown(Buttons.X)) || TvRemote.IsHeld(TvRemote.Key.ChUp);
+#endif
             if (!thePad.IsConnected)
             {
                 sPadDir = NavAction.None;
+#if PEGGLE_CONSOLE
+                // (On a TV the remote or a pad drives it always: there's no pointer to fall back to.)
+                if (!TvActive && !TvDevice) ControllerActive = false;
+#endif
                 return;
             }
             sPadDir = GetPadDir(thePad);
+#if !PEGGLE_CONSOLE
+            if (AnyPadInput(thePad))
+            {
+                PadLastUsed = true;
+                InputSeen = true;
+                DetectPad();
+            }
+#endif
+#if PEGGLE_CONSOLE
+            if (sPadDir != NavAction.None || thePad.IsButtonDown(Buttons.A) || thePad.IsButtonDown(Buttons.B)
+                || thePad.IsButtonDown(Buttons.Start) || thePad.IsButtonDown(Buttons.LeftShoulder)
+                || thePad.IsButtonDown(Buttons.RightShoulder) || thePad.IsButtonDown(Buttons.X) || thePad.IsButtonDown(Buttons.Y))
+            {
+                ControllerActive = true;
+                InputSeen = true;
+                DetectPad();
+            }
+#endif
             if (Pressed(thePad.Buttons.A, thePrevPad.Buttons.A))
             {
                 Do(theApp, NavAction.Confirm);
@@ -217,6 +407,15 @@ namespace Sexy
             if (Pressed(thePad.Buttons.RightShoulder, thePrevPad.Buttons.RightShoulder))
             {
                 Do(theApp, NavAction.PageRight);
+            }
+            if (Pressed(thePad.Buttons.X, thePrevPad.Buttons.X))
+            {
+                Do(theApp, NavAction.Extra);
+            }
+            // Triangle (Y): the main menu's change player (Console), a replay's Replay (all editions).
+            if (Pressed(thePad.Buttons.Y, thePrevPad.Buttons.Y))
+            {
+                Do(theApp, NavAction.Triangle);
             }
             // The right stick scrolls the text of the dialog on top (credits, help, lists).
             float aScroll = thePad.ThumbSticks.Right.Y;
@@ -261,7 +460,36 @@ namespace Sexy
         public static void PadTaken(GamePadState thePad)
         {
             sPadDir = thePad.IsConnected ? GetPadDir(thePad) : NavAction.None;
+#if !PEGGLE_CONSOLE
+            if (AnyPadInput(thePad))
+            {
+                PadLastUsed = true;
+                InputSeen = true;
+                DetectPad();
+            }
+#endif
+#if PEGGLE_CONSOLE
+            // Port addition: pad input the game takes (a level) switches to the controller layout too, as the mouse
+            // and touch switch back (Cancel); any stick, trigger or button, since play uses them all.
+            if (thePad.IsConnected && UsesPad(thePad))
+            {
+                DetectPad();
+                ControllerActive = true;
+                InputSeen = true;
+            }
+#endif
         }
+
+#if PEGGLE_CONSOLE
+        private static bool UsesPad(GamePadState thePad)
+        {
+            const float DEAD = 0.3f;
+            GamePadThumbSticks s = thePad.ThumbSticks;
+            return s.Left.Length() > DEAD || s.Right.Length() > DEAD
+                || thePad.Triggers.Left > DEAD || thePad.Triggers.Right > DEAD
+                || thePad.Buttons != default(GamePadButtons) || thePad.DPad != default(GamePadDPad);
+        }
+#endif
 
         /// <summary>True when the keyboard drives the menus (not while text is being typed).</summary>
         public static bool WantsKeyboard(SexyAppBase theApp)
@@ -293,6 +521,16 @@ namespace Sexy
             {
                 sKeyDir = NavAction.Right;
             }
+            if (sKeyDir != NavAction.None && !TvDevice)
+            {
+                PointerUsed();
+#if PEGGLE_CONSOLE
+                ControllerActive = false;
+#else
+                PadLastUsed = false;
+#endif
+                TvActive = false;
+            }
         }
 
         /// <summary>A key went down; true when it is a menu key, which isn't passed on to the widgets.</summary>
@@ -301,6 +539,14 @@ namespace Sexy
             if (!WantsKeyboard(theApp))
             {
                 return false;
+            }
+            if (!TvDevice)
+            {
+#if PEGGLE_CONSOLE
+                ControllerActive = false;
+#endif
+                TvActive = false;
+                PointerUsed();
             }
             switch (theKey)
             {
@@ -324,6 +570,11 @@ namespace Sexy
                 case Keys.E:
                     Do(theApp, NavAction.PageRight);
                     return true;
+#if PEGGLE_CONSOLE
+                case Keys.X:
+                    Do(theApp, NavAction.Extra);
+                    return true;
+#endif
             }
             return false;
         }
@@ -332,7 +583,7 @@ namespace Sexy
         public static void Update(SexyAppBase theApp, double theSeconds)
         {
             sTime += theSeconds;
-            NavAction aDir = sPadDir != NavAction.None ? sPadDir : sKeyDir;
+            NavAction aDir = sPadDir != NavAction.None ? sPadDir : sTvDir != NavAction.None ? sTvDir : sKeyDir;
             if (!theApp.WantsMenuNav())
             {
                 sShowing = false;
@@ -442,11 +693,12 @@ namespace Sexy
             return false;
         }
 
-        private static void Do(SexyAppBase theApp, NavAction theAction)
+        /// <summary>Does theAction; true when the screen's handler took it, or it selected, pressed or started something.</summary>
+        private static bool Do(SexyAppBase theApp, NavAction theAction)
         {
             if (!theApp.WantsMenuNav())
             {
-                return;
+                return false;
             }
             bool wasActive = Active;
             Active = true;
@@ -455,12 +707,12 @@ namespace Sexy
             // The first input after the mouse only brings the highlight back, unless A has a lone button to press.
             if (!wasActive && !sSelected.IsNone && (IsDirection(theAction) || (theAction == NavAction.Confirm && sTargets.Count > 1)))
             {
-                return;
+                return true;
             }
             INavHandler aHandler = GetHandler(theApp);
             if (aHandler != null && aHandler.NavAction(theAction))
             {
-                return;
+                return true;
             }
             switch (theAction)
             {
@@ -470,14 +722,14 @@ namespace Sexy
                 case NavAction.Right:
                     if (sSelected.IsNone)
                     {
-                        return;
+                        return false;
                     }
                     if (sSelected.mCell < 0 && sSelected.mWidget.NavAdjust(theAction))
                     {
-                        return;
+                        return true;
                     }
                     Select(FindInDirection(sSelected, theAction, sTargets));
-                    break;
+                    return true;
                 case NavAction.Confirm:
                     if (!sSelected.IsNone)
                     {
@@ -488,7 +740,7 @@ namespace Sexy
                         // Nothing to select: a tap on the screen (story pages, the Lucky Spin, ...).
                         Click(theApp, theApp.mWidth / 2, theApp.mHeight / 2);
                     }
-                    break;
+                    return true;
                 case NavAction.Start:
                     if (!theApp.NavStart())
                     {
@@ -496,7 +748,60 @@ namespace Sexy
                         theApp.mWidgetManager.KeyDown(KeyCode.Return);
                         theApp.mWidgetManager.KeyUp(KeyCode.Return);
                     }
-                    break;
+                    return true;
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------- TV remote
+
+        private static NavAction sTvDir;
+
+        /// <summary>The remote was used: it drives the menus and shows its glyphs until a pad, key, mouse or finger is used.</summary>
+        public static void TvUsed()
+        {
+            TvActive = true;
+#if PEGGLE_CONSOLE
+            ControllerActive = true;
+            InputSeen = true;
+#else
+            PadLastUsed = true;
+            InputSeen = true;
+#endif
+        }
+
+        private static NavAction GetTvDir()
+        {
+            return TvRemote.IsHeld(TvRemote.Key.Up) ? NavAction.Up : TvRemote.IsHeld(TvRemote.Key.Down) ? NavAction.Down
+                : TvRemote.IsHeld(TvRemote.Key.Left) ? NavAction.Left : TvRemote.IsHeld(TvRemote.Key.Right) ? NavAction.Right
+                : NavAction.None;
+        }
+
+        /// <summary>The game has the remote this update: just note the direction held, so it doesn't move the menu later.</summary>
+        public static void TvTaken()
+        {
+            sTvDir = GetTvDir();
+        }
+
+        /// <summary>
+        /// The remote, while the menus have it, as a pad: the arrows move (Update repeats them), OK confirms, CH+ is the
+        /// screen's Extra action (Square/X: the level select's Random) and CH- its Triangle one (the main menu's change
+        /// player, a replay's Replay).
+        /// </summary>
+        public static void UpdateTv(SexyAppBase theApp, int thePressed)
+        {
+            sTvDir = GetTvDir();
+            if (TvRemote.WasPressed(thePressed, TvRemote.Key.Ok))
+            {
+                Do(theApp, NavAction.Confirm);
+            }
+            if (TvRemote.WasPressed(thePressed, TvRemote.Key.ChUp))
+            {
+                Do(theApp, NavAction.Extra);
+            }
+            if (TvRemote.WasPressed(thePressed, TvRemote.Key.ChDown))
+            {
+                Do(theApp, NavAction.Triangle);
             }
         }
 
@@ -583,6 +888,10 @@ namespace Sexy
                 return;
             }
             Widget aWidget = theTarget.mWidget;
+#if PEGGLE_CONSOLE
+            sConsolePressed = aWidget;
+            sConsolePressUntil = Environment.TickCount64 + 120;
+#endif
             if (aWidget.NavActivate())
             {
                 return;

@@ -9,6 +9,7 @@ namespace Sexy
     /// margins), as the iOS menus' backdrop does (Ultrawide): far layers zoom about the PC screen's centre,
     /// middle ones stretch sideways, front ones split with their sides at the window's edges. On iPad every
     /// layer just sits in the box. Positions are PC pixels; sizes are the sheet's (already scaled by S).
+    /// Console spreads them like iPhone over its 16:9 screen (and any window margins past it).
     /// </summary>
     public class PCScene
     {
@@ -23,6 +24,11 @@ namespace Sexy
 
         public int mWindowW;
 
+        /// <summary>The window's rows, in the screen's coordinates (Console's can reach past the screen).</summary>
+        public int mWindowY;
+
+        public int mWindowH;
+
         private float mZoom = 1;
 
         /// <summary>theZoom: the scene's own zoom (about its top centre), on top of fitting the display height.</summary>
@@ -32,10 +38,22 @@ namespace Sexy
             OX = (theWidth - (int)(800 * S)) / 2;
             mWindowX = 0;
             mWindowW = theWidth;
+            mWindowY = 0;
+            mWindowH = theHeight;
 #if PEGGLE_IPHONE
             ThunderDialog.GetWindowMargins(out int aLeft, out int aRight);
             mWindowX = -aLeft;
             mWindowW = theWidth + aLeft + aRight;
+#elif PEGGLE_CONSOLE
+            // The window's span (ConsoleAspect), but never narrower than the PC screen: a window cropping the
+            // console screen to 4:3 keeps the scene's own layout.
+            TRect aWindow = ConsoleAspect.GetWindowRect();
+            int aLeft = Math.Min(aWindow.mX, OX);
+            int aRight = Math.Max(aWindow.mX + aWindow.mWidth, OX + (int)Math.Ceiling(800 * S));
+            mWindowX = aLeft;
+            mWindowW = aRight - aLeft;
+            mWindowY = Math.Min(0, aWindow.mY);
+            mWindowH = Math.Max(theHeight, aWindow.mY + aWindow.mHeight) - mWindowY;
 #endif
         }
 
@@ -54,7 +72,7 @@ namespace Sexy
         public void SetFarSpan(float theLeft, float theRight)
         {
             mZoom = 1;
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             float aLeft = CX - (OX + theLeft * S);
             float aRight = OX + theRight * S - CX;
             if (aLeft > 0 && aRight > 0)
@@ -78,7 +96,7 @@ namespace Sexy
         /// <summary>A middle layer's rect: iPhone stretches the PC screen's width to the window's.</summary>
         public TRect Mid(float x, float y, int theW, int theH)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             float k = mWindowW / (800 * S);
             return new TRect((int)(mWindowX + x * S * k), PY(y), (int)Math.Ceiling(theW * k), theH);
 #else
@@ -93,7 +111,7 @@ namespace Sexy
         public void DrawFront(Graphics g, Image theImage, TRect theSrc, float x, float y, int theSidePC)
         {
             int aY = PY(y);
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             int aSide = Math.Min(theSrc.mWidth / 2, (int)Math.Round(theSidePC * S));
             int h = theSrc.mHeight;
             int aRightX = mWindowX + mWindowW - aSide;
@@ -108,10 +126,10 @@ namespace Sexy
 #endif
         }
 
-        /// <summary>g, or on iPhone an unclipped copy that reaches the window's margins.</summary>
+        /// <summary>g, or on iPhone and Console an unclipped copy that reaches the window's margins.</summary>
         public static Graphics Wide(Graphics g)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             Graphics aWide = g.Create();
             aWide.ClearClipRect();
             return aWide;

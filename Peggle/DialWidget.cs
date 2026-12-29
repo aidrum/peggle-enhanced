@@ -1,4 +1,4 @@
-#if PEGGLE_IPHONE
+﻿#if PEGGLE_IPHONE
 using System;
 using static Sexy.Layout;
 
@@ -42,7 +42,10 @@ namespace Sexy
         {
             if (mBoard.mDreamTransitionCounter < 1)
             {
-                DeferOverlay(0);
+                // Port addition (Peg Party): drawn in place, under the party HUD's dimming and pods (a deferred
+                // overlay would come after every widget).
+                if (LanParty.OnBoard) DrawOverlay(g);
+                else DeferOverlay(0);
             }
         }
 
@@ -57,18 +60,25 @@ namespace Sexy
             }
             int aChar = mBoard.mCharacterMgr.GetCurCharacter();
             InterfaceMgr anInterface = mBoard.mInterfaceMgr;
-            if (!mBoard.mRestored || aChar < 0 || aChar > 10)
+            int GetFrameColor(int theChar)
             {
-                g.SetColor(SexyUtil.MakeColor(SexyUtil.GetColorForStage(anInterface.mStageNum - mBoard.mApp.mPlayerInfo.mFirstAdventureStage, ThunderballApp.mGameLevelPack, false)));
-            }
-            else
-            {
-                g.SetColor(SexyUtil.MakeColor(SexyUtil.GetColorForCharacter(aChar, ThunderballApp.mGameLevelPack, false)));
+                if (!mBoard.mRestored || theChar < 0 || theChar > 10)
+                {
+                    return SexyUtil.GetColorForStage(anInterface.mStageNum - mBoard.mApp.mPlayerInfo.mFirstAdventureStage, ThunderballApp.mGameLevelPack, false);
+                }
+                return SexyUtil.GetColorForCharacter(theChar, ThunderballApp.mGameLevelPack, false);
             }
             Image aFrame = SexyUtil.GetImageById(anInterface.mWheelFrameImageId);
             if (aFrame != null)
             {
-                g.DrawImage(aFrame, 0, 0);
+                // Port addition: the tinted frame's Duel crossfade with the old character's while one runs.
+                Image anOldFrame = anInterface.mFrameFade > 0 ? SexyUtil.GetImageById(anInterface.mFadeWheelFrameImageId) : null;
+                TRect aSrc = new TRect(0, 0, aFrame.mWidth, aFrame.mHeight);
+                TRect anOldSrc = anOldFrame != null ? new TRect(0, 0, anOldFrame.mWidth, anOldFrame.mHeight) : aSrc;
+                Image anImage = anInterface.GetFrameImage("wheelframe", aFrame, aSrc, SexyUtil.MakeColor(GetFrameColor(aChar)),
+                    anOldFrame, anOldSrc, SexyUtil.MakeColor(GetFrameColor(anInterface.mFadeCharacter)), out TRect aDrawSrc, out var aTint);
+                g.SetColor(aTint);
+                g.DrawImage(anImage, 0, 0, aDrawSrc);
             }
             g.SetColorizeImages(false);
             g.DrawImageCel(Res.IMAGE_INT_WHEEL, BOARD_INT_WHEEL_X, BOARD_INT_WHEEL_Y, mDialCel);
@@ -107,9 +117,18 @@ namespace Sexy
         }
 
         // Desktop input: the original is touch-only, so mouse input is fed through the touch handlers.
+        /// <summary>Port addition: the press went down on a Peg Party pod (its drag and release aren't the dial's).</summary>
+        private bool mPodPress;
+
         public override void MouseDown(int x, int y, int theBtnNum, int theClickCount)
         {
             if (theBtnNum < 0 || theBtnNum == 2 || mBoard.IsPCRightButton(theBtnNum))
+            {
+                return;
+            }
+            // Port addition (Peg Party): a press on a player's pod is the board viewer's (hold to see theirs).
+            mPodPress = LanParty.PodAt(x + mX, y + mY) >= 0;
+            if (mPodPress)
             {
                 return;
             }
@@ -122,6 +141,10 @@ namespace Sexy
 
         public override void MouseDrag(int x, int y)
         {
+            if (mPodPress)
+            {
+                return;
+            }
             _Touch aTouch = default(_Touch);
             aTouch.location = new CGPoint(x, y);
             aTouch.previousLocation = aTouch.location;
@@ -132,6 +155,11 @@ namespace Sexy
         {
             if (theBtnNum < 0 || theBtnNum == 2 || mBoard.IsPCRightButton(theBtnNum))
             {
+                return;
+            }
+            if (mPodPress)
+            {
+                mPodPress = false;
                 return;
             }
             _Touch aTouch = default(_Touch);

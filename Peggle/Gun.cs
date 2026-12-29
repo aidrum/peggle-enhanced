@@ -175,11 +175,9 @@ namespace Sexy
             aPts[4] = mCenterX;
             aPts[5] = mCenterY + mHalfWidth;
             aPts[6] = mCenterX + aBallDist;
-#if PEGGLE_IPHONE
+            // PC (0x497cc0) and iPhone sit the ball 1px off the barrel's axis. The +2 HD had raised it 2px more
+            // when aiming left (the offset flips side), so a full-left shot clipped the ceiling.
             aPts[7] = mCenterY + 1.0f;
-#else
-            aPts[7] = mCenterY + 2.0f;
-#endif
             for (int i = 0; i < 4; i++)
             {
                 aPts[i * 2] += mOffset;
@@ -202,6 +200,8 @@ namespace Sexy
 
         public void Clear()
         {
+            // Port: an electrified (or fireball) ball waiting in the gun takes its loop with it.
+            mBall?.StopLoopSounds();
             mBall = null;
             mGuidePoints.Clear();
             mAngleHistory.Clear();
@@ -557,6 +557,10 @@ namespace Sexy
 
         public void Reload(Ball theBall)
         {
+            if (mBall != null && mBall != theBall)
+            {
+                mBall.StopLoopSounds();
+            }
             mBall = theBall;
             mBall.mIsPeg = true;
             mFireball = false;

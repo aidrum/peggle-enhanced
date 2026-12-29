@@ -359,6 +359,61 @@ namespace Sexy
             theModalFlags.mUnderFlags = GlobalMembersFlags.GetModFlags(theModalFlags.mOverFlags, mBelowModalFlagsMod);
         }
 
+        /// <summary>The widget at the top of theWidget's tree (the one the manager holds).</summary>
+        public static Widget GetTopLevel(Widget theWidget)
+        {
+            while (theWidget != null && theWidget.mParent is Widget aParent)
+            {
+                theWidget = aParent;
+            }
+            return theWidget;
+        }
+
+        /// <summary>Port addition: an app point (the mouse, a touch) as theWidget's zoomed tree sees it (Widget.GetScreenZoom).</summary>
+        public static void ToZoomSpace(Widget theWidget, ref float x, ref float y)
+        {
+            Widget aTop = GetTopLevel(theWidget);
+            if (aTop == null)
+            {
+                return;
+            }
+            float aZoom = aTop.GetScreenZoom(out float aFromX, out float aFromY, out float aToX, out float aToY);
+            if (aZoom != 1 && aZoom > 0)
+            {
+                x = (x - aToX) / aZoom + aFromX;
+                y = (y - aToY) / aZoom + aFromY;
+            }
+        }
+
+        public static void ToZoomSpace(Widget theWidget, ref int x, ref int y)
+        {
+            float fx = x, fy = y;
+            ToZoomSpace(theWidget, ref fx, ref fy);
+            x = (int)Math.Floor(fx);
+            y = (int)Math.Floor(fy);
+        }
+
+        /// <summary>Port addition: pushes theWidget's tree's zoom for drawing it; false when it has none (nothing pushed).</summary>
+        public static bool PushScreenZoom(Widget theWidget)
+        {
+            Widget aTop = GetTopLevel(theWidget);
+            if (aTop == null)
+            {
+                return false;
+            }
+            float aZoom = aTop.GetScreenZoom(out float aFromX, out float aFromY, out float aToX, out float aToY);
+            if (aZoom == 1 || aZoom <= 0)
+            {
+                return false;
+            }
+            XnaTransform2D aTrans = new XnaTransform2D();
+            aTrans.Translate(-aFromX, -aFromY);
+            aTrans.Scale(aZoom, aZoom);
+            aTrans.Translate(aToX, aToY);
+            Graphics.PushTransform(ref aTrans, true);
+            return true;
+        }
+
         public void DrawWidgetsTo(Graphics g)
         {
             mCurG = g;
@@ -371,7 +426,12 @@ namespace Sexy
                     Graphics @new = Graphics.GetNew(g);
                     @new.SetFastStretch(true);
                     @new.Translate(widget.mX, widget.mY);
+                    bool aZoomed = PushScreenZoom(widget);
                     widget.DrawAll(theFlags, @new);
+                    if (aZoomed)
+                    {
+                        Graphics.PopTransform();
+                    }
                     @new.PrepareForReuse();
                 }
             }
@@ -391,7 +451,9 @@ namespace Sexy
                 if ((theDownCode & 1 << i) != 0)
                 {
                     theWidget.mIsDown = false;
-                    theWidget.MouseUp(mLastMouseX - theWidget.mX, mLastMouseY - theWidget.mY, array[i]);
+                    int aX = mLastMouseX, aY = mLastMouseY;
+                    ToZoomSpace(theWidget, ref aX, ref aY);
+                    theWidget.MouseUp(aX - theWidget.mX, aY - theWidget.mY, array[i]);
                 }
             }
         }
@@ -432,7 +494,12 @@ namespace Sexy
                             @new.Translate(aWidget.mX, aWidget.mY);
                             @new.SetFastStretch(!@new.Is3D());
                             @new.SetLinearBlend(@new.Is3D());
+                            bool aZoomed = PushScreenZoom(aWidget);
                             aWidget.DrawOverlay(@new, aPriority);
+                            if (aZoomed)
+                            {
+                                Graphics.PopTransform();
+                            }
                             mDeferredOverlayWidgets[i].Clear();
                             @new.PrepareForReuse();
                         }
@@ -482,7 +549,12 @@ namespace Sexy
                     new3.SetFastStretch(!flag);
                     new3.SetLinearBlend(flag);
                     new3.Translate(linkedListNode.Value.mX, linkedListNode.Value.mY);
+                    bool aZoomed = PushScreenZoom(linkedListNode.Value);
                     linkedListNode.Value.DrawAll(theFlags, new3);
+                    if (aZoomed)
+                    {
+                        Graphics.PopTransform();
+                    }
                     result = true;
                     new3.PrepareForReuse();
                 }
@@ -632,7 +704,9 @@ namespace Sexy
                 }
                 CGPoint p = aLastDownWidget.GetAbsPos();
                 aLastDownWidget.mIsDown = false;
-                aLastDownWidget.MouseUp((int)(x - p.x)/* - aLastDownWidget.mX*/, (int)(y - p.y)/* - aLastDownWidget.mY*/, theClickCount);
+                int aZX = x, aZY = y;
+                ToZoomSpace(aLastDownWidget, ref aZX, ref aZY);
+                aLastDownWidget.MouseUp((int)(aZX - p.x)/* - aLastDownWidget.mX*/, (int)(aZY - p.y)/* - aLastDownWidget.mY*/, theClickCount);
             }
             else
             {
@@ -757,8 +831,10 @@ namespace Sexy
             {
                 CGPoint anAbsPos = mLastDownWidget.GetAbsPos();
 
-                int aWidgetX = x - (int)anAbsPos.mX;
-                int aWidgetY = y - (int)anAbsPos.mY;
+                int aZX = x, aZY = y;
+                ToZoomSpace(mLastDownWidget, ref aZX, ref aZY);
+                int aWidgetX = aZX - (int)anAbsPos.mX;
+                int aWidgetY = aZY - (int)anAbsPos.mY;
                 mLastDownWidget.MouseDrag(aWidgetX, aWidgetY);
 
                 Widget aWidgetOver = GetWidgetAt(x, y, out _, out _);
@@ -799,6 +875,17 @@ namespace Sexy
                 /*mFocusWidget*/mOverWidget.MouseWheel(theDelta);
         }
 
+        /// <summary>Port addition: a touch's points as theWidget's zoomed tree sees them.</summary>
+        private static void ToZoomSpace(Widget theWidget, ref _Touch theTouch)
+        {
+            float x = theTouch.location.X, y = theTouch.location.Y;
+            ToZoomSpace(theWidget, ref x, ref y);
+            float px = theTouch.previousLocation.X, py = theTouch.previousLocation.Y;
+            ToZoomSpace(theWidget, ref px, ref py);
+            CGMaths.CGPointTranslate(ref theTouch.location, x - theTouch.location.X, y - theTouch.location.Y);
+            CGMaths.CGPointTranslate(ref theTouch.previousLocation, px - theTouch.previousLocation.X, py - theTouch.previousLocation.Y);
+        }
+
         public void TouchBegan(_Touch touch)
         {
             mLastInputUpdateCnt = mUpdateCnt;
@@ -811,6 +898,7 @@ namespace Sexy
             }
             if (widgetAt != null)
             {
+                ToZoomSpace(widgetAt, ref touch);
                 TPoint tpoint = widgetAt.GetAbsPos();
                 CGMaths.CGPointTranslate(ref touch.location, -tpoint.mX, -tpoint.mY);
                 CGMaths.CGPointTranslate(ref touch.previousLocation, -tpoint.mX, -tpoint.mY);
@@ -838,6 +926,7 @@ namespace Sexy
             if (mLastDownWidget != null)
             {
                 Widget widgetAt = GetWidgetAt(touch.location.X, touch.location.Y);
+                ToZoomSpace(mLastDownWidget, ref touch);
                 TPoint tpoint = mLastDownWidget.GetAbsPos();
                 CGMaths.CGPointTranslate(ref touch.location, -tpoint.mX, -tpoint.mY);
                 CGMaths.CGPointTranslate(ref touch.previousLocation, -tpoint.mX, -tpoint.mY);
@@ -873,6 +962,7 @@ namespace Sexy
                 {
                     mLastDownWidget = null;
                 }
+                ToZoomSpace(widget, ref touch);
                 TPoint tpoint = widget.GetAbsPos();
                 CGMaths.CGPointTranslate(ref touch.location, -tpoint.mX, -tpoint.mY);
                 CGMaths.CGPointTranslate(ref touch.previousLocation, -tpoint.mX, -tpoint.mY);

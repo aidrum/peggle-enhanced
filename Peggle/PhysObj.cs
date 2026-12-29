@@ -789,6 +789,63 @@ namespace Sexy
         /// </summary>
         public void DrawImage(Graphics g, Image theImage, float theX, float theY, float theRot, bool useFloat, bool mirror)
         {
+            bool aScaled = PushHDArtScale(g, theImage, theX, theY, out TRect anOldClip);
+            try
+            {
+                DrawImageCore(g, theImage, theX, theY, theRot, useFloat, mirror);
+            }
+            finally
+            {
+                if (aScaled)
+                {
+                    Graphics.PopTransform();
+                    g.mClipRect = anOldClip;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Port addition (Console edition): the board draws one pixel per board unit there, but the level art (the
+        /// backgrounds and objects from levels/1024x768/, and the HD resources) is cut for HD's 768-high board, so it
+        /// is drawn at 600/768 about its centre. The console's own art (ConsoleSprites) is already at that scale.
+        /// </summary>
+        private bool PushHDArtScale(Graphics g, Image theImage, float theX, float theY, out TRect theOldClip)
+        {
+            theOldClip = g.mClipRect;
+#if PEGGLE_CONSOLE
+            if (theImage == null || theImage.mBoardScale || ConsoleSprites.IsConsoleArt(theImage))
+            {
+                return false;
+            }
+            const float HD_TO_PC = 600.0f / 768.0f;
+            float cx = g.mTransX + (theX + mImageDX) * SexyUtil.gPhysicalDisplayHeight / 600.0f;
+            float cy = g.mTransY + (theY + mImageDY) * SexyUtil.gPhysicalDisplayHeight / 600.0f;
+            XnaTransform2D aTrans = new XnaTransform2D();
+            aTrans.Translate(-cx, -cy);
+            aTrans.Scale(HD_TO_PC, HD_TO_PC);
+            aTrans.Translate(cx, cy);
+            Graphics.PushTransform(ref aTrans, true);
+            // Graphics clips an image's rects before the transform, so the clip is widened by the inverse scale
+            // about the same centre: the shrunk image is then cut where the board's clip really is.
+            TRect aClip = theOldClip;
+            float aLeft = cx + (aClip.mX - cx) / HD_TO_PC;
+            float aTop = cy + (aClip.mY - cy) / HD_TO_PC;
+            g.mClipRect = new TRect((int)Math.Floor(aLeft), (int)Math.Floor(aTop),
+                (int)Math.Ceiling(aClip.mWidth / HD_TO_PC) + 1, (int)Math.Ceiling(aClip.mHeight / HD_TO_PC) + 1);
+            return true;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>Port addition (Console edition): whether a level image name is the console's own art (levels/1280x720/), already at board scale.</summary>
+        public static bool IsConsoleLevelArt(string theImageName)
+        {
+            return theImageName != null && theImageName.IndexOf("1280x720/", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private void DrawImageCore(Graphics g, Image theImage, float theX, float theY, float theRot, bool useFloat, bool mirror)
+        {
             float scale = SexyUtil.gPhysicalDisplayHeight;
 #if PEGGLE_IPHONE
             // The source rect drops the last row and column (no edge bleed).
@@ -837,6 +894,23 @@ namespace Sexy
         /// the visible part grows from and bit 0x100 inverts <paramref name="thePct"/>.
         /// </summary>
         public void DrawImage(Graphics g, float theX, float theY, float theRot, bool useFloat, int theClipType, float thePct)
+        {
+            bool aScaled = PushHDArtScale(g, mImage, theX, theY, out TRect anOldClip);
+            try
+            {
+                DrawImageClipped(g, theX, theY, theRot, useFloat, theClipType, thePct);
+            }
+            finally
+            {
+                if (aScaled)
+                {
+                    Graphics.PopTransform();
+                    g.mClipRect = anOldClip;
+                }
+            }
+        }
+
+        private void DrawImageClipped(Graphics g, float theX, float theY, float theRot, bool useFloat, int theClipType, float thePct)
         {
             Image image = mImage;
             float scale = SexyUtil.gPhysicalDisplayHeight;

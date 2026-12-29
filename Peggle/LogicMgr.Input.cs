@@ -7,6 +7,7 @@ namespace Sexy
     {
         public bool MouseMove(int x, int y)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksAim) return true;
             if (mState != STATE_NONE && mIntD4 == 0 && !mIsComputer[mCurPlayer])
             {
                 double aH = (double)SexyUtil.gPhysicalDisplayHeight;
@@ -23,6 +24,7 @@ namespace Sexy
 
         public bool MouseDrag(int x, int y)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksAim) return true;
             double aH = (double)SexyUtil.gPhysicalDisplayHeight;
             int aX = (int)((double)x * 600.0 / aH);
             int aY = (int)((double)y * 600.0 / aH);
@@ -46,6 +48,7 @@ namespace Sexy
         /// </summary>
         public bool MouseDragFine(double x, double y)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksAim) return true;
             double aH = (double)SexyUtil.gPhysicalDisplayHeight;
             double aPX = x * 600.0 / aH;
             double aPY = y * 600.0 / aH;
@@ -73,6 +76,10 @@ namespace Sexy
         /// </summary>
         public bool MouseDown(int x, int y, int theButton, bool fromReplay, bool isAI)
         {
+            // A LAN duel: no input on the other player's turn; the local shooter's clicks during the shot go across.
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksInput) return true;
+            LanDuel.OnLocalClick(this, false, theButton);
+            LanParty.OnLocalClick(this, false, theButton);
             double aH = (double)SexyUtil.gPhysicalDisplayHeight;
             mMouseX = (int)((double)x * 600.0 / aH);
             mMouseY = (int)((double)y * 600.0 / aH);
@@ -327,6 +334,9 @@ namespace Sexy
 
         public bool MouseUp(int x, int y, int theButton, bool isAI)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksInput) return true;
+            LanDuel.OnLocalClick(this, true, theButton);
+            LanParty.OnLocalClick(this, true, theButton);
             bool ai = isAI;
             if (mMuteLoops)
             {
@@ -361,6 +371,7 @@ namespace Sexy
         /// <summary>Fine aiming with the wheel; finer still while a Super Guide line hits something close.</summary>
         public bool MouseWheel(float theDelta)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksAim) return true;
             if (mIsComputer[mCurPlayer] || mState != STATE_AIMING)
             {
                 return true;
@@ -378,6 +389,26 @@ namespace Sexy
             return true;
         }
 
+        /// <summary>
+        /// Port addition (DualShock 4 / DualSense touchpad): turns the gun as the wheel does, but while a shot is going on
+        /// too (the PC's gun follows the mouse then); the wheel (MouseWheel) only turns it while aiming.
+        /// </summary>
+        public void TouchpadWheel(float theDelta)
+        {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksAim) return;
+            if (mState == STATE_AIMING)
+            {
+                MouseWheel(theDelta);
+                return;
+            }
+            if (mIsComputer[mCurPlayer] || mState != STATE_SHOOTING)
+            {
+                return;
+            }
+            SetGunAngle(mGunAngle + theDelta * (GetBaseMouseWheelMove() * 0.017453292f));
+            mBoard.mGun.mNeedFirstHit = true;
+        }
+
         public bool KeyChar(char theChar)
         {
             return false;
@@ -385,6 +416,7 @@ namespace Sexy
 
         public bool KeyDown(KeyCode theKey)
         {
+            if (LanDuel.BlocksInput(this) || LanParty.BlocksInput) return true;
             return false;
         }
     }

@@ -319,6 +319,10 @@ namespace Sexy
             DeleteSavedGame(GameMode.GAMEMODE_CHALLENGE, 0);
             DeleteSavedGame(GameMode.GAMEMODE_CHALLENGE, 1);
             DeleteSavedGame(GameMode.GAMEMODE_DUEL, -1);
+#if PEGGLE_CONSOLE
+            // (Master Duel's own save too.)
+            GlobalStaticVars.gSexyAppBase.EraseFile(SexyUtil.GetDocumentsDir() + "userdata/duelmaster" + mId + ".sav");
+#endif
         }
 
         public void RestartAdventure()
@@ -666,6 +670,14 @@ namespace Sexy
             case GameMode.GAMEMODE_QUICKPLAY:
                 return dir + "userdata/arcade" + mId + ".sav";
             case GameMode.GAMEMODE_DUEL:
+#if PEGGLE_CONSOLE
+                // Console: Master Duel (Single Player) and Same Device Duel (Multi Player) are separate buttons,
+                // so each keeps its own saved game. (iPhone/iPad start both from one Duel button: one save.)
+                if (MainMenu.sConsoleMasterDuel)
+                {
+                    return dir + "userdata/duelmaster" + mId + ".sav";
+                }
+#endif
                 return dir + "userdata/duel" + mId + ".sav";
             case GameMode.GAMEMODE_CHALLENGE:
                 return dir + (theLevelPack == 1 ? "userdata/trophynights" : "userdata/trophy") + mId + ".sav";

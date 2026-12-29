@@ -115,6 +115,45 @@ namespace Sexy
 
         /// <summary>Port addition: a newer Peggle Enhanced release is out (UpdateChecker).</summary>
         public const int DIALOG_UPDATE_AVAILABLE = 62;
+
+        /// <summary>Port addition (Console edition): the console's HELP &amp; OPTIONS dialog and its two sub-dialogs.</summary>
+        public const int DIALOG_CONSOLE_HELP_OPTIONS = 63;
+
+        public const int DIALOG_CONSOLE_SOUND_OPTIONS = 64;
+
+        public const int DIALOG_CONSOLE_COLOR_OPTIONS = 65;
+
+        public const int DIALOG_CONSOLE_NIGHTS_LOADER = 66;
+        public const int DIALOG_CONSOLE_LANGUAGE = 67;
+        public const int DIALOG_CONSOLE_MORE_GAMES = 68;
+
+        /// <summary>Port addition (Console edition): Extra Options' Controller Glyphs picker.</summary>
+        public const int DIALOG_CONSOLE_PAD_GLYPHS = 69;
+
+        /// <summary>Port addition (LAN Duel, Console/LanDuel.cs): hosting, finding a host, the guest's lobby, the address entry and messages.</summary>
+        public const int DIALOG_LAN_HOST = 70;
+
+        public const int DIALOG_LAN_JOIN = 71;
+
+        public const int DIALOG_LAN_LOBBY = 72;
+
+        public const int DIALOG_LAN_ADDRESS = 73;
+
+        public const int DIALOG_LAN_MESSAGE = 74;
+
+        public const int DIALOG_LAN_MENU = 75;
+
+        public const int DIALOG_LAN_OPTIONS = 76;
+
+        /// <summary>Port addition (Console): Master Duel's CPU Level picker (the PS3's DuelDifficultyDialog).</summary>
+        public const int DIALOG_CONSOLE_DUEL_DIFFICULTY = 77;
+        public const int DIALOG_PARTY_RESULTS = 78;
+
+        /// <summary>Port addition (LAN lobbies): a player's Kick / Ban / Cancel popup (LanPlayerDialog).</summary>
+        public const int DIALOG_LAN_PLAYER = 79;
+
+        /// <summary>Port addition (iPhone): the main menu's Multiplayer popup (LAN Peg Party, LAN Duel, Local Duel).</summary>
+        public const int DIALOG_MULTIPLAYER = 80;
     }
 
     /// <summary>Port addition: the Menu Theme choices of the port options (ThunderballApp.mMenuTheme).</summary>
@@ -136,7 +175,11 @@ namespace Sexy
         /// <summary>The Peggle WoW look (runs as Nights).</summary>
         public const int MENU_THEME_WOW = 5;
 
+#if PEGGLE_CONSOLE
+        public const int MENU_THEME_COUNT = 5;
+#else
         public const int MENU_THEME_COUNT = 6;
+#endif
     }
 
     /// <summary>
@@ -145,7 +188,7 @@ namespace Sexy
     /// Online services (Game Center, store, content updates, tracking, rating prompts) are not
     /// part of this port: the game behaves as if Peggle Nights is owned.
     /// </summary>
-    public class ThunderballApp : SexyAppBase
+    public partial class ThunderballApp : SexyAppBase
     {
         public static int mGameLevelPack;
 
@@ -214,11 +257,20 @@ namespace Sexy
         public int mPadAimSpeed = 50;
 
         /// <summary>
-        /// Port addition: the PC Controls option (desktop only, on by default): the gun follows the mouse, a click
-        /// on the board fires, a held right button fast-forwards, and the wheel and arrow keys fine-aim.
-        /// Off, the mouse acts as a finger, as on the phone. Saved in the registry; always off on Android.
+        /// Port addition (DualShock 4 / DualSense): the Lightbar Brightness option, 0 to 100 (PadExtras.Brightness).
+        /// Saved in the registry.
         /// </summary>
-        public bool mPCControls;
+        public int mLightBarBrightness = (int)Math.Round(PadExtras.DEFAULT_BRIGHTNESS * 100);
+
+        /// <summary>
+        /// Port addition: PC Controls (the gun follows the mouse, a click on the board fires, a held right button
+        /// fast-forwards, the wheel and arrow keys fine-aim). Port (user, 2026-12-28): no longer an option: on while the
+        /// mouse, keyboard or a pad is the input in use, off (the touch controls) while a finger is (InputText.Current).
+        /// </summary>
+        public bool mPCControls => InputText.PCControls;
+
+        /// <summary>PC Controls as the board was last laid out for (UpdateFrames lays it out again on a change).</summary>
+        private bool mLaidOutPCControls;
 
         /// <summary>Port addition: the level song Random Music picked (3-12, before the Nights swap), or -1.</summary>
         private int mRandomLevelSong = -1;
@@ -234,6 +286,21 @@ namespace Sexy
 
         /// <summary>Port addition: the last level played was a Peggle WoW one (for MENU_THEME_LAST_PLAYED), saved in the registry.</summary>
         public bool mLastPlayedWoW;
+
+#if PEGGLE_CONSOLE
+        public bool mFeverCameraEnabled = true;
+
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (Console): PC Board Zoom (Extra Options): the board, its frame and gutters are zoomed to PC's scale
+        /// (the 800x600 board the screen's height, Board.GetScreenZoom), centred; the menus aren't.
+        /// </summary>
+        public bool mPCBoardZoom;
+
+        /// <summary>Port addition (Console): Intro Video (Extra Options): the Xbox 360's PopCap logo video at startup.</summary>
+        public bool mIntroVideo = true;
+#endif
+#endif
 
         /// <summary>Port addition: the clock said Nights when the game started or MENU_THEME_TIME was picked again.</summary>
         public bool mTimeNights;
@@ -437,6 +504,18 @@ namespace Sexy
             }
             GlobalStaticVars.mResPathPrefix = PATH_RESOLUTION_PREFIX[SexyUtil.mResoultionType];
 #endif
+#if PEGGLE_CONSOLE
+            // Port addition (Console edition): XBLA/PS3 Peggle draws the board at the PC's scale, one pixel per
+            // board unit (14 px ball, 646x543 backgrounds) inside its 1186x668 screen. Everything board-side scales
+            // by gPhysicalDisplayHeight / 600, so 600 gives exactly that scale; the screen size is Constants'.
+            SexyUtil.gPhysicalDisplayHeight = 600;
+            // Level backgrounds are the PC's 646x543 at this scale (HD ones are resized to it as they load, and the
+            // Dual Shot ones are made at it), so the board places them as the PC does.
+            BACKGROUND_IMAGE_WIDTH = 646;
+            BACKGROUND_IMAGE_HEIGHT = 543;
+            // The gameplay sprites are the console ones, bound under the HD ids the shared code uses.
+            ConsoleSprites.Init();
+#endif
             mProdName = "Peggle";
             mLazyResourceLoading = true;
             mLocalTime = DateTime.Now;
@@ -513,8 +592,20 @@ namespace Sexy
             RegistryReadBoolean("LastPlayedNights", ref mLastPlayedNights);
             RegistryReadBoolean("LastPlayedExtreme", ref mLastPlayedExtreme);
             RegistryReadBoolean("LastPlayedWoW", ref mLastPlayedWoW);
+#if PEGGLE_CONSOLE
+            // (No FeverCamera setting any more: the zoom on the last peg is always on, user 2026-12-12.)
+            RegistryReadBoolean("PCBoardZoom", ref mPCBoardZoom);
+            RegistryReadBoolean("IntroVideo", ref mIntroVideo);
+#endif
             mNightsMode = GetMenuThemeNights();
             RegistryReadBoolean("NightsMenuPC", ref mNightsMenuPC);
+#if PEGGLE_CONSOLE
+            // Console has the one Nights menu (no Nights Menu option): the console one, with its ambience.
+            mNightsMenuPC = false;
+#endif
+#if PEGGLE_CONSOLE
+            mMainMenuAmbience = true;
+#endif
             RegistryReadBoolean("MainMenuAmbience", ref mMainMenuAmbience);
             // Port: lazy loading is an option, read once here (a change applies on the next start).
             // Phones keep the original's lazy loading; PCs load everything while the loading screen shows.
@@ -523,21 +614,39 @@ namespace Sexy
             mLazyLoadingOption = mLazyResourceLoading;
             // Port: High Quality Pegs is on by default on PCs, off on phones.
             bool aHighQualityPegs = !Main.IsMobile;
+#if PEGGLE_CONSOLE
+            aHighQualityPegs = false;
+#endif
             RegistryReadBoolean("HighQualityPegs", ref aHighQualityPegs);
             // Port: PC Peg Size is on by default on PCs, off on phones.
             bool aPCPegSize = !Main.IsMobile;
             RegistryReadBoolean("PCPegSize", ref aPCPegSize);
             PegInfo.mPCSizedOption = aPCPegSize;
             RegistryReadBoolean("RandomMusic", ref mRandomMusic);
+            // Port addition: full screen again if the game was left in it (desktops; saved as it is switched).
+            XnaGame?.RestoreFullscreen();
+            RegistryReadBoolean("PCMusic", ref mPCMusic);
             RegistryReadBoolean("CheckForUpdates", ref mCheckForUpdates);
             RegistryReadInteger("PadAimSpeed", ref mPadAimSpeed);
             mPadAimSpeed = Math.Clamp(mPadAimSpeed, 0, 100);
-            mPCControls = !Main.IsMobile;
-            if (mPCControls)
-            {
-                RegistryReadBoolean("PCControls", ref mPCControls);
-            }
+            RegistryReadInteger("LightBarBrightness", ref mLightBarBrightness);
+            mLightBarBrightness = Math.Clamp(mLightBarBrightness, 0, 100);
+            PadExtras.SetBrightness(mLightBarBrightness / 100.0f);
+#if PEGGLE_CONSOLE
+            // Disable Blur: on by default on Android (the blur costs phones and TVs), off elsewhere.
+            bool aDisableBlur = OperatingSystem.IsAndroid();
+            RegistryReadBoolean("DisableBlur", ref aDisableBlur);
+            ConsoleBackdrop.Disabled = aDisableBlur;
+            int aPadGlyphs = -1;
+            RegistryReadInteger("PadGlyphs", ref aPadGlyphs);
+            MenuNav.StyleOverride = aPadGlyphs >= 0 && aPadGlyphs < (int)PadStyle.Count ? aPadGlyphs : -1;
+#endif
+            mLaidOutPCControls = mPCControls;
             PegInfo.mHighQualityPegs = aHighQualityPegs;
+#if PEGGLE_CONSOLE
+            // Console keeps PC-size physics/art placement. High Quality Pegs can use the shared iPad HD images.
+            PegInfo.mPCSizedOption = true;
+#endif
             ReadRestoreInfo();
             mResourceManager.ReadAllMaps();
             if (!mResourceManager.LoadResources("LoadCommon"))
@@ -548,12 +657,18 @@ namespace Sexy
             {
                 ShowResourceError(true);
             }
-            string loadGroup = mNightsMode ? "LoadNights" : "Load";
+#if PEGGLE_CONSOLE
+            // Console's boot presentation stays daytime; its short NightsLoader runs on menu entry.
+            bool loadNights = false;
+#else
+            bool loadNights = mNightsMode;
+#endif
+            string loadGroup = loadNights ? "LoadNights" : "Load";
             if (!mResourceManager.LoadResources(loadGroup))
             {
                 ShowResourceError(true);
             }
-            if (!(mNightsMode ? Res.ExtractLoadNightsResources(mResourceManager, false) : Res.ExtractLoadResources(mResourceManager, false)))
+            if (!(loadNights ? Res.ExtractLoadNightsResources(mResourceManager, false) : Res.ExtractLoadResources(mResourceManager, false)))
             {
                 ShowResourceError(true);
             }
@@ -591,6 +706,7 @@ namespace Sexy
             LoadMusic(NIGHTS_CREDITS_SONG, "music/nights/credits.caf");
             LoadMusic(DUALSHOT_SONG_1, "music/dualshot/bonus1.caf");
             LoadMusic(DUALSHOT_SONG_2, "music/dualshot/bonus2.caf");
+            LoadPCMusic();
             mMusicLoaded = true;
             mCharacterMgr.Load();
             mHighScoreMgr.Load();
@@ -615,7 +731,15 @@ namespace Sexy
                 mStatsMgr.mPlayerName = mPlayerInfo.mName;
             }
             CheckMaxStage();
+#if PEGGLE_CONSOLE
+            // Port addition: the Xbox 360's intro video first (the loading thread runs under it), then the loader.
+            if (!ConsoleIntroVideo.Show(this))
+            {
+                ShowLoadingScreen();
+            }
+#else
             ShowLoadingScreen();
+#endif
             if (mCheckForUpdates)
             {
                 UpdateChecker.Start();
@@ -635,11 +759,15 @@ namespace Sexy
             LoadPopLoc();
             if (Constants.Language != Constants.LanguageIndex.en)
             {
+                // The iPhone wordings the HD table lacks (tools/build_console_languages.py), then the port's own
+                // strings, then the Xbox tables (PortStrings.cs).
+                AddPopLoc("properties/iphone_extra/en.xml", "properties/iphone_extra/" + ContentFS.Language + ".xml");
                 mPopLoc.mStrings["QUIT"] = QUIT_LABELS[(int)Constants.Language];
                 foreach (KeyValuePair<string, string[]> aString in PORT_STRINGS)
                 {
                     mPopLoc.mStrings[aString.Key] = aString.Value[(int)Constants.Language - 1];
                 }
+                AddPortStrings();
             }
             GlobalMembersDialog.DIALOG_YES_STRING = Loc("YES");
             GlobalMembersDialog.DIALOG_NO_STRING = Loc("NO");
@@ -705,7 +833,10 @@ namespace Sexy
         /// </summary>
         public void ChangeLanguage()
         {
-            OptionsDialog options = (OptionsDialog)GetDialog(DialogId.DIALOG_OPTIONS);
+#if PEGGLE_CONSOLE
+            ChangeConsoleLanguage();
+#else
+            OptionsDialog options = GetDialog(DialogId.DIALOG_OPTIONS) as OptionsDialog;
             if (options == null || mBoard != null || mMainMenu == null)
             {
                 return;
@@ -719,6 +850,8 @@ namespace Sexy
             CleanupScreen(mMainMenu);
             mMainMenu = null;
             LoadLanguageStrings();
+            // The LAN screens' art (Content.Shared/<lang>.lproj, the Xbox language paks).
+            ConsoleRes.DropRelocalized();
             foreach (string group in mResourceManager.ReloadLocalizedImages())
             {
                 if (!Res.ExtractResourcesByName(mResourceManager, group, true))
@@ -739,6 +872,19 @@ namespace Sexy
             SexyUtil.PositionDialog(dialog, SCREEN_WIDTH, false, -1);
 #endif
             AddDialog(DialogId.DIALOG_OPTIONS, dialog);
+#endif
+        }
+
+        /// <summary>Port addition: opens one of the console's option dialogs (440 wide; the LAN menus on every edition), sliding in.</summary>
+        internal void DoConsoleSubOptions(LanListDialog theDialog)
+        {
+            KillDialog(theDialog.mId);
+            SexyUtil.PositionDialog(theDialog, theDialog.DialogWidth, false, -1);
+#if PEGGLE_CONSOLE
+            theDialog.AttachConsoleParent(MenuNav.GetTopDialog(this) as LanListDialog);
+#endif
+            theDialog.DoScroll(1);
+            AddDialog(theDialog.mId, theDialog);
         }
 
         /// <summary>Port addition: opens the port options over the main-menu Options dialog.</summary>
@@ -751,6 +897,9 @@ namespace Sexy
 #else
             SexyUtil.PositionDialog(dialog, SCREEN_WIDTH, false, -1);
 #endif
+#if PEGGLE_CONSOLE
+            dialog.AttachConsoleParent(MenuNav.GetTopDialog(this) as LanListDialog);
+#endif
             dialog.DoScroll(1);
             AddDialog(DialogId.DIALOG_PORT_OPTIONS, dialog);
         }
@@ -758,13 +907,18 @@ namespace Sexy
         /// <summary>Port addition: whether the loading screen takes the Peggle Extreme look (Last Played, after an Extreme level).</summary>
         public bool GetMenuThemeExtreme()
         {
+            // (Console: its own Extreme look, ConsoleExtreme.)
             return (mMenuTheme == MenuTheme.MENU_THEME_EXTREME || (mMenuTheme == MenuTheme.MENU_THEME_LAST_PLAYED && mLastPlayedExtreme)) && !mNightsMode;
         }
 
         /// <summary>Port addition: whether the loading screen takes the Peggle WoW look (Last Played, after a WoW level; WoW plays as Nights).</summary>
         public bool GetMenuThemeWoW()
         {
+#if PEGGLE_CONSOLE
+            return false;
+#else
             return (mMenuTheme == MenuTheme.MENU_THEME_WOW || (mMenuTheme == MenuTheme.MENU_THEME_LAST_PLAYED && mLastPlayedWoW)) && mNightsMode;
+#endif
         }
 
         /// <summary>Port addition: whether the Menu Theme option asks for the Nights look now.</summary>
@@ -876,6 +1030,14 @@ namespace Sexy
             RegistryWriteInteger("PadAimSpeed", mPadAimSpeed);
         }
 
+        /// <summary>Port addition: sets the Lightbar Brightness option (0 to 100) and saves it; the pad shows it at once.</summary>
+        public void SetLightBarBrightness(int theBrightness)
+        {
+            mLightBarBrightness = Math.Clamp(theBrightness, 0, 100);
+            PadExtras.SetBrightness(mLightBarBrightness / 100.0f);
+            RegistryWriteInteger("LightBarBrightness", mLightBarBrightness);
+        }
+
         /// <summary>Port addition (controller): the Stick Aim option as a factor on the stick's speed, 0.4 to 2.5.</summary>
         public float GetPadAimScale()
         {
@@ -883,8 +1045,9 @@ namespace Sexy
         }
 
         /// <summary>
-        /// Port addition: whether the board is laid out left-handed. PC Controls force it: always on HD (the
-        /// left-handed frames), never on iPhone. Otherwise the player's Left Handed option.
+        /// Port addition: whether the board is laid out left-handed: the player's Left Handed option. On iPhone PC
+        /// Controls keep it right-handed (the board centred, no wheel). (Port, user, 2026-12-28: HD's PC Controls no
+        /// longer force the left-handed frames; only the option flips the layout.)
         /// </summary>
         public bool IsLeftHanded()
         {
@@ -893,27 +1056,25 @@ namespace Sexy
             {
                 return false;
             }
-#else
-            if (mPCControls)
-            {
-                return true;
-            }
 #endif
-            return mPlayerInfo != null && mPlayerInfo.mLeftHanded;
+            return mPlayerInfo != null && mPlayerInfo.mLeftHanded || sDebugLeftHanded;
         }
 
-        /// <summary>Port addition: sets the PC Controls option and saves it; it applies at once.</summary>
-        public void SetPCControls(bool theOn)
+        /// <summary>Debug aid: SEXY_LEFT_HANDED=1 plays left-handed whatever the profile says (scripted layout tests).</summary>
+        internal static readonly bool sDebugLeftHanded = Environment.GetEnvironmentVariable("SEXY_LEFT_HANDED") == "1";
+
+        /// <summary>Port addition: the input in use switched between touch and the rest (PC Controls): the board
+        /// is laid out again (the wheel or touch buttons come or go).</summary>
+        private void UpdatePCControlsLayout()
         {
-            if (Main.IsMobile)
+            bool aPC = mPCControls;
+            if (aPC == mLaidOutPCControls)
             {
                 return;
             }
-            mPCControls = theOn;
-            RegistryWriteBoolean("PCControls", theOn);
+            mLaidOutPCControls = aPC;
             if (mBoard != null && mPlayerInfo != null)
             {
-                // HD: PC Controls change the layout (left-handed frames, no wheel).
                 mBoard.SetPadLayout(!IsLeftHanded());
                 if (mBoard.mReplayDialog.mVisible)
                 {
@@ -991,6 +1152,10 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            // A theme switch loads the Nights art in place, without the Nights loader (as the other editions do).
+            ConsoleNightsLoader.LoadNow(this);
+#endif
             CleanupScreen(mMainMenu);
             mMainMenu = new MainMenu(this);
             AddScreen(mMainMenu);
@@ -1009,6 +1174,11 @@ namespace Sexy
                 RegistryReadInteger("RestoreGameMode", ref mRestoreGameMode);
             }
             RegistryReadInteger("RestoreGameLevelPack", ref mRestoreGameLevelPack);
+#if PEGGLE_CONSOLE
+            int aMasterDuel = 0;
+            RegistryReadInteger("RestoreMasterDuel", ref aMasterDuel);
+            MainMenu.sConsoleMasterDuel = mRestoreLocation == 1 && aMasterDuel != 0;
+#endif
             mRestoreBonusAdventure = "";
             RegistryReadString("RestoreBonusAdventure", ref mRestoreBonusAdventure);
             RegistryReadInteger("mTwoPlayerWins0", ref mTwoPlayerWins[0]);
@@ -1025,6 +1195,14 @@ namespace Sexy
         {
             bool ok = mMusicInterface.LoadMusic(theSongId, ResourceManager.GetResourceDir() + theFileName);
             Debug.OutputDebug(string.Format("Loaded music {0} -- {1}", theFileName, ok ? "ok" : "failed"));
+        }
+
+        /// <summary>Port addition: a tracker song, played from theStartOrder of its module.</summary>
+        public bool LoadMusic(int theSongId, string theFileName, int theStartOrder, int theGainMillibel)
+        {
+            bool ok = mMusicInterface.LoadMusic(theSongId, ResourceManager.GetResourceDir() + theFileName, theStartOrder, theGainMillibel);
+            Debug.OutputDebug(string.Format("Loaded music {0} @{1} -- {2}", theFileName, theStartOrder, ok ? "ok" : "failed"));
+            return ok;
         }
 
         public void CheckMaxStage()
@@ -1046,9 +1224,21 @@ namespace Sexy
 
         public void ShowLoadingScreen()
         {
+            ShowLoadingScreen(false);
+        }
+
+        /// <summary>theSkipPopCapLogo (Console): after the intro video, which replaces the loader's PopCap logo fade.</summary>
+        public void ShowLoadingScreen(bool theSkipPopCapLogo)
+        {
             CleanupScreens(true, true);
             // Port: the Peggle WoW look has its own loading screen, and Nights shows the PC edition's intro.
+#if PEGGLE_CONSOLE
+            // Console: the PS3 boot loader, or with the Nights theme the PC Nights intro (WoW's look is deferred).
+            mLoadingScreen = mNightsMode ? new NightsLoadingScreen(this) : new LoadingScreen(this);
+            mLoadingScreen.mSkipPopCapLogo = theSkipPopCapLogo;
+#else
             mLoadingScreen = GetMenuThemeWoW() ? new WoWLoadingScreen(this) : mNightsMode ? new NightsLoadingScreen(this) : new LoadingScreen(this);
+#endif
             mLoadingScreen.Resize(0, 0, mWidth, mHeight);
             mWidgetManager.AddWidget(mLoadingScreen);
             mWidgetManager.SetFocus(mLoadingScreen);
@@ -1057,6 +1247,29 @@ namespace Sexy
         public override void InitHook()
         {
             mDialogMode = 0;
+        }
+
+        /// <summary>The draws' own generator (see DrawGame).</summary>
+        private readonly MTRand mDrawRand = new MTRand();
+
+        /// <summary>
+        /// Port addition: the frame is drawn with its own generator. Some draws roll it (the bubbles' jitter, Extreme
+        /// Fever's shake, the board's shake, the Console shot clock's shake), and frames are drawn at the display's
+        /// pace, not the game's: on the shared generator they'd move the game's rolls (a Spooky Ball's trial paths, a
+        /// Lucky Spin's wheel), so a LAN duel's or Peg Party's boards would part with every frame drawn.
+        /// </summary>
+        public override void DrawGame(Microsoft.Xna.Framework.GameTime gameTime)
+        {
+            MTRand aGameRand = SexyUtil.gCommonMTRand;
+            SexyUtil.gCommonMTRand = mDrawRand;
+            try
+            {
+                base.DrawGame(gameTime);
+            }
+            finally
+            {
+                SexyUtil.gCommonMTRand = aGameRand;
+            }
         }
 
 #if PEGGLE_IPHONE
@@ -1080,6 +1293,7 @@ namespace Sexy
         {
             if (!mShutdown)
             {
+                LanParty.End(null, false);
                 mMoreGames?.Dispose();
                 base.Shutdown();
                 CleanupScreens(true, true);
@@ -1109,10 +1323,18 @@ namespace Sexy
             }
             CleanupScreen(mHelpScreen);
             mHelpScreen = null;
+            // The LAN Duel's lobby, as another screen comes up.
+            LanDuel.RemoveLobby();
+            LanParty.RemoveLobby();
+            LanParty.RemoveResults();
             CleanupScreen(mProgressScreen);
             mProgressScreen = null;
             CleanupScreen(mLevelScreen);
             mLevelScreen = null;
+#if PEGGLE_CONSOLE
+            CleanupScreen(mLanBrowser);
+            mLanBrowser = null;
+#endif
             CleanupScreen(mLoadingScreen);
             mLoadingScreen = null;
             CleanupScreen(mTrophyScreen);
@@ -1145,6 +1367,16 @@ namespace Sexy
 
         public void UpdateMusic()
         {
+            if (mPCMusicLoaded && mCurMusicPlayed >= PC_PEGGLE_LEVEL_SONG && mCurMusicPlayed < PC_NIGHTS_LEVEL_SONG + 10
+                && mMusicInterface.HasMusicFailed(mCurMusicPlayed))
+            {
+                Debug.Log("Tracker playback failed; switching to streamed music for this session.");
+                mPCMusicLoaded = false;
+                if (mCurMusic >= 0)
+                {
+                    PlaySong(mCurMusic, mCurMusicLoop);
+                }
+            }
         }
 
         /// <summary>
@@ -1173,6 +1405,20 @@ namespace Sexy
 
         public void SetMusicIntensityIncreasePending(int theIntensity)
         {
+            // Port addition (PC Music): a PC level song moves up a section, as PC ThunderballApp::SetMusicIntensity
+            // (Deluxe 0x4059c0, Nights 0x42c6c0) and UpdateMusic (0x40d200, 0x42c5d0) do: music code t*6+s+1
+            // becomes t*6+(i-2)+1, and once the playing row crosses into the next block of 16 rows, code+1 plays,
+            // so intensity i (2-6) plays section i-1 from its first row.
+            int aBase = GetPCLevelSongOrder(mCurMusicPlayed);
+            if (aBase >= 0)
+            {
+                if (theIntensity < 7 && mCurMusic >= 0)
+                {
+                    int aSection = Math.Clamp(theIntensity - 1, 0, PC_SECTIONS - 1);
+                    mMusicInterface.QueueMusicOrder(mCurMusicPlayed, aBase + aSection, PC_SECTION_BOUNDARY_ROWS);
+                }
+                return;
+            }
             if (theIntensity < 7)
             {
                 int order = GetMusicOrder(theIntensity);
@@ -1220,6 +1466,16 @@ namespace Sexy
         private bool mOpeningStarted;
 
         /// <summary>Port addition: plays a loading screen's opening once, then theLoopSongId on loop.</summary>
+        /// <summary>
+        /// Port addition (Console): opens the boot loader's song ahead (under the intro video), so it starts without
+        /// a gap when the loader comes up: the day loader's opening, or the Nights intro's.
+        /// </summary>
+        public void PreloadLoaderMusic()
+        {
+            int aSong = mNightsMode ? 2 + NIGHTS_SONG_OFFSET : GetNightsSong(2);
+            mMusicInterface.PreloadMusic(GetPCMusicSong(aSong));
+        }
+
         public void PlayOpeningMusic(int theSongId, int theLoopSongId)
         {
             PlaySong(theSongId, false);
@@ -1276,19 +1532,163 @@ namespace Sexy
         /// <summary>Port: PlayMusic without the Nights soundtrack swap.</summary>
         private void PlaySong(int theSongId, bool loop)
         {
+#if PEGGLE_CONSOLE
+            if (theSongId == 0) mMusicInterface.SetSongGain(0, (float)mFeverVolume);
+#endif
             int prev = mCurMusic;
             mCurMusic = theSongId;
+            // Port addition: with PC Music, what the interface plays (a tracker song) can differ from the song.
+            int aPlayed = GetPCMusicSong(theSongId);
+            bool aSwapped = prev == theSongId && aPlayed != mCurMusicPlayed;
+            mCurMusicPlayed = aPlayed;
+            mCurMusicLoop = loop;
             if (prev == theSongId && mRestartSameSong)
             {
                 // Port addition: the music interface ignores a request for the song already playing.
                 mMusicInterface.StopMusic(0f);
             }
-            else if (prev != theSongId)
+            else if (prev != theSongId || aSwapped)
             {
-                Debug.OutputDebug(string.Format("Music: song {0} -> {1}", prev, theSongId));
+                Debug.OutputDebug(string.Format("Music: song {0} -> {1} ({2})", prev, theSongId, aPlayed));
                 mMusicInterface.StopMusic(0.5f);
             }
-            mMusicInterface.PlayMusic(theSongId, loop);
+            mMusicInterface.PlayMusic(aPlayed, loop);
+        }
+
+        /// <summary>Port addition (PC Music): Peggle Deluxe's PeggleBeats.mo3, songs 40-49 its ten level songs (orders t*6 on).</summary>
+        public const int PC_PEGGLE_LEVEL_SONG = 40;
+
+        /// <summary>Port addition (PC Music): PeggleBeats' menu song (order 60, the PC's music 1000).</summary>
+        public const int PC_PEGGLE_MENU_SONG = 50;
+
+        /// <summary>Port addition (PC Music): PeggleBeats' victory song (order 62, the PC's music 2000).</summary>
+        public const int PC_PEGGLE_VICTORY_SONG = 51;
+
+        /// <summary>Port addition (PC Music): Peggle Nights' level songs 01-10.mo3, songs 52-61.</summary>
+        public const int PC_NIGHTS_LEVEL_SONG = 52;
+
+        /// <summary>The PC level songs' sections: a song's six orders, one per music intensity.</summary>
+        private const int PC_SECTIONS = 6;
+
+        /// <summary>
+        /// The PC games move to a new section once the playing row crosses a multiple of this
+        /// (Peggle Deluxe: the SEXY_SEXYMODVAL tweakables at ThunderballApp.cpp:157-158; Nights: hard-coded).
+        /// </summary>
+        private const int PC_SECTION_BOUNDARY_ROWS = 16;
+
+        /// <summary>
+        /// Port addition: the PC Music option (on by default on Console only): Peggle's level, menu and victory songs and Nights'
+        /// level songs are the PC games' tracker music, whose level songs build up as the orange pegs run out.
+        /// It needs libopenmpt (OpenMpt.Available); without it the streamed songs play. Saved in the registry.
+        /// </summary>
+#if PEGGLE_CONSOLE
+        public bool mPCMusic = true;
+#else
+        public bool mPCMusic;
+#endif
+
+        /// <summary>Port addition: what the music interface was last asked to play for mCurMusic, and whether it loops.</summary>
+        public int mCurMusicPlayed = -1;
+
+        private bool mCurMusicLoop;
+
+        /// <summary>
+        /// Each PC song's gain (1/100 dB), so it's as loud as the streamed song it replaces (user's choice): measured as
+        /// the whole OGG's RMS against libopenmpt's render of the song's six sections. The tracker player limits the
+        /// peaks this gives (as the OGGs were limited). For reference, BASS 2.2 itself played PeggleBeats only 0.7 dB
+        /// and the Nights modules 7.1 dB louder than libopenmpt does.
+        /// </summary>
+        private static readonly int[] PC_PEGGLE_LEVEL_GAINS = { 830, 630, 320, 170, 360, 370, 10, 190, 240, 910 };
+
+        private const int PC_PEGGLE_MENU_GAIN = 980;
+
+        private const int PC_PEGGLE_VICTORY_GAIN = 730;
+
+        private static readonly int[] PC_NIGHTS_LEVEL_GAINS = { 1410, 1530, 1460, 1480, 1450, 1510, 1500, 1530, 1440, 1470 };
+
+        /// <summary>Whether the PC tracker songs were loaded (libopenmpt is there and so are the files).</summary>
+        private bool mPCMusicLoaded;
+
+        /// <summary>Port addition: the PC tracker songs, alongside the streamed ones (see PC_PEGGLE_LEVEL_SONG).</summary>
+        private void LoadPCMusic()
+        {
+            if (!OpenMpt.Available)
+            {
+                return;
+            }
+            mPCMusicLoaded = true;
+            for (int i = 0; i < 10; i++)
+            {
+                mPCMusicLoaded &= LoadMusic(PC_PEGGLE_LEVEL_SONG + i, "music/pc/PeggleBeats.mo3", i * PC_SECTIONS, PC_PEGGLE_LEVEL_GAINS[i]);
+                mPCMusicLoaded &= LoadMusic(PC_NIGHTS_LEVEL_SONG + i, string.Format("music/nights/pc/{0:00}.mo3", i + 1), 0, PC_NIGHTS_LEVEL_GAINS[i]);
+            }
+            mPCMusicLoaded &= LoadMusic(PC_PEGGLE_MENU_SONG, "music/pc/PeggleBeats.mo3", 60, PC_PEGGLE_MENU_GAIN);
+            mPCMusicLoaded &= LoadMusic(PC_PEGGLE_VICTORY_SONG, "music/pc/PeggleBeats.mo3", 62, PC_PEGGLE_VICTORY_GAIN);
+        }
+
+        /// <summary>Whether the PC Music option can be offered (libopenmpt and the PC songs are there).</summary>
+        public bool CanPlayPCMusic()
+        {
+            return mPCMusicLoaded;
+        }
+
+        /// <summary>
+        /// Port addition: what plays for theSongId with PC Music. Peggle's level songs 01-10 are renders of
+        /// PeggleBeats' ten songs in order, 11 of its menu song and 12 of its victory song; Nights' level songs are
+        /// its 01-10.mo3. Ode to Joy, the openings, the Nights menu/progress/credits songs (streamed on PC too), the
+        /// ambience loops and the other games' songs stay as they are.
+        /// </summary>
+        private int GetPCMusicSong(int theSongId)
+        {
+            if (!mPCMusic || !mPCMusicLoaded)
+            {
+                return theSongId;
+            }
+            if (theSongId >= 3 && theSongId <= 12)
+            {
+                return PC_PEGGLE_LEVEL_SONG + theSongId - 3;
+            }
+            if (theSongId == 13)
+            {
+                return PC_PEGGLE_MENU_SONG;
+            }
+            if (theSongId == 14)
+            {
+                return PC_PEGGLE_VICTORY_SONG;
+            }
+            int aNights = theSongId - NIGHTS_SONG_OFFSET;
+            if (aNights >= 3 && aNights <= 12)
+            {
+                return PC_NIGHTS_LEVEL_SONG + aNights - 3;
+            }
+            return theSongId;
+        }
+
+        /// <summary>The first order of a PC level song (its intensity 1 section), or -1 for another song.</summary>
+        private static int GetPCLevelSongOrder(int theSong)
+        {
+            if (theSong >= PC_PEGGLE_LEVEL_SONG && theSong < PC_PEGGLE_LEVEL_SONG + 10)
+            {
+                // Peggle Deluxe: one module, music code t*6+s+1 plays order t*6+s (ThunderballApp::PlayMusic 0x40bdd0).
+                return (theSong - PC_PEGGLE_LEVEL_SONG) * PC_SECTIONS;
+            }
+            if (theSong >= PC_NIGHTS_LEVEL_SONG && theSong < PC_NIGHTS_LEVEL_SONG + 10)
+            {
+                // Nights: a module per song, its order s (ThunderballApp::PlayMusic 0x42c870).
+                return 0;
+            }
+            return -1;
+        }
+
+        /// <summary>Port addition: sets the PC Music option and saves it; the song playing switches over at once.</summary>
+        public void SetPCMusic(bool theOn)
+        {
+            mPCMusic = theOn;
+            RegistryWriteBoolean("PCMusic", theOn);
+            if (mCurMusic >= 0 && mCurMusicPlayed >= 0 && GetPCMusicSong(mCurMusic) != mCurMusicPlayed)
+            {
+                PlaySong(mCurMusic, mCurMusicLoop);
+            }
         }
 
         public void SetMusicSpeed(float theSpeed)
@@ -1309,6 +1709,11 @@ namespace Sexy
                 mLanguageChangePending = false;
                 ChangeLanguage();
             }
+            UpdatePCControlsLayout();
+            LanDuel.Update();
+            LanParty.Update();
+            SexyAppBase.sKeepRunningInBackground = LanDuel.Session != null || LanParty.Session != null;
+            PegInfo.sOnlineMatch = LanDuel.Session != null || LanParty.Session != null;
             if (mResultsMusicPending)
             {
                 UpdateResultsMusic();
@@ -1509,6 +1914,14 @@ namespace Sexy
 
         public override void LoadingThreadProc()
         {
+            foreach (bool aStep in LoadingThreadSteps())
+            {
+            }
+        }
+
+        /// <summary>Yields between resources so Console can advance its loading screen while uploading textures.</summary>
+        public override IEnumerable<bool> LoadingThreadSteps()
+        {
             string[] groups = GetLoadingThreadGroups();
             int first = mLazyResourceLoading ? 4 : 0;
             mNumLoadingThreadTasks = 0;
@@ -1522,24 +1935,26 @@ namespace Sexy
                 while (mResourceManager.LoadNextResource() && !mShutdown)
                 {
                     mCompletedLoadingThreadTasks++;
+                    yield return true;
                 }
                 if (mShutdown)
                 {
-                    return;
+                    yield break;
                 }
                 if (mResourceManager.HadError())
                 {
                     ShowResourceError(false);
                     mLoadingFailed = true;
-                    return;
+                    yield break;
                 }
                 mResourceManager.SetGroupAsLoaded(groups[i]);
                 if (!Res.ExtractResourcesByName(mResourceManager, groups[i], false))
                 {
                     ShowResourceError(false);
                     mLoadingFailed = true;
-                    return;
+                    yield break;
                 }
+                yield return true;
             }
             MakeFeverStars();
         }
@@ -1588,15 +2003,22 @@ namespace Sexy
         }
 
         /// <summary>Re-creates a ball's looping fireball/lightning sounds after the audio was suspended.</summary>
+        /// Port: a loop still playing is left alone, and one being replaced is stopped first; re-creating it over
+        /// a live instance (focus regained without the audio having been suspended) orphaned that instance, which
+        /// then looped forever (e.g. Marina's Electrobolt hum).
         private void RestartLoopSounds(Ball theBall)
         {
-            if (theBall.mLightningSound != null)
+            if (theBall.mLightningSound != null && !theBall.mLightningSound.IsPlaying())
             {
+                theBall.mLightningSound.Stop();
+                theBall.mLightningSound.Release();
                 theBall.mLightningSound = mSoundManager.GetSoundInstance((uint)Res.SOUND_LIGHTNING_LOOP);
                 theBall.mLightningSound?.Play(true, true);
             }
-            if (theBall.mFireballSound != null)
+            if (theBall.mFireballSound != null && !theBall.mFireballSound.IsPlaying())
             {
+                theBall.mFireballSound.Stop();
+                theBall.mFireballSound.Release();
                 theBall.mFireballSound = mSoundManager.GetSoundInstance((uint)Res.SOUND_FIREBALLLOOP);
                 theBall.mFireballSound?.Play(true, true);
             }
@@ -1610,7 +2032,8 @@ namespace Sexy
         public override void LostFocus()
         {
             base.LostFocus();
-            if (mBoard != null && mBoard.mSuspendCount == 0)
+            // A LAN duel goes on (the other player isn't waiting).
+            if (mBoard != null && mBoard.mSuspendCount == 0 && !LanDuel.OnBoard && !LanParty.OnBoard)
             {
                 PauseBoard(true);
             }
@@ -1650,11 +2073,16 @@ namespace Sexy
             }
             mSoundManager.StopAllSounds();
             int location = 0;
-            if (mBoard != null)
+            // (A LAN match leaves nothing to continue: the next launch opens the main menu. Board.IsLanMatch.)
+            if (mBoard != null && !Board.IsLanMatch)
             {
                 location = 1;
                 RegistryWriteInteger("RestoreGameMode", mGameMode);
             }
+#if PEGGLE_CONSOLE
+            // Which duel it was: the resume reads Master Duel's saved game, not the Same Device one.
+            RegistryWriteInteger("RestoreMasterDuel", MainMenu.sConsoleMasterDuel ? 1 : 0);
+#endif
             RegistryWriteInteger("RestoreLocation", location);
             RegistryWriteInteger("RestoreGameLevelPack", mGameLevelPack);
             RegistryWriteString("RestoreBonusAdventure", mBonusAdventure?.mAdventureKey ?? "");
@@ -1670,7 +2098,7 @@ namespace Sexy
 
         public void CommitSettings()
         {
-            OptionsDialog options = (OptionsDialog)GetDialog(DialogId.DIALOG_OPTIONS);
+            OptionsDialog options = GetDialog(DialogId.DIALOG_OPTIONS) as OptionsDialog;
             if (options == null)
             {
                 return;
@@ -1806,15 +2234,61 @@ namespace Sexy
 
         public void CheckScrollOff(Widget theWidget, int theScroll, bool remove = true)
         {
+            if (theWidget is Board && remove)
+            {
+                // Port addition: the board going, the pad's light bar goes back to white (CleanupScreen too).
+                PadExtras.ResetLightBar();
+            }
             if (theWidget != null)
             {
-                mWidgetMover.ScrollOff(theWidget, theScroll, remove);
+                int screenScroll = theScroll;
+#if PEGGLE_CONSOLE
+                // The mural screens slide as the PS3's do (its mover, 0x2a948c: the old screen out one way, the new
+                // one in from the other), over the mural, which each draws fixed to the window
+                // (ConsoleMural.Draw(g, screen)): the Single Player page goes out left as the level select comes in
+                // from the right, their title tubes meeting. The way follows the mural's pan: Duel's multiplayer
+                // panel is left of the menu's, so going to it (and back) is the other way round.
+                if (IsConsoleDuelMuralMove(theWidget) && (theScroll == WidgetScroll.SCROLL_LEFT || theScroll == WidgetScroll.SCROLL_RIGHT))
+                {
+                    screenScroll = theScroll = 3 - theScroll;
+                }
+#endif
+                mWidgetMover.ScrollOff(theWidget, screenScroll, remove);
                 if (theScroll != 0)
                 {
                     mScrollDirection = theScroll;
                 }
             }
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>Port (Console): whether a menu/level-select move is to or from Duel's level select.</summary>
+        private bool IsConsoleDuelMuralMove(Widget theWidget)
+        {
+            // (Master Duel comes from the Single Player page, as Quick Play does.)
+            if (mGameMode != GameMode.GAMEMODE_DUEL || MainMenu.IsConsoleMasterDuel(this))
+            {
+                return false;
+            }
+            return theWidget is LevelScreen || (theWidget is MainMenu && mLevelScreen == null);
+        }
+
+        /// <summary>Port (Console): LAN Join a Match's browser, a screen like Duel's level select (Console/LanBrowserScreen.cs).</summary>
+        internal LanBrowserScreen mLanBrowser;
+
+        internal void ShowLanBrowser(bool theParty)
+        {
+            // It's left of Multi Player, as Duel's level select: the menu goes off right, the browser comes on from the left.
+            // (Not a Duel move for IsConsoleDuelMuralMove, which would turn the menu's way round again.)
+            mGameMode = GameMode.GAMEMODE_QUICKPLAY;
+            CheckScrollOff(mMainMenu, WidgetScroll.SCROLL_RIGHT);
+            CleanupScreens(true, true);
+            mLanBrowser = new LanBrowserScreen(this, theParty);
+            LanBrowserScreen.sCurrent = mLanBrowser;
+            AddScreen(mLanBrowser);
+            ScrollOn(mLanBrowser);
+        }
+#endif
 
         public void ScrollOn(Widget theWidget)
         {
@@ -1826,8 +2300,17 @@ namespace Sexy
 
         public void CleanupScreen(Widget theWidget)
         {
+            if (theWidget is Board)
+            {
+                // Port addition: leaving the board, the pad's light bar goes back to white.
+                PadExtras.ResetLightBar();
+            }
             if (theWidget != null && !mWidgetMover.WillRemove(theWidget))
             {
+#if PEGGLE_CONSOLE
+                if (theWidget is ThunderDialog dialog && (dialog is HelpScreen || dialog is CreditsScreen || dialog is MoreGamesScreen)
+                    && GetDialog(dialog.mId) == dialog) KillDialog(dialog.mId, false, false);
+#endif
                 mWidgetMover.RemoveWidget(theWidget);
                 mWidgetManager.RemoveWidget(theWidget);
                 SafeDeleteWidget(theWidget);
@@ -2109,17 +2592,38 @@ namespace Sexy
 
         public void ShowMainMenu()
         {
+#if PEGGLE_CONSOLE
+            // The Nights art loads in place, without the Nights loader (as the other editions do; user, 2026-12-11).
+            ConsoleNightsLoader.LoadNow(this);
+#endif
             mSoundManager.StopAllSounds();
-            if (!mMenuMusicPlaying)
+            // (A loading screen's ambience, or its opening going on into one, is left playing: the main menu's
+            // PlayMainMenuMusic carries it on, or switches to its own ambience.)
+            if (!mMenuMusicPlaying && !(mMainMenuAmbience && IsAmbienceUnderway()))
             {
                 StopMusic();
             }
             ResetTwoPlayerStats();
             if (mMainMenu == null)
             {
+#if PEGGLE_CONSOLE
+                // Leaving the board: a new mural, on its loader panel, slides in with the menu (0x2899c8 -> 0x282f24).
+                bool aNewMural = mBoard != null;
+                if (aNewMural)
+                {
+                    ConsoleMural.Recreate();
+                }
+#endif
                 mScrollDirection = 3;
                 CheckScrollOff(mLoadingScreen, 1);
                 CheckScrollOff(mLevelScreen, 2);
+#if PEGGLE_CONSOLE
+                // Back from Join a Match: it goes off left, the menu back on from the right (as from Duel's level select).
+                if (mLanBrowser != null)
+                {
+                    CheckScrollOff(mLanBrowser, WidgetScroll.SCROLL_LEFT);
+                }
+#endif
                 CheckScrollOff(mTrophyScreen, 2);
                 CheckScrollOff(mStoryScreen, 2);
                 CheckScrollOff(mWoWCutscene, 2);
@@ -2141,6 +2645,12 @@ namespace Sexy
                 mMainMenu = new MainMenu(this);
                 AddScreen(mMainMenu);
                 ScrollOn(mMainMenu);
+#if PEGGLE_CONSOLE
+                if (aNewMural)
+                {
+                    ConsoleMural.ArriveWith(mMainMenu);
+                }
+#endif
                 BringDialogsToFront();
                 if (mPlayerInfo == null)
                 {
@@ -2251,16 +2761,38 @@ namespace Sexy
                 SetColorblind(mPlayerInfo.mColorblind);
             }
             LoadGroup("Help", Res.ExtractHelpResources);
+#if !PEGGLE_CONSOLE
             EndMainMenuAmbience();
+#endif
             mScrollDirection = 1;
             mHelpScreen = new HelpScreen(this, fromBoard);
+#if PEGGLE_CONSOLE
+            mHelpScreen.Resize(Constants.CONSOLE_PC_ORIGIN_X + 25, Constants.CONSOLE_PC_ORIGIN_Y, 750, 550);
+            mHelpScreen.AttachConsoleParent(MenuNav.GetTopDialog(this) as LanListDialog);
+            AddDialog(DialogId.DIALOG_HELP, mHelpScreen);
+            mHelpScreen.DoScroll(1);
+#else
             AddScreen(mHelpScreen);
+#endif
             mHelpReturnsToBoard = returnToBoard;
+#if !PEGGLE_CONSOLE
             ScrollOn(mHelpScreen);
+#endif
         }
 
         public void EndHelpScreen()
         {
+#if PEGGLE_CONSOLE
+            var help = mHelpScreen;
+            if (help == null) return;
+            var parent = help.mConsoleParent;
+            help.DoScrollOff(true);
+            mHelpScreen = null;
+            if (parent != null) mWidgetManager.SetFocus(parent);
+            else if (mBoard != null) mWidgetManager.SetFocus(mBoard);
+            else if (mMainMenu != null) mWidgetManager.SetFocus(mMainMenu);
+            return;
+#else
             if (mBoard != null)
             {
                 mBoard.mVisible = true;
@@ -2284,6 +2816,7 @@ namespace Sexy
             {
                 ShowBoard(true, true, false, false);
             }
+#endif
         }
 
         public static int GetMaxUnlockedCharacter()
@@ -2348,6 +2881,13 @@ namespace Sexy
                     return;
                 }
             }
+#if PEGGLE_CONSOLE
+            // 0x29d2ec..0x29d328 (Nights 0x29d57c..0x29d5ac): the story is over the mural on its wait panel (0x385e50
+            // mode 3, then 0x387948 shows it), not black. From the board a new mural comes in with the story.
+            bool aNewMural = mBoard != null;
+            if (aNewMural) ConsoleMural.Recreate(ConsoleMural.MODE_WAIT);
+            else ConsoleMural.SetMode(ConsoleMural.MODE_WAIT);
+#endif
             CheckScrollOff(mBoard, 2);
             CheckScrollOff(mMainMenu, 1);
             CheckScrollOff(mWoWCutscene, 1);
@@ -2355,6 +2895,9 @@ namespace Sexy
             mStoryScreen = new StoryScreen(this, isTrophyStory, isNights);
             AddScreen(mStoryScreen);
             ScrollOn(mStoryScreen);
+#if PEGGLE_CONSOLE
+            if (aNewMural) ConsoleMural.ArriveWith(mStoryScreen);
+#endif
         }
 
         /// <summary>Port addition: the Peggle WoW stage cutscene (WoWCutscene).</summary>
@@ -2459,7 +3002,33 @@ namespace Sexy
                 return;
             }
             mMenuMusicPlaying = false;
-            PlaySong(wow ? WOW_AMBIENCE_SONG : nights ? (mNightsMenuPC ? NIGHTS_PC_AMBIENCE_SONG : NIGHTS_AMBIENCE_SONG) : AMBIENCE_SONG, true);
+            int anAmbience = wow ? WOW_AMBIENCE_SONG : nights ? (mNightsMenuPC ? NIGHTS_PC_AMBIENCE_SONG : NIGHTS_AMBIENCE_SONG) : AMBIENCE_SONG;
+            // The same ambience as a loading screen's (the Nights intro's) carries on from where it is: the loop
+            // already playing, or the opening still playing on into it (UpdateOpeningMusic starts it).
+            if ((mCurMusic == anAmbience && mMusicInterface.IsPlaying(mCurMusicPlayed))
+                || (mOpeningSong >= 0 && mCurMusic == mOpeningSong && mOpeningLoopSong == anAmbience && mMusicInterface.IsPlaying(mCurMusicPlayed)))
+            {
+                return;
+            }
+            PlaySong(anAmbience, true);
+        }
+
+        /// <summary>
+        /// Port addition: an ambience loop is playing, or a loading screen's opening that goes on into one (the Nights
+        /// intro's); ShowMainMenu leaves it for the main menu to carry on.
+        /// </summary>
+        private bool IsAmbienceUnderway()
+        {
+            if (mCurMusic < 0 || !mMusicInterface.IsPlaying(mCurMusicPlayed))
+            {
+                return false;
+            }
+            if (IsMainMenuAmbiencePlaying())
+            {
+                return true;
+            }
+            int aLoop = mOpeningSong >= 0 && mCurMusic == mOpeningSong ? mOpeningLoopSong : -1;
+            return aLoop == AMBIENCE_SONG || aLoop == NIGHTS_AMBIENCE_SONG || aLoop == WOW_AMBIENCE_SONG || aLoop == NIGHTS_PC_AMBIENCE_SONG;
         }
 
         /// <summary>Port addition: a screen opened over the main menu that keeps the music as it is gets the menu theme instead of the ambience.</summary>
@@ -2487,6 +3056,15 @@ namespace Sexy
                 PlayMenuMusic();
             }
 #endif
+#if PEGGLE_CONSOLE
+            // From the board: a new mural on its loader panel comes in with the level select (0x28a090 -> 0x282f24),
+            // which then pans it over to its own panel.
+            bool aNewMural = mBoard != null;
+            if (aNewMural)
+            {
+                ConsoleMural.Recreate();
+            }
+#endif
             if (!noScroll)
             {
                 CheckScrollOff(mBoard, 2);
@@ -2500,6 +3078,12 @@ namespace Sexy
             {
                 ScrollOn(mLevelScreen);
             }
+#if PEGGLE_CONSOLE
+            if (aNewMural && !noScroll)
+            {
+                ConsoleMural.ArriveWith(mLevelScreen);
+            }
+#endif
         }
 
         public void StopMusic()
@@ -2640,6 +3224,14 @@ namespace Sexy
             }
 #endif
             mStageMgr.ResetLastUseTimes();
+#if PEGGLE_CONSOLE
+            // From the board: a new mural, already on the wait panel (0x29dc18 snaps it there), comes in with it.
+            bool aNewMural = mBoard != null;
+            if (aNewMural)
+            {
+                ConsoleMural.Recreate(ConsoleMural.MODE_WAIT);
+            }
+#endif
             CheckScrollOff(mBoard, 2);
             CheckScrollOff(mLevelScreen, 2);
             CheckScrollOff(mMainMenu, 1);
@@ -2647,25 +3239,51 @@ namespace Sexy
             mTrophyScreen = new TrophyScreen(this, newChallenge);
             AddScreen(mTrophyScreen);
             ScrollOn(mTrophyScreen);
+#if PEGGLE_CONSOLE
+            if (aNewMural)
+            {
+                ConsoleMural.ArriveWith(mTrophyScreen);
+            }
+#endif
         }
 
         public void ShowMoreGamesScreen()
         {
+#if !PEGGLE_CONSOLE
             EndMainMenuAmbience();
+#endif
             CleanupScreens(true, false);
             mMoreGamesScreen = new MoreGamesScreen(this);
+#if PEGGLE_CONSOLE
+            mMoreGamesScreen.Resize((mWidth - 800) / 2, (mHeight - 600) / 2, 800, 600);
+            AddDialog(DialogId.DIALOG_CONSOLE_MORE_GAMES, mMoreGamesScreen);
+            mMoreGamesScreen.DoScroll(1);
+#else
             AddScreen(mMoreGamesScreen);
             ScrollOn(mMoreGamesScreen);
+#endif
         }
 
         public void ShowCreditsScreen()
         {
             CheckScrollOff(mProgressScreen, 0);
+#if !PEGGLE_CONSOLE
             EndMainMenuAmbience();
+#endif
+#if PEGGLE_CONSOLE
+            var parent = MenuNav.GetTopDialog(this) as LanListDialog;
+            if (parent == null) CleanupScreens(true, false);
+            mCreditsScreen = new CreditsScreen(this);
+            mCreditsScreen.AttachConsoleParent(parent);
+            mCreditsScreen.Resize(0, 0, mWidth, mHeight);
+            AddDialog(DialogId.DIALOG_CREDITS, mCreditsScreen);
+            mCreditsScreen.DoScroll(1);
+#else
             CleanupScreens(true, false);
             mCreditsScreen = new CreditsScreen(this);
             AddScreen(mCreditsScreen);
             ScrollOn(mCreditsScreen);
+#endif
         }
 
         public void StartAdventureGame(int theGameMode)
@@ -2752,6 +3370,19 @@ namespace Sexy
             CheckScrollOff(mTrophyRoom, 2);
             CleanupScreens(true, true);
 #else
+#if PEGGLE_CONSOLE
+            // Port (Console): with the Main Menu Theme on Ambience, Stats is part of the menus and keeps (or, from
+            // the board or the trophy room, goes back to) the main menu's ambience rather than the menu theme. The
+            // trophy room (Peggle) and the Nights trophies keep their music.
+            if (mMainMenuAmbience)
+            {
+                if (!IsMainMenuAmbiencePlaying())
+                {
+                    PlayMainMenuMusic(mMainMenu != null ? mMainMenu.MusicNights : mNightsMode, mMainMenu != null && mMainMenu.mWoW);
+                }
+            }
+            else
+#endif
             if (!mMenuMusicPlaying)
             {
                 PlayMenuMusic();
@@ -2765,6 +3396,9 @@ namespace Sexy
 
         public void ShowTrophyRoom(int theDestination)
         {
+#if PEGGLE_CONSOLE
+            SetLevelPack(0);
+#endif
             // Port: the trophy room belongs to Peggle (Nights has the progress screen), so it plays the
             // Peggle menu theme even when the Nights menu (evening) is active.
 #if PEGGLE_IPHONE
@@ -2788,6 +3422,17 @@ namespace Sexy
 
         public void DoOptionsDialog()
         {
+#if PEGGLE_CONSOLE
+            // Port addition (Console edition): from the menus, the console's HELP & OPTIONS dialog.
+            if (mBoard == null)
+            {
+                DoConsoleSubOptions(new ConsoleHelpOptionsDialog());
+                return;
+            }
+            // In game, the console's pause menu (PauseMenuWidget), opened as DIALOG_OPTIONS with the board paused.
+            PauseBoard(true);
+            DoConsoleSubOptions(new ConsolePauseDialog());
+#else
             PauseBoard(true);
             OptionsDialog dialog = new OptionsDialog(mBoard != null);
 #if PEGGLE_IPHONE
@@ -2797,6 +3442,7 @@ namespace Sexy
 #endif
             dialog.DoScroll(1);
             AddDialog(DialogId.DIALOG_OPTIONS, dialog);
+#endif
         }
 
         /// <summary>
@@ -2856,6 +3502,53 @@ namespace Sexy
                 return true;
             }
             mBoard.ReleasePad();
+            return false;
+        }
+
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (Console): a Same Device Duel with a pad each (as the PS3's: player one's the pad that entered,
+        /// player two's the one that joined at the character select, PadPlayers.DuelPad): the shooter's pad plays and
+        /// lights, the other's only pauses (GetPadRoute; PadExtras.SetSplitPad). Either pad gone, every pad plays.
+        /// </summary>
+        public bool IsTwoPadDuel()
+        {
+            return mBoard != null && mBoard.mWidgetManager != null && mBoard.mLogicMgr != null && mBoard.mLogicMgr.mDuelMode
+                && mGameMode == GameMode.GAMEMODE_DUEL && !MainMenu.IsConsoleMasterDuel(this) && !Board.IsLanMatch
+                && PadPlayers.DuelPadsLive;
+        }
+#endif
+
+        /// <summary>
+        /// Port addition (controller): in a two-pad duel the board gets the shooter's pad, the menus and dialogs both
+        /// (PadPlayers.Compose); otherwise every pad.
+        /// </summary>
+        public override int GetPadRoute()
+        {
+#if PEGGLE_CONSOLE
+            if (IsTwoPadDuel())
+            {
+                int aShooter = mBoard.mLogicMgr.mCurPlayer == 1 ? 1 : 0;
+                PadExtras.SetSplitPad(PadPlayers.DuelPad(aShooter), PadPlayers.DuelPad(1 - aShooter));
+                return mDialogMap.Count == 0 && mBoard.WantsPad() ? aShooter : PadPlayers.ROUTE_MERGED;
+            }
+            PadExtras.SetSplitPad(-1, -1);
+#endif
+            return PadPlayers.ROUTE_ALL;
+        }
+
+        /// <summary>Port addition (TV remote): play takes the remote as it does the pad (Board.TvRemoteUpdate).</summary>
+        public override bool TvRemoteUpdate(int thePressed)
+        {
+            if (mBoard == null)
+            {
+                return false;
+            }
+            if (mBoard.mWidgetManager != null && mDialogMap.Count == 0 && mBoard.TvRemoteUpdate(thePressed))
+            {
+                return true;
+            }
+            mBoard.ReleaseTv();
             return false;
         }
 
@@ -3285,7 +3978,9 @@ namespace Sexy
             KillDialog(DialogId.DIALOG_USER);
             UserDialog dialog = new UserDialog(this);
             dialog.mContentInsets.mBottom /= 2;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            SexyUtil.PositionDialog(dialog, ConsoleListDialog.WIDTH, false, -1);
+#elif PEGGLE_IPHONE
             SexyUtil.PositionDialog(dialog, mWidth, false, -1);
 #else
             SexyUtil.PositionDialog(dialog, SCREEN_WIDTH, false, -1);
@@ -3337,7 +4032,11 @@ namespace Sexy
             mScrollDirection = 1;
             ScrollOn(dialog);
 #else
+#if PEGGLE_CONSOLE
+            SexyUtil.PositionDialog(dialog, ConsoleListDialog.WIDTH, false, -1);
+#else
             SexyUtil.PositionDialog(dialog, DIALOG_DEFAULT_WIDTH, false, -1);
+#endif
             dialog.DoScroll(1);
 #endif
             AddDialog(DialogId.DIALOG_GAME_SELECT, dialog);
@@ -3417,6 +4116,9 @@ namespace Sexy
             {
                 DoScrollOff(DialogId.DIALOG_USER);
                 DoScrollOff(DialogId.DIALOG_CREATE_USER);
+#if PEGGLE_CONSOLE
+                if (mMainMenu == null) ShowMainMenu();
+#endif
             }
             if (mMainMenu != null)
             {
@@ -3474,7 +4176,9 @@ namespace Sexy
             KillDialog(DialogId.DIALOG_RENAME_USER);
             NewUserDialog dialog = new NewUserDialog(this, true, false, true);
             int width = dialog.mWidth;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            SexyUtil.PositionDialog(dialog, width, false, -1);
+#elif PEGGLE_IPHONE
             dialog.Resize((mWidth - width) / 2, 10, width, dialog.GetPreferredHeight(width));
 #else
             dialog.Resize((mWidth - width) / 2, RENAME_USER_TEXT_OFFSET_Y, width, dialog.GetPreferredHeight(width));
@@ -3670,6 +4374,19 @@ namespace Sexy
                 PlayMusic(mRandomLevelSong, true);
                 return;
             }
+            if (mPCMusic && mPCMusicLoaded)
+            {
+                // PC Music: the level songs come as on PC, from the game's own shuffled playlist (Nights' level pack
+                // Nights', the others Deluxe's), the next one each level; otherwise the song picked last carries on.
+                bool aNights = mGameLevelPack == 1;
+                if (theNewLevel || mPCLevelSong < 0 || mPCLevelSongNights != aNights)
+                {
+                    mPCLevelSong = NextPCLevelSong(aNights);
+                    mPCLevelSongNights = aNights;
+                }
+                PlayMusic(mPCLevelSong + 3, true);
+                return;
+            }
             if (mCurStage % 2 == 0)
             {
                 PlayMusic(mCurLevel + 3, true);
@@ -3678,6 +4395,57 @@ namespace Sexy
             {
                 PlayMusic(mCurLevel + 8, true);
             }
+        }
+
+        /// <summary>PC Music: the level song (0-9) picked last from a PC playlist, and whose playlist it came from.</summary>
+        private int mPCLevelSong = -1;
+
+        private bool mPCLevelSongNights;
+
+        /// <summary>The PC playlists (Deluxe's, Nights'), shuffled once a run, and the count each has played.</summary>
+        private static int[] sPCPlaylistDeluxe;
+
+        private static int[] sPCPlaylistNights;
+
+        private static int sPCPlayedDeluxe;
+
+        private static int sPCPlayedNights;
+
+        /// <summary>
+        /// The PC's own shuffle, not the game's generator: the music must never move the game's rolls (a LAN match's
+        /// boards would part if only one device had PC Music on).
+        /// </summary>
+        private static readonly System.Random sPCPlaylistRand = new System.Random();
+
+        /// <summary>
+        /// Port addition (PC Music): the next level song of a PC game's playlist (0-9). Both build it once a run and
+        /// shuffle it, then step a count before each pick (so the first level plays its second entry): Peggle
+        /// Deluxe (0x422640) from its 9 songs leaving out song 5 (index 4; song 10 isn't in it either), Peggle
+        /// Nights (0x4082b0) from all 10.
+        /// </summary>
+        private static int NextPCLevelSong(bool theNights)
+        {
+            ref int[] aList = ref theNights ? ref sPCPlaylistNights : ref sPCPlaylistDeluxe;
+            if (aList == null)
+            {
+                System.Collections.Generic.List<int> aSongs = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < (theNights ? 10 : 9); i++)
+                {
+                    if (theNights || i != 4)
+                    {
+                        aSongs.Add(i);
+                    }
+                }
+                aList = aSongs.ToArray();
+                for (int i = aList.Length - 1; i > 0; i--)
+                {
+                    int j = sPCPlaylistRand.Next(i + 1);
+                    (aList[i], aList[j]) = (aList[j], aList[i]);
+                }
+            }
+            ref int aPlayed = ref theNights ? ref sPCPlayedNights : ref sPCPlayedDeluxe;
+            aPlayed++;
+            return aList[aPlayed % aList.Length];
         }
 
         /// <summary>
@@ -3741,6 +4509,12 @@ namespace Sexy
             {
                 // Port: a bonus Adventure comes back as itself, with its own progress.
                 BonusPage anAdventure = string.IsNullOrEmpty(mRestoreBonusAdventure) ? null : StageMgr.GetAdventurePage(mRestoreBonusAdventure);
+#if PEGGLE_CONSOLE
+                if (anAdventure == null && !string.IsNullOrEmpty(mRestoreBonusAdventure))
+                {
+                    return false;
+                }
+#endif
                 SetLevelPack(mGameMode == GameMode.GAMEMODE_ADVENTURE ? 0 : 1, anAdventure);
                 int aLastStage = anAdventure != null ? mPlayerInfo.GetmLastStageStage() : mPlayerInfo.mLastStageStage;
                 int aLastLevel = anAdventure != null ? mPlayerInfo.GetmLastStageLevel() : mPlayerInfo.mLastStageLevel;

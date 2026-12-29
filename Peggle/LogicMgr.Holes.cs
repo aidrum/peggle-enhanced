@@ -140,10 +140,13 @@ namespace Sexy
             {
                 noFreeBalls = mBoard.mTrophyInfo.mNoFreeballs;
             }
-            if (!noFreeBalls && mInt188 == 0 && mDuelMode)
+            // PS3 Peg Party (0x1d4370, the party board's +0xd8 flag): the bucket goes the Duel's way, a bonus and
+            // never a ball; caught with nothing hit, it's "Total Miss / No Points".
+            bool aParty = PartyRules;
+            if (!noFreeBalls && mInt188 == 0 && (mDuelMode || aParty))
             {
                 aY = aY + -20.0f;
-                aText = AddStandardText(SexyAppBase.Loc("Total Miss\nNo Free Ball"), aX, aY, -1);
+                aText = AddStandardText(SexyAppBase.Loc(aParty ? "Total Miss\nNo Points" : "Total Miss\nNo Free Ball"), aX, aY, -1);
                 aText.mDuration = 200;
                 aRefObj = null;
             }
@@ -219,7 +222,7 @@ namespace Sexy
                     DoStyleShot(aX, aStyleY, 9, aRefObj);
                     showText = false;
                 }
-                if (mDuelMode)
+                if (mDuelMode || aParty)
                 {
                     DoStyleShot(aX, aStyleY, 0x11, aRefObj);
                     showText = false;
@@ -247,7 +250,7 @@ namespace Sexy
                 }
                 mFlag19 = true;
                 mStats[mCurPlayer].mBucketFreeBalls++;
-                if (!mDuelMode)
+                if (!mDuelMode && !aParty)
                 {
                     IncNumBalls(1, 0, false);
                 }

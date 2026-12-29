@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 
 namespace Sexy
 {
@@ -91,8 +91,38 @@ namespace Sexy
             }
             BackBufferSize = new Point(BackBufferSize.X, aWidth);
         }
+#elif PEGGLE_CONSOLE
+        /// <summary>
+        /// The Console edition lays out like the XBLA/PS3 games: their 720p display (1280x720) shows a 1186x668
+        /// screen image stretched to it (the title-safe size; the 1280x720 art is drawn squeezed into it), with the
+        /// PC 800x600 board space at (208, 34) in it. The window shows that screen like the PS3's outputs: down to
+        /// 4:3 it fills the window's height and crops the screen's sides evenly (a 4:3 window shows its middle 890,
+        /// CONSOLE_MIN_VISIBLE_WIDTH); a wider or narrower window leaves margins, drawn into (no letterbox).
+        /// </summary>
+        public static Point BackBufferSize = new Point(668, 1186);
+
+        /// <summary>The narrowest the console screen is cropped to: its 4:3 middle (668 * 4 / 3).</summary>
+        public const int CONSOLE_MIN_VISIBLE_WIDTH = 890;
+
+        /// <summary>Where the PC 800x600 space sits in the console screen (every console screen is at (-208, -34) in PC space).</summary>
+        public const int CONSOLE_PC_ORIGIN_X = 208;
+
+        public const int CONSOLE_PC_ORIGIN_Y = 34;
 #else
         public static Point BackBufferSize = new Point(768, 1024);
+#endif
+
+#if !PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (LAN screens off Console): where the Console screens' PC 800x600 space sits in this screen
+        /// (centred; the LAN lobbies and results are laid out round it as on Console).
+        /// </summary>
+        public static int CONSOLE_PC_ORIGIN_X => (ScreenWidth - 800) / 2;
+
+        public static int CONSOLE_PC_ORIGIN_Y => (ScreenHeight - 600) / 2;
+
+        /// <summary>The narrowest the Console screen is shown; off Console the whole screen is (no crop).</summary>
+        public static int CONSOLE_MIN_VISIBLE_WIDTH => ScreenWidth;
 #endif
 
         public static int ScreenWidth => BackBufferSize.Y;
@@ -100,11 +130,20 @@ namespace Sexy
         /// <summary>The desktop window's starting width: 16:9 on iPhone, the game's in HD.</summary>
 #if PEGGLE_IPHONE
         public static int DefaultWindowWidth => System.Math.Max(ScreenWidth, IPHONE_MAX_SCREEN_WIDTH);
+#elif PEGGLE_CONSOLE
+        public static int DefaultWindowWidth => 1280;
 #else
         public static int DefaultWindowWidth => ScreenWidth;
 #endif
 
         public static int ScreenHeight => BackBufferSize.X;
+
+        /// <summary>The desktop window's starting height: the game's, or 720 for the Console edition (its 720p display).</summary>
+#if PEGGLE_CONSOLE
+        public static int DefaultWindowHeight => 720;
+#else
+        public static int DefaultWindowHeight => ScreenHeight;
+#endif
 
         public static float S = 1f;
 

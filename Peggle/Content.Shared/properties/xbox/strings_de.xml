@@ -1,0 +1,1551 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Strings>
+  <!-- updated/new in 59 due to bugs-->
+  <!-- <String _locID="could_not_write_lb">Your scores could not be posted to the leaderboards because you are not connected to Xbox LIVE.</String> -->
+  <String _locID="retry">Wiederholen</String>
+  
+  <!-- new in build 56 -->
+  <String _locID="Select Level">Level auswählen</String>
+  <!-- new in build 55 -->
+  <String _locID="cant_access_ach">Du musst bei einer Spielerprofil angemeldet sein, um Zugriff auf die Erfolge zu haben</String>
+  <String _locID="desync_warning">Erneute Synchronisation</String>
+  <String _locID="View Stats">Statistik ansehen</String>
+  
+  
+  <!-- new in build 54 -->
+  <String _locID="Please connect to Xbox LIVE to post your scores to the leaderboards.">Bitte stelle eine Verbindung zu Xbox LIVE her, um deine Punkte auf den Bestenlisten zu veröffentlichen.</String>
+  <String _locID="Extra Ball Bonus!">Zusatzkugel Bonus!</String>
+  <String _locID="Bucket Bonuses:">Eimer Bonusse:</String>
+  
+  
+  
+   <!-- new in build 51 -->
+  <String _locID="Not Available">Nicht verfügbar</String>
+  <String _locID="no_guests_allowed">Peggle kann nicht über ein Gast-Spielerprofil gespielt werden.</String>
+  <String _locID="no_guests_lb">Die Bestenlisten können nicht über ein Gast-Spielerprofil angesehen werden.</String>
+  <String _locID="cant_change_settings">Nur Spieler 1 kann bei diesem Duell-Spiel die Einstellungen ändern.</String>
+  <String _locID="pause_locked_to">Von %ls pausiert</String>
+  <String _locID="LeaveGameMsg_Adv">Dein Fortschritt in diesem Level geht verloren, aber der Fortschritt im Abenteuer-Modus wird gespeichert.  Möchtest du das Spiel beenden?</String>
+  
+
+
+  <!-- new in build 50 -->
+  
+  <String _locID="Not Connected">Nicht verbunden</String>
+  <!-- new in build 49 -->
+  <String _locID="Defaults">Standard</String>
+  <String _locID="Are you sure that you want to leave this game?  This may result in negative impacts to your TrueSkill(TM) Rank.">Willst du dieses Spiel wirklich verlassen?  Das könnte sich negativ auf deine TrueSkill(TM)-Einstufung auswirken.</String>
+  <!-- new in build 48 -->
+  
+  <String _locID="Play New Level">Neuen Level spielen</String>
+  <String _locID="Starting game in %d second">Spiel startet in %d Sekunde(n)</String>
+  <String _locID="Waiting for %d player">Wartet auf %d Spieler</String>  <!-- the 1 player version of the waiting for players string-->
+  <String _locID="lost_connection_mp">Deine Verbindung zu Xbox LIVE wurde unterbrochen. Du kommst jetzt zum Multiplayer-Menü zurück.</String>
+  <String _locID="lost_connection">Deine Verbindung zu Xbox LIVE wurde unterbrochen. Du kommst jetzt zum Hauptmenü zurück.</String>
+  <String _locID="lost_connection_game">Deine Verbindung zu Xbox LIVE wurde unterbrochen. Du kommst jetzt zum Pausenmenü zurück.</String>
+  <String _locID="Game Host Failed">Du konntest keine Spielsitzung hosten.</String>
+  <String _locID="Return To Arcade">Zurück zur Spielebibliothek</String>
+  <!-- new in build 47 -->
+  
+  <String _locID="BG_WATERMARK_MSG">Du kannst Inhalte auf dem Xbox LIVE-Marktplatz herunterladen.</String>
+  <String _locID="Re-roll Random">Zufalls- Level</String>
+  <String _locID="Content Package">Webinhalte-Paket</String>
+  <String _locID="Transferring Level">Level wird übertragen</String>
+  <!-- new in build 46 -->
+  <String _locID="Best Peg Party Shot">Bester Peggle-Party-Schuss</String>
+  <!-- changed in build 46 -->
+  <String _locID="Best Party Shot">Bester Peggle-Party-Schuss</String>
+  <!-- new in build 0046 -->
+  <String _locID="Waiting for Opponent">Wartet auf Gegner</String>
+  
+  <!-- new in build 0044 -->
+  <String _locID="Kick Player">Spieler rauswerfen</String>
+  <String _locID="Are you sure that you want to kick %s?">Bist du sicher du willst %s rauswerfen?</String>
+  
+  
+  
+  <!-- new in build 0043 -->
+  <String _locID="%ls Wins!">%ls gewinnt!</String>
+  <String _locID="Your high score:">Dein Highscore:</String>
+  <String _locID="has left the game.">hat das Spiel verlassen.</String>
+  <String _locID="instant_replay_finished_lb">Sofortwiederholung abgespielt!\nDrücke die ^FF2222^B-Taste,^oldclr^ um zu den Bestenlisten zurückzukehren.\nDrücke die ^FFFF00^Y-Taste,^oldclr^\num die Wiederholung erneut anzusehen.</String>
+
+
+  <!-- new in build 0041 -->
+  <String _locID="SHOT CLOCK">SCHUSS-ZEITLIMIT</String>
+  <String _locID="Unready">Nicht bereit</String>
+  <String _locID="In Lobby">In der Lobby</String> <!-- used in custom match screen -  this needs to be short!!-->
+  <String _locID="Doop!  Waiting for a particular shot?\n\n^00FF00^Righty-clicky^oldclr^ speeds up the board!">Doop!  Wartest du auf einen bestimmten Schuss?\n\nMit der  ^aaaaff^X-Taste^oldclr^ bringst du Tempo ins Spiel!</String> <!-- just changed the button color-->
+  <String _locID="cannot_download">Beim Herunterladen der Wiederholung des besten Schusses ist ein Fehler aufgetreten. Bitte versuch's später nochmal.</String>
+  <String _locID="pdlc_send_text">Der Level, den der Host ausgewählt hat, wird gerade an andere Spieler geschickt. Auf dem Xbox LIVE-Marktplatz findest du Pakete mit Inhalten zum Herunterladen.</String>
+  <String _locID="Change Page">Seite wechseln</String> <!-- used on help bar in help screen -->
+  <String _locID="Kick">Rausgeflogen</String>
+
+     
+	 
+  <!-- new in build 0039 -->
+  <String _locID="Computer">Computer-Test</String>
+
+  <!-- for the credits -->
+  <String _locID="POPCAP GAMES, INC.">POPCAP GAMES, INC.</String>
+  <String _locID="Producer:">Produzent:</String>
+  <String _locID="Associate Producer:">Koproduzent:</String>
+  <String _locID="Game Design:">Spieldesign:</String>
+  <String _locID="Game Art:">Illustrationen:</String>
+  <String _locID="Story Text:">Skript:</String>
+  <String _locID="Music &amp; Sounds:">Musik und Effekte:</String>
+  <String _locID="Quality Assurance:">Qualitätssicherung:</String>
+  <String _locID="VP of Video Game Platforms:">Stv. Leiter f. Videospiel-Studio:</String>
+  <String _locID="Special Thanks:">Besonderen Dank an:</String>
+  <String _locID="Localization:">Lokalisierung:</String>
+  <String _locID="Legal Team:">Rechtsabteilung:</String>
+  <String _locID="FIST:">FIST:</String>
+  <String _locID="ORIGINAL PEGGLE TEAM">URSPRÜNGLICHES PEGGLE-TEAM</String>
+  <String _locID="Programming:">Programmierung:</String>
+  <String _locID="Art:">Grafik:</String>
+  <String _locID="Writing:">Text:</String>
+  <String _locID="PopCap Framework:">PopCap Framework:</String>
+  <String _locID="QA Manager:">Manager Qualitätssicherung:</String>
+  <String _locID="QA Testers:">Tester:</String>
+  <String _locID="VMC CONSULTING CORPORATION">VMC CONSULTING CORPORATION</String>
+  <String _locID="VMC Test Manager">VMC Test-Manager:</String>
+  <String _locID="VMC Senior Test Lead">VMC Test-Leitung</String>
+  <String _locID="VMC Test Lead">VMC Test-Leiter</String>
+  <String _locID="VMC Testers">VMC Tester</String>
+  <String _locID="Xbox Adaptation By">Xbox-Adaptierung von</String>
+
+  <String _locID="IntroLegal">©2007, 2009 PopCap Games, Inc. Alle Rechte vorbehalten.</String>
+  <String _locID="esrbOnline">Online-Interaktionen werden nicht vom ESRB eingestuft.</String>
+
+  <!-- example vertical offsets for fonts  (negative numbers move text up-->
+  <String _locID="fonts/Overload16.txt_voffset">0</String>
+  
+  <String _locID="small_balls_left_0">Verbleibende</String>
+  <String _locID="small_balls_left_1">Bälle</String>
+
+  <String _locID="help_page9_title">Tritt gegen bis zu vier Spieler in der Xbox LIVE-Peggle-Party an! Ein Spieler hostet das Spiel und die anderen machen mit!</String>
+  <String _locID="help_page9_panel1">Der Host kann die Optionen des Spiels durch Drücken der Y-Taste in der Lobby ändern. Der Start-Countdown beginnt, sobald der Host die A-Taste drückt. Das Spiel beginnt, wenn der Start-Countdown Null erreicht oder wenn alle Spieler bereit sind.</String>
+  <String _locID="help_page9_panel2">Sobald das Spiel läuft, erscheint für jeden Spieler eine Peggle-Anzeige auf der linken Seite des Spielfelds. In der Peggle-Anzeige stehen wichtige Informationen, wie zum Beispiel der Peggle-Meister, Fever-Messer, aktive Power-Ups, Stilschüsse und der führende Spieler. Behalte das Schuss-Zeitlimit im Auge!</String>
+  <String _locID="help_page9_panel3">Nach jeder Runde wird die aktuelle Punktzahl jedes Spielers berechnet und auf dem Bildschirm für Rundenergebnisse angezeigt.</String>
+  <String _locID="help_page9_panel4">Nachdem alle Kugeln abgefeuert wurden, gewinnt der Spieler mit der höchsten Punktzahl. Denk daran, dass du in diesem Modus keine zusätzlichen Kugeln bekommen kannst. Plane also voraus und löse Fever nicht zu früh aus!</String>
+
+  
+  <String _locID="LegalText">  <!-- modified to remove URL -->
+    (C)2007, 2009 PopCap Games, Inc. Alle Rechte vorbehalten. Das PopCap-Logo und alle anderen Marken, die auf der PopCap-Website aufgezählt werden, sind Eigentum von PopCap Games oder seinen Lizenzgebern und können in einigen Ländern eingetragene Marken sein. Die Namen anderer Unternehmen und Produkte, die hier benutzt werden, können Marken ihrer jeweiligen Eigentümer sein und werden zum Nutzen der betreffenden Eigentümer verwandt. \n
+    \n
+    Teile dieser Software basieren partiell auf der Arbeit der Independent JPEG Group.\n
+    (C)1998, 1999 Glenn Randers-Pehrson\n
+    \n
+    ZLIB\n
+    (C)1995-1998 Jean-Loup Gailly und Mark Adler\n
+  </String>
+  <String _locID="completed_adv">Herzlichen Glückwunsch zum Abschluss des ^FFFF00^Abenteuer-Modus.^oldclr^ \nDu hast den ^FFFF00^Herausforderungsmodus^oldclr^ freigeschaltet und erhältst dafür dieses niegelnagelneue Spielerbild! \n\n\n\n\n</String>
+
+  <String _locID="party_player_quick_tip">Leg gleich los mit einer Peggle-Party!</String>
+  <String _locID="party_host_public">Lege die Regeln für diese Öffentliche Peggle-Party fest!</String>
+  <String _locID="Party">Peggle-Party</String>
+  <String _locID="party_host_private">Eine Peggle-Party nur für deine Freunde!</String>
+  <String _locID="Peggle Party">Peggle-Party</String>
+  <String _locID="PARTY OPTIONS">Peggle-Party-Optionen</String>
+  <String _locID="Xbox LIVE Party">Xbox LIVE Peggle Party</String>
+  <String _locID="Host Party">Peggle-Party hosten</String>
+  <String _locID="Party Lobby">Peggle-Party-Lobby</String>
+ 
+  
+  
+  <String _locID="Hold down the ^00ff00^right mouse button^oldclr^ to speed up time!\n\nThis totally helps when you're waiting for that perfect shot!">Halte die ^AAAAFF^X-Taste^oldclr^ gedrückt, um die Zeit zu beschleunigen!\n\nDas hilft ungemein, wenn du auf den perfekten Schuss wartest!</String>  <!-- just changed the color here-->
+  <String _locID="TrueSkill(TM)">TrueSkill(TM)-Einstufung</String>
+  
+  <String _locID="You've been kicked!">Du bist aus der Spielsitzung geflogen.</String>
+  
+  <String _locID="game_drop_error">Die Verbindung zu deinem Gegner wurde unterbrochen.</String>
+  <String _locID="net_error_msg">Die Verbindung zu deinem Gegner wurde unterbrochen.</String>
+  <String _locID="remote player left game.">Dein Gegner hat das Spiel verlassen. Zurück zum Menü.</String>
+  <String _locID="host_left_msg">Der Host hat das Spiel verlassen. Zurück zum Menü.</String>
+  <String _locID="Game Join Failed">Spielbeitritt fehlgeschlagen</String>
+  <String _locID="No Online">Offline</String>
+  <String _locID="Profiles Have Changed">Das angemeldete Spielerprofil hat sich geändert. Du kommst jetzt zum Titelbildschirm zurück.</String>
+  <String _locID="Signed Out">Abgemeldet</String>
+  <String _locID="Not Signed In To Xbox LIVE">Du musst bei Xbox LIVE angemeldet sein, um Zugriff auf Xbox LIVE-Spielefeatures zu erhalten.</String>
+  <String _locID="CannotViewLeaderboards">Du musst bei Xbox LIVE angemeldet sein, um Zugriff zu den  Bestenlisten zu erhalten.</String>
+  <String _locID="Profile_No_Permissions">Dein Spielerprofil hat nicht die nötigen Genehmigungen, um Zugriff auf Xbox LIVE-Funktionen zu erhalten.</String>
+  <String _locID="error_reading_profile">Fehler beim Lesen des Spielerprofils. Möchten Sie es erneut versuchen?</String>
+  <String _locID="error_writing_profile">Fehler beim Schreiben des Spielerprofils. Möchten Sie es erneut versuchen?</String>
+
+  <String _locID="transfer_msg">Dieser Level wird übertragen.</String>
+
+  
+  
+      <!-- new in build 0038 -->
+  <String _locID="Waiting for %d players">Wartet auf %d Spieler</String>
+  <String _locID="Extreme!">Extrem!</String>
+  <String _locID="Tubular!">Rohrmäßig!</String>
+  <String _locID="Radical!">Radikal!</String>
+  <String _locID="Awesome!">Stark!</String>
+  <String _locID="Insane!">Krank!</String>
+  <String _locID="Freak Out!">Ausflippen!</String>
+  <String _locID="Whoa...">Boah ...</String>
+  <String _locID="Wicked!">Krass!</String>
+  <String _locID="Mad Skills!">Irre!</String>
+  <String _locID="Excellent!">Super!</String>
+  <String _locID="Rock On!">Weiter so!</String>
+  <String _locID="Toasty!">Scharf!</String>
+  <String _locID="Dudical">Wahnsinn!</String>
+  <String _locID="Party On!">Party!</String>
+
+
+  <String _locID="small_total_score0">Summe</String>
+  <String _locID="small_total_score1">Punkte</String>
+
+  <String _locID="small_quick_score0">Schnellspiel</String>
+  <String _locID="small_quick_score1">Punkte</String>
+
+
+  <String _locID="Press">Bitte</String>   <!-- these are for the local duel screen -->
+  <String _locID="To Join">drücken.</String>
+  
+  <String _locID="Unlock more levels by completing Adventure Mode!">Du kannst weitere Levels freischalten, indem du den Abenteuer-Modus abschließt.</String>
+  <String _locID="Starting game in %d seconds">Spiel beginnt in %d Sekunden</String>
+
+  
+  
+  <String _locID="Quit to Menu">Zurück zum Menü</String>
+  <String _locID="Wins!">gewinnt!</String>
+  <String _locID="Press A to view Gamer Card">Drücke A, um die Spielerkarte anzuzeigen.</String>
+  
+  
+  <!-- modified 12/02/2008 -->
+  <String _locID="live_duel_player_tip">Spiele ein Nicht-Rang\nlisten-Spiel</String>
+  
+  <String _locID="party_player_custom_tip">Schau dir eine Liste verfügbarer Spiele an!</String>
+  
+  
+  <String _locID="sp_menu_challenge_locked_tip">Gesperrt - Schließe zuerst den Abenteuer-Modus ab!</String>
+  <String _locID="Pyramid Pride!">Pyramidenbonus!</String> 
+  <String _locID="No Orange">Kein Orange -25%</String>
+  <String _locID="ALL RANDOM">Zufällige Charaktere</String>
+
+  
+  
+  <String _locID="upsell_notice_adventure">Exzellente Arbeit! Wusstet du schon, dass man 55 Level voller Abenteuer zusammen mit 10 Peggle-Meistern durchleben kann, sobald das Spiel freigeschaltet wurde? </String>
+  <String _locID="upsell_notice_achievement">Ein Erfolg wartet auf dich. Schalte das vollständige Spiel frei, um ihn zu erhalten!</String>
+  <String _locID="upsell_notice_quickplay">Wirklich gut gemacht! Sobald du ein Level im Abenteuer-Modus des vollständigen Spiels abgeschlossen hast, kannst du ihn im Schnellspiel mit einem beliebigen der 10 Peggle-Meister noch einmal spielen.</String>
+  <String _locID="upsell_notice_challenge">Sehr geschickt! Denk daran, dass dir 75 wunderbare Herausforderungen und 10 Peggle-Meister zur Verfügung stehen, sobald du Peggle freigeschaltet hast. </String>
+  <String _locID="upsell_notice_duel">Dieser Modus ist in der Testversion nicht verfügbar. Du kannst aber das vollständige Spiel freischalten, um deine Peggle-Fähigkeiten an den Peggle-Meistern zu messen! </String>
+  <String _locID="upsell_notice_multiplayer">Dieser Modus ist in der Testversion nicht verfügbar. Du kannst aber Peggle freischalten, um die völlig neuen Vier-Spieler-Partys zu spielen. </String>
+
+  
+  <String _locID="pdlc_recv_text">Das Level, das der Host ausgewählt hat, ist Teil eines Pakets, das du nicht heruntergeladen hast. Auf dem Xbox LIVE-Marktplatz findest du Pakete mit Inhalten zum Herunterladen.</String>
+
+
+  <!-- aiming phrases have been modified 12/02/2008  (removed the extra aiming phrases and added waiting phrases (in the waiting section -->
+  <String _locID="aiming_bjorn_0">Zielt</String>
+  <String _locID="aiming_jimmy_0">Schmiedet ein Komplott</String>
+  <String _locID="aiming_kattut_0">Unternimmt einen Versuch</String>
+  <String _locID="aiming_splork_0">Berechnet</String>
+  <String _locID="aiming_claude_0">Zaubert</String>
+  <String _locID="aiming_renfield_0">Plant</String>
+  <String _locID="aiming_tula_0">Überlegt</String>
+  <String _locID="aiming_warren_0">Nimmt Einstellungen vor</String>
+  <String _locID="aiming_masterhu_0">Visiert das Ziel an</String>
+  <String _locID="aiming_cinder_0">Kalkuliert</String>
+
+  <!-- new strings 12/02/2008 -->
+  <String _locID="tip_replay">Drücke die ^FFFF00^Y-Taste,^oldclr^ \num dir deinen letzten Schuss noch mal anzusehen.</String>
+  <String _locID="Shot Disqualified">Schuss nicht gewertet!</String>
+
+  <String _locID="face_off_local">In diesem Zwei-Spieler-Modus kannst du gegen einen Freund antreten!</String>
+  <String _locID="face_off_computer">In diesem Zwei-Spieler-Modus kannst du gegen den Computer antreten!</String>
+
+  <String _locID="waiting_bjorn_0">Wartet</String>
+  <String _locID="waiting_jimmy_0">Schläft</String>
+  <String _locID="waiting_kattut_0">Schaut zu</String>
+  <String _locID="waiting_splork_0">Beobachtet</String>
+  <String _locID="waiting_claude_0">Trödelt</String>
+  <String _locID="waiting_renfield_0">Wartet sehnsüchtig</String>
+  <String _locID="waiting_tula_0">Hofft</String>
+  <String _locID="waiting_warren_0">Kann es kaum erwarten</String>
+  <String _locID="waiting_masterhu_0">Hat Vorahnungen</String>
+  <String _locID="waiting_cinder_0">Fackelt rum</String>
+
+  <String _locID="Player1">Spieler 1</String>
+  <String _locID="Player 1">Spieler 1</String>
+  <String _locID="Player2">Spieler 2</String>
+  <String _locID="Player 2">Spieler 2 </String>
+  <String _locID="Connect">Verbinde</String>
+  <String _locID="Controller">Controller</String>
+  <String _locID="Saving...">Speichern ...</String>
+  <String _locID="(Local)">(Lokal)</String>
+
+  <String _locID="Are you sure that you want to leave this game?">Willst du dieses Spiel wirklich verlassen?</String>
+
+  <!-- original strings from here down -->   
+  <String _locID="Loading...">Laden ...</String>
+  <String _locID="Press Start">Drücke START</String>
+
+  <!-- counting -->
+  <String _locID="One">Eins</String>
+  <String _locID="Two">Zwei</String>
+  <String _locID="Three">Drei</String>
+  <String _locID="Four">Vier</String>
+  <String _locID="Five">Fünf</String>
+  <String _locID="Six">Sechs</String>
+  <String _locID="Seven">Sieben</String>
+  <String _locID="Eight">Acht</String>
+  <String _locID="Nine">Neun</String>
+  <String _locID="Ten">Zehn</String>
+  <String _locID="Eleven">Elf</String>
+
+  <!-- Empty string gets used in several places. Please leave it empty -->
+  <String _locID="Single Player">Einzelspieler</String>
+  <String _locID="Multi Player">Mehrspieler</String>
+  <String _locID="Leaderboards">Bestenlisten</String>
+  <String _locID="Achievements">Erfolge</String>
+  <String _locID="Download Content">Inhalt herunterladen</String>
+  <String _locID="Unlock Full Version">Vollständiges Spiel freischalten</String>
+  
+  <String _locID="Demo">Demo</String>
+  <String _locID="Full Game">Vollständiges Spiel</String>
+  <String _locID="Select">Auswählen</String>
+  <String _locID="Back">Zurück</String>
+  <String _locID="Sound Options">Soundoptionen</String>
+  <String _locID="Credits">Mitwirkende</String>
+  <String _locID="Legal">Rechtliches</String>
+  <String _locID="Colorblind Mode">Farbenblind</String>
+  <String _locID="Brightness">Helligkeit</String>
+  <String _locID="Contrast">Kontrast</String>
+  <String _locID="Saturation">Sättigung</String>
+  <String _locID="Enable Camera">Kamera aktivieren</String>
+  <String _locID="Move Zoom">Mit dem rechten Stick kann das Zoom-Fenster bewegt werden. Drücke die X-Taste für eine Vorschau.</String>
+  <String _locID="Preview">Vorschau</String>
+  <String _locID="Sound Effects">Soundeffekte</String>
+  <String _locID="Music Volume">Musik</String>
+  <String _locID="Fever Volume">Fever</String>
+  <String _locID="Resume">Fortfahren</String>
+  <String _locID="Resume Game">Spiel fortsetzen</String>
+  <String _locID="Restart Level">Neu starten</String>
+  <String _locID="Main Menu">Hauptmenü</String>
+  <String _locID="Exit Game">Spiel verlassen</String>
+  <String _locID="Restart">Neustart</String>
+  <String _locID="RestartMsg">Soll der Level wirklich neu gestartet werden?</String>
+  <String _locID="Leave Game?">Spiel verlassen?</String>
+  <String _locID="LeaveGameMsg">Du verlierst deinen Spielfortschritt.  Möchtest du das Spiel verlassen?</String> 
+  <String _locID="Leave">Verlassen</String>
+  <!-- For the controls section of how to play-->
+  <String _locID="Controls">Steuerung</String>
+  <String _locID="Precision">Präzision</String>
+  <String _locID="Extra Precision">Besondere Präzision</String>
+  <String _locID="Fast Forward">Schnellvorlauf</String>
+  <String _locID="Replay">Wiederholung</String>
+  <String _locID="Shoot">Schießen</String>
+  <String _locID="Aim">Zielen</String>
+  <!-- For the Page Headings (they're seperate -->
+  <String _locID="Page %d of 9">Seite %d / 9</String>
+  <String _locID="Adventure">Abenteuer</String>
+  <String _locID="Quick Play">Schnellspiel</String>
+  <String _locID="Master Duel">Meister-Duell</String>
+  <String _locID="Challenge">Herausforderung</String>
+  <String _locID="Same Console Duel">Lokales Duell</String>
+ 
+  <String _locID="OK">Ok</String>
+  <String _locID="Cancel">Abbrechen</String>
+  <String _locID="Quick Match">Schnelles Spiel</String>
+  <String _locID="Custom Match">Benutzerdef. Spiel</String>
+  <String _locID="Host Match">Host-Spiel</String>
+  <String _locID="Ranked Match">Ranglisten-Spiel</String>
+  <String _locID="Ready">Bereit</String>
+  <String _locID="Quit">Ende</String>
+  <String _locID="Start Game">Spiel starten</String>
+  <String _locID="No Voice">Kein Voice-Chat</String>
+  <String _locID="Has Voice">Voice-Chat</String>
+    
+  <String _locID="credits_xbox_adaptation">Xbox 360-Adaptierung</String>
+  <String _locID="credits_gastronaut">Gastronaut Studios LLC</String>
+  <String _locID="credits_gastronaut_programming">Programmierung</String>
+  <String _locID="credits_gastronaut_art">Zusätzliches Design</String>
+  <String _locID="credits_copyright">Copyright (C) 2007,2008 Popcap Games</String>
+  <String _locID="Hosting Game">Hostet Spiel</String>
+  <String _locID="Searching for game">Sucht nach Spiel</String>
+  <String _locID="Found a match. Trying to join">Spieler gefunden. Verbindung wird hergestellt.</String>
+  
+  <String _locID="CPU Difficulty">CPU-Stufe</String>
+  <String _locID="# Pegs"># Spielsteine</String>
+  <String _locID="Clock">Uhr</String>
+  <String _locID="Friends">Freunde</String>
+  <String _locID="My Score">Meine Punkte</String>
+  <String _locID="Overall">Insgesamt</String>
+  <String _locID="Total Score:">Gesamtpunkte:</String>
+  <String _locID="Level:">Level:</String>
+  <String _locID="Free Balls:">Freikugeln:</String>
+  <String _locID="Shots:">Schüsse:</String>
+  <String _locID="100%:">100%:</String>
+  <String _locID="Style:">Stil:</String>
+  <String _locID="Retries:">Wdhlg.:</String>
+  <String _locID="Duel">Duell</String>
+  
+  <String _locID="Best Shot">Bester Schuss</String>
+  <String _locID="Style">Stil</String>
+  <String _locID="Lobby">Lobby</String>
+  <String _locID="Choose Character">Charakter wählen</String>
+  <String _locID="Round %d Results">Ergebnisse der %d. Runde</String>
+  <String _locID="Continue">Fortfahren</String>
+  <String _locID="Filter">Ansicht\nändern</String>
+  <String _locID="Player Review">Spieler-\nVorschau</String>
+  <String _locID="Level %d-%d">Level %d-%d</String>
+  
+  <String _locID="Waiting for players">Mit der ^FFFF00^Y-Taste^oldclr^ kann man auf andere Bestenlisten zugreifen.</String>
+  <String _locID="Selecting Characters">Die anderen Spieler wählen ihre Charaktere.</String>
+  <String _locID="15 seconds">15 Sekunden</String>
+  <String _locID="45 seconds">45 Sekunden</String>
+  <String _locID="1 minute">1 Minute</String>
+  <String _locID="1.5 minutes">1 1/2 Minuten</String>
+  <String _locID="2 minutes">2 Minuten</String>
+  <String _locID="3 minutes">3 Minuten</String>
+  <String _locID="5 minutes">5 Minuten</String>
+  <String _locID="NO LIMIT">KEINE BEGRENZUNG</String>
+  <String _locID="# of Party Peg Rounds:"># Peggle-Party-Runden:</String>
+  <String _locID="Shot Clock Limit:">Schuss-Zeitlimit: </String>
+  <String _locID="Total Miss!">Daneben!</String>
+  <String _locID="Balls %d">Kugeln %d</String>
+  <String _locID="Quick">Schnellspiel</String>
+  <String _locID="Dev">Entw.</String>
+  <String _locID="Score">Punkte</String>
+  <String _locID="Top Score">Rekord</String>
+  <String _locID="Stage">Etappe</String>
+  <String _locID="Total">Gesamt</String>
+  <String _locID="Chal. %d/%d">hsfdng. %d/%d</String>
+  <String _locID="Last Life">Letztes Leben</String>
+  <String _locID="Lives %d">Leben: %d</String>
+  
+  
+  <String _locID="Style Points">Stilpunkte</String>
+  <String _locID="Duel Mode">Duell-Modus</String>
+  <String _locID="3 Balls Left">Noch 3 Kugeln</String>
+  <String _locID="You got the ^00FF00^ball in the bucket!^oldclr^\nThis ^00FF00^returns the ball^oldclr^ to the Ball-O-Tron!">Du hast die ^00FF00^Kugel im Gefäß versenkt^oldclr^!\nDadurch wird die ^00FF00^Kugel zurück^oldclr^ in das Ball-O-Tron befördert!</String>
+  <String _locID="You got over ^FF00FF^25,000 points^oldclr^ on your last shot!\nThat earns you a ^00FF00^free ball!^oldclr^">Mit deinem letzten Schuss hast du\nmehr als ^FF00FF^25.000 Punkte^oldclr^ erzielt!\nDadurch erhältst du eine ^00FF00^Freikugel!^oldclr^</String>
+  <String _locID="If you ^00FF00^don't hit any pegs on a shot^oldclr^ then you can\nget your ball back by ^00FF00^winning a coin flip!^oldclr^">Wenn du ^00FF00^bei einem Schuss keine Spielsteine triffst^oldclr^, kannst du\ndir deine Kugel zurückholen, indem du ^00FF00^beim Münzwurf gewinnst^oldclr^!</String>
+  <String _locID="tip_4_balls_left">Du hast noch ^00FF00^4 Kugeln übrig^oldclr^ !</String>
+  <String _locID="PEGS">Spielsteine</String>
+  <String _locID="PEG">SPIELSTEIN</String>
+  <String _locID="You have ^FF8800^%d ORANGE %s^oldclr^ to go!\nClear all of the ^FF8800^orange pegs^oldclr^ to win!">Du hast noch ^FF8800^%d ORANGEFARBENE %s^oldclr^ übrig!\nRäume alle ^FF8800^orangefarbenen Spielsteine ab,^oldclr^ um zu gewinnen!</String>
+  <String _locID="tip_mouse_wheel">Super-Tipp-Hinweis: ^00FF00^Verbessere die Zielgenauigkeit ^oldclr^\ndeines Schusses mit dem ^00FF00^ rechten und dem linken Schalter^oldclr^ .</String>
+  <String _locID="Use the ^00ff00^mouse cursor^oldclr^ to help aim!\nThe ball heads to ^00FF00^exactly^oldclr^ where you click.">Verwende den ^00ff00^Schusszeiger^oldclr^ als Zielhilfe!\nDie Kugel bewegt sich ^00FF00^genau^oldclr^ in die Richtung, in die er zeigt.</String>
+  <String _locID="Random Powerup">Zufällige Verstärkung</String>
+  <String _locID="Magic Hat">Zauberhut</String>
+  <String _locID="Triple Score">Dreifache Punktzahl!</String>
+  <String _locID="Magic Hat!">Zauberhut!</String>
+  <String _locID="Score Tripler">Punkte-Verdreifacher</String>
+  <String _locID="Extra Ball">Zusatzkugel</String>
+  <String _locID="%s\nNext Turn">%s\nNächste Runde</String>
+  <String _locID="%s\nNext %d Turns">%s\nNächste %d Runden</String>
+  <String _locID="SuperGuide!">Super-Tipp!</String>
+  <String _locID="Flippers!">Flipper!</String>
+  <String _locID="Pyramid!">Pyramide!</String>
+  <String _locID="SpaceBlast!">Raumknall!</String>
+  <String _locID="SpookyBall!">Geisterkugel!</String>
+  <String _locID="ZenShot!">Zenkugel</String>
+  <String _locID="ShotExtender!">Schussverlängerung!</String>
+  <String _locID="FlowerPower!">Blumenkraft!</String>
+  <String _locID="Nudge!">Stubser!</String>
+  <String _locID="TimeBomb!">Zeitbombe!</String>
+  <String _locID="Fireball!">Feuerkugel!</String>
+  <String _locID="SuperGuide">Super-Tipp</String>
+  <String _locID="Multiball">Multikugel</String>
+  <String _locID="Pyramid">Pyramide</String>
+  <String _locID="SpaceBlast">Raumknall</String>
+  <String _locID="SpookyBall">Geisterkugel</String>
+  <String _locID="ZenShot">Zenkugel</String>
+  <String _locID="ShotExtender">Schussverlängerung</String>
+  <String _locID="FlowerPower">Flower Power</String>
+  <String _locID="Nudge">Stubser</String>
+  <String _locID="TimeBomb">Zeitbombe</String>
+  <String _locID="Long Shot!">Weitschuss!</String>
+  <String _locID="Flipper Maniac!">Flipper-Experte!</String>
+  <String _locID="Extreme Slide!">Extreme Eleganz!</String>
+  <String _locID="Orange Attack!">Orange-Angriff!</String>
+  <String _locID="Cool Clear!">Cool abgeräumt!</String>
+  <String _locID="Multiball Madness!">Multikugel-Manie!</String>
+  <String _locID="Hot Stuff!">Schönes Ding!</String>
+  <String _locID="Free Ball Frezy!">Freikugel-Wahn!</String>
+  <String _locID="Free Ball Skills!">Freikugel-Fähigkeiten!</String>
+  
+  <String _locID="Free Ball Exchange!">Gefäßbonus!</String>
+  <String _locID="Super Long Shot!">Super-Weitschuss!</String>
+  <String _locID="Mad Skillz!">Wahnsinnsfähigkeiten!</String>
+  <String _locID="Crazy Mad Skillz!">Verrückte Wahnsinnsfähigkeiten!</String>
+  <String _locID="Kick the Bucket!">Alles im Eimer!</String>
+  <String _locID="Lucky Bouce!">Glücklicher Abpraller</String>
+  <String _locID="Double Guide!">Doppelte Führung!</String>
+  <String _locID="Triple Play!">Dreifaches Spiel!</String>
+  <String _locID="Pyramid Power!">Pyramidenpower!</String>
+  <String _locID="Big Bang!">Urknall!</String>
+  <String _locID="Flip Out!">Ausgeflippt!</String>
+  <String _locID="Spooktacular!">Spuktakulär!</String>
+  <String _locID="Petal to the Metal!">In voller Blüte!</String>
+  <String _locID="Spin Again!">Noch ne Runde!</String>
+  <String _locID="Great Balls of Fire!">Große Feuerkugeln!</String>
+  <String _locID="Zen Maniac!">Zen-Experte!</String>
+  <String _locID="Point Boost!">Punkte-Turbo!</String>
+  <String _locID="Party Spin!">Party-Rad!</String>
+  <String _locID="Total Miss\nNo Points">Total daneben\nKeine Punkte</String>
+  <String _locID="Free Ball!">Freikugel!</String>
+  <String _locID="%s x %d Peg">%s x %d Spielstein</String>
+  <String _locID="%s x %d Pegs">%s x %d Spielsteine</String>
+  <String _locID="msg_oneball">Du kannst immer nur eine ^00FF00^Kugel^oldclr^ auf einmal abschießen!^oldclr^</String>
+  <String _locID="Duel Rules">Duell-Regeln</String>
+  <String _locID="duel_rule1">Die Spieler ^00FF00^wechseln sich beim Schießen ab.^oldclr^\n\n</String>
+  <String _locID="duel_rule2">Ziel ist es, ^00FF00^mehr Punkte^oldclr^ als dein Gegner zu erreichen.\n\n</String>
+  <String _locID="duel_rule3">Du erhältst ^FF4444^Punktabzüge,^oldclr^ wenn du bei einem Schuss ^00FF00^keinen orangefarbenen Spielstein^oldclr^ triffst!</String>
+
+  
+  
+  <String _locID="unlock_desc">Schalte Charaktere frei, indem du den Abenteuer-Modus spielst.</String>
+  <!-- temp strings for peggle party -->
+  <String _locID="--">--</String>
+  <String _locID="1st">1.</String>
+  <String _locID="2nd">2.</String>
+  <String _locID="3rd">3.</String>
+  <String _locID="4th">4.</String>
+  <String _locID="Shot">Schuss</String>
+
+  <String _locID="%d Ball To Go">Noch %d Kugel</String>
+
+   
+
+   
+   
+  <!-- loading phrases -->
+  <String _locID="load_phrase_00">Arrangiert die Spielsteine ...</String>
+  <String _locID="load_phrase_01">Bereitet die Regenbögen vor ...</String>
+  <String _locID="load_phrase_02">Macht einen Purzelbaum ...</String>
+  <String _locID="load_phrase_03">Macht Peggle-Meister-Dinge ...</String>
+  <String _locID="load_phrase_04">Lädt Peggle-Kugeln ...</String>
+  <String _locID="load_phrase_05">Denkt sich geistreiche Sprüche aus ...</String>
+  <String _locID="load_phrase_06">Berechnet das Glitzern ...</String>
+  <String _locID="load_phrase_07">Verfeinert die Sprunghaftigkeit ...</String>
+  <String _locID="load_phrase_08">Schraubt die Großartigkeit rauf ...</String>
+  <String _locID="load_phrase_09">Strahlt gute Schwingungen aus ...</String>
+  <String _locID="load_phrase_10">Erzeugt Strom ...</String>
+  <String _locID="load_phrase_11">Maximiert den Spaß ...</String>
+  <String _locID="load_phrase_12">Hofft, dass es klappt ...</String>
+  <String _locID="load_phrase_13">Holt Kaffee ...</String>
+  <String _locID="load_phrase_14">Denkt drüber nach ...</String>
+  <String _locID="load_phrase_15">Schubst Elektronen ...</String>
+  <String _locID="load_phrase_16">Poliert Krallen ...</String>
+  <String _locID="load_phrase_17">Beschwört das Zen ...</String>
+  <String _locID="load_phrase_18">Erreicht Einheit ...</String>
+  <String _locID="load_phrase_19">Bioformt Blasmatronen ...</String>
+  <String _locID="load_phrase_20">Spielt mit einem Knäuel ...</String>
+  <String _locID="load_phrase_21">Zeigt coole Moves ...</String>
+  <String _locID="load_phrase_22">Druckt Diplome ...</String>
+  <String _locID="load_phrase_23">Bringt Lichter zum Flackern ...</String>
+  <String _locID="load_phrase_24">Macht Computer-Dinge ...</String>
+  <String _locID="load_phrase_25">Zieht logische Schlüsse ...</String>
+  <String _locID="load_phrase_26">Nimmt ein Sonnenbad ...</String>
+  
+  <!-- upsell strings -->
+  <String _locID="upsell_bullet_points_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_4">Meistere 75 Herausforderungen!</String>
+
+  <String _locID="upsell_notice_default">Default trial ended text!</String>
+  <String _locID="upsell_bullet_points_default_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_default_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_default_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_default_4">Meistere 75 Herausforderungen!</String>
+  
+  
+  <String _locID="upsell_bullet_points_adventure_1">Spiele alle 55 lustigen Level !</String>
+  <String _locID="upsell_bullet_points_adventure_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_adventure_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_adventure_4">Meistere 75 Herausforderungen!</String>
+  
+  
+  <String _locID="upsell_bullet_points_ach_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_ach_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_ach_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_ach_4">Meistere 75 Herausforderungen!</String>
+  
+  
+  <String _locID="upsell_bullet_points_quick_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_quick_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_quick_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_quick_4">Meistere 75 Herausforderungen!</String>
+ 
+ 
+  <String _locID="upsell_bullet_points_challenge_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_challenge_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String> 
+  <String _locID="upsell_bullet_points_challenge_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_challenge_4">Meistere 75 Herausforderungen!</String>
+
+
+  <String _locID="upsell_bullet_points_duel_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_duel_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_duel_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_duel_4">Meistere 75 Herausforderungen!</String>
+  
+  
+  <String _locID="upsell_bullet_points_multi_1">Spiele alle 55 lustigen Level!</String>
+  <String _locID="upsell_bullet_points_multi_2">Duelliere dich mit deinen Freunden auf der Jagd nach dem Highscore!</String>
+  <String _locID="upsell_bullet_points_multi_3">Schalte 10 magische Kräfte frei!</String>
+  <String _locID="upsell_bullet_points_multi_4">Meistere 75 Herausforderungen!</String>
+  
+  <String _locID="upsell_upgrade_button_text">Vollständiges Spiel freischalten</String>  
+  <String _locID="upsell_no_thanks_button_text">Nein, danke!</String>
+  
+ 
+  <!-- python generated -->
+  
+  <String _locID="Start">Start</String>
+  <String _locID="High Scores">Highscores</String>
+  <String _locID="Your Best Scores">Deine Bestleistungen</String>
+  <String _locID="Your Current Stats">Deine aktuelle Statistik</String>
+  <String _locID="Your All-Time Stats">Deine ewige Statistik</String>
+  <String _locID="Style Shots:">Stilschüsse:</String>
+  <String _locID="Best Shot:">Bester Schuss:</String>
+  <String _locID="Best Fever:">Bestes Fever:</String>
+  <String _locID="Challenges Finished:">Abgesch. Herausforderungen:</String>
+  <String _locID="Levels 100% Cleared:">Zu 100 % abgeräumte Level:</String>
+  <String _locID="Adventure Stage %d-%d">Abenteueretappe %d-%d</String>
+  <String _locID="Replay Load Error">Wiederholungsladenfehler</String>
+  <String _locID="There was an error loading the replay.">Beim Wiederholungsladen Fehler aufgetreten.</String>
+  <String _locID="Load Error">Fehler beim Laden</String>
+  <String _locID="Zoom Enabled">Vergrößern aktiviert</String>
+  <String _locID="Zoom Disabled">Vergrößern deaktiviert</String>
+  <String _locID="Speedup Enabled">Beschleunigung aktiviert</String>
+  <String _locID="Speedup Disabled">Beschleunigung deaktiviert</String>
+  <String _locID="Peggle ScreenSaver Will Resume in">Peggle-Bildschirmschoner wird fortgesetzt in</String>
+  <String _locID="Autoplay %d">%d automatisch abspielen</String>
+  <String _locID="Cheated">Geschummelt</String>
+  <String _locID="HighScore Allowed">Highscore zulässig</String>
+  
+  <String _locID="Camera OPTIONS">Kameraoptionen</String>
+  <String _locID="CAMERA ZOOM: 1X">Kamerazoom: 1X</String>
+  <String _locID="DONE">Fertig</String>
+  <String _locID="CAMERA ZOOM: 2x">Kamerazoom: 2X</String>
+  <String _locID="CAMERA ZOOM: 4x">Kamerazoom: 4X</String>
+  
+  
+  <String _locID="Saving Profile Changes...">Speichert Spielerprofiländerungen ...</String>
+  <String _locID="Two Player Selection">Zwei-Spieler-Auswahl</String>
+  <String _locID="Char %d">Char %d</String>
+  <String _locID="Play a Friend">Freund spielen</String>
+  <String _locID="Play Computer">PC spielen</String>
+  <String _locID="Easy">Einfach</String>
+  <String _locID="Normal">Normal</String>
+  <String _locID="Hard">Schwer</String>
+  <String _locID="Master">Meister</String>
+  <String _locID="Random">Zufall</String>
+  <String _locID="Choose a random character.">Charakter zufällig wählen.</String>
+  <String _locID="Enter Name">Namen eingeben</String>
+  <String _locID="host_drop_error">host_drop_error</String>
+  <String _locID="Color OPTIONS">Farboptionen</String>
+  <String _locID="Continue Game?">Spiel fortsetzen?</String>
+  <String _locID="New Game">Neues Spiel</String>
+  <String _locID="PLAYERS">SPIELER</String>
+  <String _locID="HOST">Host</String>
+  <String _locID="PING">PING</String>
+  
+  <String _locID="Try Again">Versuch's nochmal</String>
+  <String _locID="No Games Were Found">Keine Spiele gefunden.</String>
+  <String _locID="Joining Game">Trete Spiel bei</String>
+  <String _locID="Refresh List">Liste aktualisieren</String>
+  <String _locID="Join Game">Spiel beitreten</String>
+  <String _locID="Searching for games">Sucht nach Spielen</String>
+  <String _locID="Live Duel Mode Lobby">LIVE-Duell-Modus-Lobby</String>
+  <String _locID="Demonstration of Live play.">Demonstration des Xbox LIVE-Spiels.</String>
+  <String _locID="Waiting for Player...">Wartet auf Spieler ...</String>
+  <String _locID="Ready to play">Spielbereit</String>
+  <String _locID="Press A when ready">Drücke die A-Taste, wenn du bereit bist.</String>
+  <String _locID="Has Camera">Kamera</String>
+  <String _locID="No Camera">Keine Kamera</String>
+  <String _locID="Talking">Spricht</String>
+  <String _locID="Locked">Gesperrt</String>
+  <String _locID="In The Duel Lobby. Ready to play.">In der Duell-Lobby. Spielbereit.</String>
+  <String _locID="In The Duel Lobby. PRESS A TO READY UP">In der Duell-Lobby. Drücke A, um dich bereit zu machen.</String> 
+  <String _locID="y">j</String>
+  <String _locID="n">n</String>
+  <String _locID="Choose Group">Gruppe wählen</String>
+  <String _locID="No Choices">Keine Wahlmöglichkeiten</String>
+  <String _locID="Level Complete!">Level abgeschlossen!</String>
+  <String _locID="Level Cleared!">Level abgeräumt!</String>
+  <String _locID="Way to Go!">Noch lange nicht!</String>
+  <String _locID="Yay!  You beat the challenge!">Jau! Du hast die Herausforderung bewältigt!</String>
+  <String _locID="Trophy Menu">Trophäenmenü</String>
+  <String _locID="Level Passed!">Level geschafft!</String>
+  <String _locID="You're doing great.  Keep up the excellent work on the next level!">Du bist großartig. Mach im nächsten Level genauso gut weiter!</String>
+  <String _locID="Continue Challenge">Fortsetzen</String>
+  <String _locID="Level Done">Level beendet</String>
+  <String _locID="There are %d levels left in this challenge.">In dieser Herausforderung bleiben noch %d Level übrig.</String>
+  <String _locID="There is 1 level left in this challenge.">In dieser Herausforderung ist noch 1 Level übrig.</String>
+  <String _locID="Restart Challenge">Neu starten</String>
+  <String _locID="Continue Challenge?">Fortsetzen?</String>
+  <String _locID="Don't let this level stop you.  You can do it!">Lass dich von diesem Level nicht aufhalten. Du schaffst das!</String>
+  <String _locID="\n\nThis is your last life.">\n\nDas ist dein letztes Leben.</String>
+  <String _locID="\n\nYou have %d lives left.">\n\nDu hast noch %d Leben übrig.</String>
+  <String _locID="Stage Complete!">Etappe abgeschlossen!</String>
+  <String _locID="Next Stage">Nächste Etappe</String>
+  <String _locID="Next Level">Nächster Level</String>
+  <String _locID="Try Again!">Versuch's nochmal!</String>
+  <String _locID="You didn't get ">Du hast keine Punkte </String>
+  <String _locID=" points.\n\n">&nbsp;erhalten.\n\n</String>
+  <String _locID="You didn't clear all of the pegs on the level.\n\n">Du hast nicht alle Spielsteine des Levels abgeräumt.\n\n</String>
+  <String _locID="You ran out of lives.\n\n">Du hast keine Leben mehr.\n\n</String>
+  <String _locID="Would you like to retry the challenge?">Möchtest du die Herausforderung wiederholen?</String>
+  <String _locID="Retry Challenge">Wiederholen</String>
+  <String _locID="Retry Level">Wiederholen</String>
+  <String _locID="Play Random Level">Zufälligen Level</String>
+  <String _locID="Change Character">Charakter wechseln</String>
+  <String _locID="Replay Level">Wiederholen</String>
+  <String _locID="Results">Ergebnisse</String>
+  <String _locID="New High Score!">Neuer Highscore!</String>
+  <String _locID="Level Score:">Levelpunkte:</String>
+  <String _locID="Score:">Punkte:</String>
+  <String _locID="Win on 1st Try:">Erfolg beim 1 . Versuch :</String>
+  <String _locID="Win on 2nd Try:">Erfolg beim 2 . Versuch :</String>
+  <String _locID="Win on 3rd Try:">Erfolg beim 3 . Versuch :</String>
+  <String _locID="Try Bonus:">Versuchsbonus:</String>
+  <String _locID="% Cleared:">% Treffer:</String>
+  <String _locID="Shot Points:">Schusspunkte:</String>
+  <String _locID="Fever Points:">Fever-Punkte:</String>
+  <String _locID="Style Points:">Stilpunkte:</String>
+  <String _locID="Adventure Complete!">Abenteuer abgeschlossen!</String>
+  <String _locID="Efficiency Bonus:">Effizienzbonus:</String>
+  <String _locID="Final Score:">Endpunktzahl:</String>
+  <String _locID="It's a Tie!">Unentschieden!</String>
+  <String _locID="%s Wins!">%s gewinnt!</String>
+  <String _locID="Streak:">Serie:</String>
+  <String _locID="Fevers:">Fever:</String>
+  <String _locID="Points:">Punkte:</String>
+  <String _locID="Downloading Game Clip">Lade Spiel-Clip herunter</String>
+  <String _locID="Two Player Rules">Regeln für zwei Spieler</String>
+
+  <String _locID="help_page2_title">Bei Peggle gibt es vier Arten von Spielsteinen.</String>
+  <String _locID="help_page2_panel1">Es gibt runde und rechteckige Spielsteine.</String>
+  <String _locID="help_page2_panel2">Orangefarbene Spielsteine haben den 10-fachen Wert der blauen Spielsteine. Räume alle orangefarbenen Spielsteine ab, um den Level abzuschließen.</String>
+  <String _locID="help_page2_panel3">Der violette Spielstein hat den 50-fachen Wert der blauen Spielsteine. Dieser Spielstein ändert nach jedem Schuss seine Position.</String>
+  <String _locID="help_page2_panel4">Der grüne Spielstein aktiviert deine magische Kraft. Es gibt zwei grüne Spielsteine pro Level.</String>
+
+  <String _locID="help_page3_title">Die Zahl der Punkte, die du für einen Schuss erhältst, entspricht dem Gesamtwert aller getroffenen Steine, multipliziert mit ihrer Anzahl.</String>
+  <String _locID="help_page3_panel1">Jeder getroffene Spielstein wird zu einer Zwischensumme addiert. Das Ergebnis für einen Schuss ist die Zwischensumme multipliziert mit der Anzahl der getroffenen Steine.</String>
+  <String _locID="help_page3_panel2">Der Wert der Spielsteine steigt, je mehr orangefarbene Spielsteine du abräumst. Auf der rechten Seite ist der aktuelle Punktemultiplikator zu sehen.</String>
+  <String _locID="help_page3_panel3">Bestimmte coole Schüsse bringen dir zusätzliche Stilpunkte ein.  Diese Punkte werden deiner Gesamtpunktzahl hinzugefügt, zählen aber nicht als Punkte für eine 25.000-Punkte-Freikugel.</String>
+  <String _locID="help_page3_panel4">Nach Abschluss eines Levels erhältst du Zusatzpunkte aus den Bonuslöchern. Außerdem erhältst du 10.000 Punkte für jede verbleibende Kugel.</String>
+
+  <String _locID="help_page4_title">Es gibt noch ein paar weitere Möglichkeiten, eine Freikugel zu erhalten.</String>
+  <String _locID="help_page4_panel1">Du erhältst eine Freikugel, wenn deine Kugel im Freikugelgefäß landet.</String>
+  <String _locID="help_page4_panel2">Für 25.000, 75.000 bzw. 125.000 Punkte mit einem Schuss erhältst du eine Freikugel.</String>
+  <String _locID="help_page4_panel3">Wenn du bei einem Schuss keine Spielsteine triffst, kannst du dir deine Kugel zurückholen, indem du beim Münzwurf gewinnst!</String>
+  <String _locID="help_page4_panel4">Im Duell-Modus erhältst du 5.000 Austausch-Punkte statt Freikugeln. Außerdem gibt es im Duell-Modus keine Münzwurf-Freikugeln.</String>
+
+  <String _locID="help_page5_title">Bei Peggle gibt es vier Spielmodi.</String>
+  <String _locID="help_page5_panel1">Im Abenteuer-Modus kannst du mit sämtlichen Peggle-Meistern trainieren. Bewältige alle Herausforderungen, um ein Peggle-Meister zu werden!</String>
+  <String _locID="help_page5_panel2">Im Schnellspiel-Modus kannst du einzelne Level auswählen. Du kannst nur Level spielen, die du im Abenteuer-Modus freigeschaltet hast!</String>
+  <String _locID="help_page5_panel3">Im Duell-Modus kannst du in einer Zwei-Spieler-Version von Peggle antreten. Du spielst wahlweise gegen den Computer oder eine andere Person.</String>
+  <String _locID="help_page5_panel4">Im Herausforderungsmodus gibt es besonders schwierige Peggle-Aufgaben. Bewältige alle Herausforderungen, um ein Peggle-Großmeister zu werden!</String>
+
+  <String _locID="help_page6_title">Im Duell-Modus gibt es etwas andere Regeln als im Einzelspieler-Modus.</String>
+  <String _locID="help_page6_panel1">Im Duell-Modus schießen zwei Spieler abwechselnd. Der Spieler, der am Ende des Spiels die meisten Punkte hat, gewinnt.</String>
+  <String _locID="help_page6_panel2">Du musst bei jedem Schuss mindestens einen orangefarbenen Spielstein treffen. Triffst du keinen, werden dir 25 % deiner Gesamtpunktzahl abgezogen.</String>
+  <String _locID="help_page6_panel3">Im Duell-Modus erhältst du 5.000 Austausch-Punkte statt Freikugeln. Außerdem gibt es im Duell-Modus keine Münzwurf-Freikugeln.</String>
+  <String _locID="help_page6_panel4">Das Spiel endet, wenn ein Spieler den letzten orangefarbenen Spielstein abräumt oder wenn beiden Spielern die Kugeln ausgehen.</String>
+
+  <String _locID="help_page7_title">Sofortwiederholungen sind sinnvoll, um deine besten Schüsse noch einmal zu erleben und sie deinen Freunden und deiner Familie zeigen zu können.</String>
+  <String _locID="help_page7_panel1">Drücke die Y-Taste, um eine Wiederholung des letzten Schusses anzusehen.</String>
+  <String _locID="help_page7_panel2">Halte die A-Taste gedrückt, um die Zeitlupe zu aktivieren.\nHalte die X-Taste gedrückt, um den Schnellvorlauf zu aktivieren.</String>
+  <String _locID="help_page7_panel3">Die Wiederholungen einiger großartiger Schüsse werden sogar auf die Xbox LIVE Bestenlisten hochgeladen.</String>
+  <String _locID="help_page7_panel4"></String>
+
+
+  <String _locID="help_page8_title">Was noch? Was noch? Was noch?</String>
+  <String _locID="help_page8_panel1">Abenteuer-Modus abgeschlossen? Du kannst ihn jederzeit wiederholen - und jeden Level mit einem beliebigen Peggle-Meister spielen! Kannst du deinen Highscore überbieten?</String>
+  <String _locID="help_page8_panel2">Für das Abräumen aller Spielsteine in einem Level erhältst du ein blaues Band!</String>
+  <String _locID="help_page8_panel3">Man munkelt, es gäbe einen Peggle-Meistergrad jenseits des Großmeisters. Das Abräumen aller Level soll zum Erreichen dieses Ranges hilfreich sein!</String>
+  <String _locID="help_page8_panel4"></String>
+
+  
+  
+  
+  <String _locID="Scoring">Punktwertung</String>
+  <String _locID="Free Balls">Freikugeln</String>
+  <String _locID="Game Modes">Spielmodi</String>
+  <String _locID="Instant Replays">Sofortwiederholungen</String>
+  <String _locID="Extra Tidbits">Extrahappen</String>
+  <String _locID="Peg Party">Peggle-Party</String>
+  <String _locID="How to Play">So wird gespielt</String>
+  <String _locID="round">Runde</String>
+  <String _locID="Lives: %d">Leben: %d</String>
+  <String _locID="Game Clips are not viewable whilst playing a level">Spiel-Clips können während eines Spiels nicht angeschaut werden.</String>
+  <String _locID="% Clear:">% abgeräumt:</String>
+  <String _locID="Rating:">Einstufung:</String>
+  <String _locID="Losses:">Niederlagen:</String>
+  <String _locID="View Replay">Wdhlg.\nansehen</String>
+  <String _locID="Games Played">Bisher gespielte Spiele</String>
+  <String _locID="Pegs Hit:">Getroffene Steine:</String>
+  <String _locID="Error loading leaderboard.">Fehler beim Laden der Bestenliste.</String>
+  <String _locID="You are not yet ranked\non this leaderboard.">Du bist noch nicht in diese\nBestenliste eingetragen worden.</String>
+  <String _locID="Your friends are not yet ranked\non this leaderboard.">Deine Freunde sind noch nicht in diese\nBestenliste eingetragen worden.</String>
+  <String _locID="There are no entries on this leaderboard.">Es befinden sich keine Einträge in dieser Bestenliste.</String>
+  <String _locID="No autosave data available">Keine automatischen Speicherdaten verfügbar</String>
+  <String _locID="No autosaves">Keine automatischen Speicherungen</String>
+  <String _locID="Would you like to inspect AutoSaves?">Möchtest du automatische Speicherungen ansehen?</String>
+  <String _locID="Inspect AutoSaves?">Automatische Speicherungen ansehen?</String>
+  <String _locID="Do you want to clear the level?">Möchtest du den Level abräumen?</String>
+  <String _locID="Clear Level?">Level abräumen?</String>
+  <String _locID="Do you want to copy the current group of attributes to all selected objects?">Möchtest du die aktuelle Attributgruppe auf alle ausgewählten Objekte kopieren?</String>
+  <String _locID="Copy Group Attributes?">Gruppenattribute kopieren?</String>
+  <String _locID="Would you like to distribute movement phase among selected objects?">Möchtest du die Bewegungsphase auf ausgewählte Objekte verteilen?</String>
+  <String _locID="Distribute Phase?">Phase verteilen?</String>
+  <String _locID="Keyboard Reference">Tastaturreferenz</String>
+  <String _locID="Edit">Bearbeiten</String>
+  <String _locID=" (Multi Place)"> (Multi Place)</String>
+  <String _locID=" (Drag)"> (Drag)</String>
+  <String _locID=" (Make Poly)"> (Make Poly)</String>
+  <String _locID=" (Center Drag)"> (Center Drag)</String>
+  <String _locID=" (Image Drag)"> (Image Drag)</String>
+  <String _locID=" (Single Sel)"> (Single Sel)</String>
+  <String _locID=" (No Draw Sel)"> (No Draw Sel)</String>
+  <String _locID=" (Paused)"> (Pause)</String>
+  <String _locID="Edit (Order Mode)">Bearbeiten (Order Mode)</String>
+  <String _locID="Level %d">Level %d</String>
+  
+  <String _locID="Pick a level for the challenge!">Suche einen Level für die Herausforderung aus!</String>
+  <String _locID="Stage %s">Etappe %s</String>
+  <String _locID="Stage %d">Etappe %d</String>
+  <String _locID="Can't decide on a level?  Select one randomly!">Kannst dich nicht entscheiden? Lass den Zufall entscheiden!</String>
+  <String _locID="Play any level that\nyou have unlocked in Adventure Mode!">Spiele einen beliebigen Level,\nden du im Abenteuer-Modus freigeschaltet hast!</String>
+  <String _locID="Top Five Scores">Top-5-Punktzahlen</String>
+  <String _locID="Two Player Duel">Zwei-Spieler-Duell</String>
+  <String _locID="Pick a Level">Suche einen Level aus</String>
+  <String _locID="Leaderboard">Bestenliste</String>
+  <String _locID="Challenge %d-%d">Herausforderung %d-%d</String>
+  <String _locID="Stage %d-%d">Etappe %d-%d</String>
+  <String _locID="odetojoy.txt">odetojoy.txt</String>
+  <String _locID="'s Last Ball!">s letzte Kugel!</String>
+  <String _locID="'s Turn">&nbsp;ist dran</String>
+  <String _locID="Last Ball!">Letzte Kugel!</String>
+  <String _locID="Press A to Continue">Drücke die A-Taste, um fortzufahren.</String>
+  <String _locID="ZenBall">Zenkugel</String>
+  <String _locID="Super Guide">Super-Tipp</String>
+  <String _locID="Hat Trick!">Huttrick!</String>
+  <String _locID="Free Ball Frenzy!">Freikugel-Wahn!</String>
+  <String _locID="Lucky Bounce!">Glücklicher Abpraller!</String>
+  <String _locID="Total Miss\nNo Free Ball">Total daneben\nKeine Freikugel</String>
+  <String _locID="Clear all of the ^FF8800^orange pegs^oldclr^ to win!">Triff alle ^FF8800^orangefarbenen Spielsteine,^oldclr^ um zu gewinnen!</String>
+  <String _locID="Clear all of the ^FF8800^orange bricks^oldclr^ and ^FF8800^orange pegs^FFFFFF^ to win!">Triff alle ^FF8800^orangefarbenen Spielsteine,^oldclr^ \nund alle ^FF8800^orangefarbenen Blöcke,^FFFFFF^ um zu gewinnen!</String>
+  <String _locID="Hit a ^00FF00^green peg^oldclr^ to activate your Magic Power!">Triff einen ^00FF00^grünen Spielstein,^oldclr^ \num deine magische Kraft zu aktivieren!</String>
+  <String _locID="Hit the ^FF00FF^purple point peg^oldclr^ for a big point boost!">Triff einen ^FF00FF^violetten Spielstein,^oldclr^ \num einen massiven Punkte-Bonus zu bekommen!</String>
+  <String _locID="Hit a ^00FF00^green peg^oldclr^ to activate ^00FF00^Multiball!^oldclr^">Triff einen ^00FF00^grünen Spielstein,^oldclr^ um die Multikugel zu aktivieren!</String>
+  <String _locID="Shot Extender!">Schussverlängerung!</String>
+  <String _locID="%s x Pegs\n">%s x Spielsteine\n</String>
+  <String _locID="Score Tripled!">Punktzahl verdreifacht!</String>
+  <String _locID="Total Miss!\nNo Points">Total daneben!\nKeine Punkte</String>
+  <String _locID="instant_replay_finished">Sofortwiederholung abgespielt!\nDrücke die ^FF2222^B-Taste,^oldclr^ um zum Spiel zurückzukehren.\nDrücke die ^FFFF00^Y-Taste,^oldclr^\num die Wiederholung erneut anzusehen.</String>
+  <String _locID="Divining Best Shot...">Besten Schuss erraten ...</String>
+  <String _locID="Zen Achieved!">Zen erreicht!</String>
+  <String _locID="No Improvement!">Keine Verbesserung!</String>
+  <String _locID="MAXIMUM ZEN ACHIEVED!!">ZEN-MAXIMUM ERREICHT!!</String>
+  <String _locID="%d%% More Zen!">%d%% mehr Zen!</String>
+  <String _locID="Click to Flip">Drücke die A-Taste, um zu flippern.</String>
+  <String _locID="Help &amp; Options">Hilfe und Optionen</String>
+
+  <String _locID="You'll need to complete the first stage of Adventure Mode before this option becomes available.">Du musst die erste Etappe des Abenteuer-Modus abschließen, bevor diese Option verfügbar ist.</String>
+  <String _locID="You'll need to complete Adventure Mode before this option becomes available.">Du musst den Abenteuer-Modus abschließen, bevor diese Option verfügbar ist.</String>
+  <String _locID="MultiPlayer">Mehrspieler</String>
+  
+  <String _locID="Press (A))">Drücke (A))</String>
+  <String _locID="Game Options">Spieloptionen</String>
+  <String _locID="Game Mode">Spielmodus</String>
+  <String _locID="Computer Skill">Computerfähigkeit</String>
+  <String _locID="Rename User">Benutzer umbenennen</String>
+  <String _locID="New User">Neuer Benutzer</String>
+  <String _locID="Please enter your name.">Gib deinen Namen ein.</String>
+  <String _locID="MENU">MENÜ</String>
+  <String _locID="OPTIONS">Optionen</String>
+  <String _locID="Back To Game">Zurück zum Spiel</String>
+  <String _locID="Fullscreen">Vollbildschirm</String>
+  <String _locID="Custom Cursors">Sonder-Cursors</String>
+  <String _locID="3D Acceleration">3D-Akzeleration</String>
+  <String _locID="Help">Hilfe</String>
+  <String _locID="New Level">Neuer Level</String>
+  <String _locID="New Challenge">Neues Spiel</String>
+  <String _locID="No Windowed Mode">Kein Fenster-Modus</String>
+  <String _locID="Not Supported">Nicht unterstützt</String>
+  <String _locID="Warning">Warnhinweis</String>
+  <String _locID="Show Gamer Card">Spielerkarte zeigen</String> 
+  
+  
+  <String _locID="PAUSED">Pause</String> 
+  <String _locID="Final Results">Endergebnis</String>
+  <String _locID="WINNER:">SIEGER:</String>
+  <String _locID="New Leader:">Neuer Spitzenreiter:</String>
+  <String _locID="Current Leader:">Aktueller Spitzenreiter:</String>
+  <String _locID="Time left to choose: %.2d">Zeit für die Auswahl: %.2d</String>
+  <String _locID="Initializing Game">Initialisiere Spiel</String>
+  <String _locID="Leaving Game">Verlasse Spiel</String>
+  <String _locID="Party Spin">Party-Rad</String>
+  <String _locID="Fever Lounge">Fever-Lounge</String>
+  <String _locID="View Board">Bestenliste</String>
+  <String _locID="Zoom In">Heranzoomen</String>  
+  <String _locID="This Round's Scores">Ergebnis dieser Runde</String>
+  <String _locID="Spinner: Take Away">Spinner: Take Away</String>
+  <String _locID="Spinner: Transfer">Spinner: Transfer</String>
+  <String _locID="Spinner: 2X">Spinner: 2X</String>
+  <String _locID="Spinner: 3X">Spinner: 3X</String>
+  <String _locID="%d Balls To Go">Noch %d Kugeln</String>
+  <String _locID="2x">2x</String>
+  <String _locID="XFer">XFer</String>
+  <String _locID="3x">3x</String>
+  <String _locID="Take Away">Take Away</String>
+  <String _locID="Working">In Arbeit</String>
+  <String _locID="Done Reading Profile!">Spielerprofil gelesen!</String>
+  <String _locID="Done Writing Profile!">Spielerprofil geschrieben!</String>
+  <String _locID="Reading">Liest</String>
+  <String _locID="Reading Profile...">Liest Spielerprofil ...</String>
+  <String _locID="Writing Profile...">Schreibt Spielerprofil ...</String>
+
+  <String _locID="Error">Fehler</String>
+  <String _locID="Loading Profile...">Lädt Spielerprofil ...</String>
+  <String _locID="Lucky Spin!">Glücksrad!</String>
+  <String _locID="Peggle Wisdom">Peggle-Weisheit</String>
+  <String _locID="Quit Peggle?">Peggle verlassen?</String>
+  <String _locID="Are you sure you want to\nquit the game?">Möchtest du wirklich\ndas Spiel verlassen?</String>
+  <String _locID="Do you want to ^00FF00^continue^oldclr^ the game in progress or start a ^00FF00^new game^oldclr^?\n\n">Möchtest du das laufende Spiel ^00FF00^fortsetzen^oldclr^ oder ein ^00FF00^neues Spiel^oldclr^ starten?\n\n</String>
+  <String _locID="^44DAFB^">^44DAFB^</String>
+  <String _locID="Challenge: ">Herausforderung: </String>
+  <String _locID="Level: %d/%d\n">Level: %d/%d\n</String>
+  <String _locID="Balls Left: %d\n">Verbleibende Kugeln: %d\n</String>
+  <String _locID=" points\n">&nbsp;punkte\n</String>
+  <String _locID="Score: ">Punkte: </String>
+  <String _locID="Level: ">Level: </String>
+  <String _locID="Do you want to ^00FF00^continue^oldclr^ the level in progress or ^00FF00^restart^oldclr^ the level?\n\n">Möchtest du den laufenden Level ^00FF00^fortsetzen^oldclr^ oder den Level ^00FF00^neu starten^oldclr^?\n\n</String>
+  <String _locID="Save Game Error">Spielspeichernfehler</String>
+  <String _locID="The save game file was corrupt.">Die Spielspeichernakte war korrumpiert.</String>
+  <String _locID="Your game session will be saved upon leaving.  Do you want to continue?">Deine Spielsitzung wird beim Verlassen gespeichert. Möchtest du fortfahren?</String>
+  <String _locID="Restart Challenge?">Spiel neu starten?</String>
+  <String _locID="Are you sure that you want to restart the challenge?">Soll die Herausforderung wirklich neu gestartet werden?</String>
+  <String _locID="Restart Level?">Level neu starten?</String>
+  <String _locID="Are you sure that you want to restart the level?">Soll der Level wirklich neu gestartet werden?</String>
+  <String _locID="New Level?">Neuer Level?</String>
+  <String _locID="Are you sure that you want to pick a new level?">Möchtest du wirklich einen neuen Level aussuchen?</String>
+  <String _locID="New Challenge?">Neues Spiel?</String>
+  <String _locID="Are you sure that you want to choose a new challenge? Your progress on this challenge will be lost.">Möchtest du wirklich eine neue Herausforderung wählen? Deine Fortschritte bei dieser Herausforderung gehen dadurch verloren.</String>
+  <String _locID="Restart Adventure?">Abenteuer neu starten?</String>
+  <String _locID="Are you sure that you want to ^00FF00^RESTART ADVENTURE?^oldclr^\n\nThis will put you all the way back to the first level and reset your score to zero.">Soll das ^00FF00^ABENTEUER wirklich NEU GESTARTET werden?^oldclr^\n\nIn diesem Fall musst du wieder beim ersten Level beginnen, und deine Punktzahl wird auf Null zurückgesetzt.</String>
+  <String _locID="Restart Adventure">Neu starten</String>
+  <String _locID="Replays">Wdhlg.</String>
+  <String _locID="When you make a good shot you can save it using the ^00FF00^Instant Replay^oldclr^ button. You can then view them here or share them with a friend!">Wenn dir ein guter Schuss gelingt, kannst du ihn über die Schaltfläche ^00FF00^Sofortwiederholung ^oldclr^ speichern. Du kannst sie dir hier ansehen oder einem Freund schicken!</String>
+  <String _locID="When you make a good shot you can save it using the ^00FF00^Instant Replay^oldclr^ button. You can then view them here or share them with a friend!\n\nYou don't have any saved replays, save one while playing the game!">Wenn dir ein guter Schuss gelingt, kannst du ihn über die Schaltfläche ^00FF00^Sofortwiederholung ^oldclr^ speichern. Du kannst sie dir hier ansehen oder einem Freund schicken!\n\nDu hast keine Wiederholungen gespeichert. Speichere eine Wiederholung während des Spiels!</String>
+  <String _locID="Watch how a Peggle Master might play a level. It's more entertaining than a cup of cocoa and a fishtank on a cold winter's day!">Sieh dir an, wie ein Peggle-Meister einen bestimmten Level spielen würde. Das ist unterhaltsamer als eine Tasse Kakao und ein Aquarium an einem kalten Wintertag!</String>
+  <String _locID="Trial Version">Testversion</String>
+  <String _locID="The rest of Adventure mode is locked in this free trial game. You can continue playing Quick Play and Duel modes. Buy Peggle now to instantly unlock the game and continue your adventure!">Der Rest des Abenteuer-Modus ist in dieser kostenlosen Testversion gesperrt. Du kannst mit dem Schnellspiel und dem Duell-Modus fortfahren. Wenn du Peggle jetzt kaufst, kannst du das Spiel freischalten und dein Abenteuer fortsetzen!</String>
+  <String _locID="Close">Schließen</String>
+  <String _locID="Please enter your name to create a new user profile for storing high score data and game progress.">Gib deinen Namen ein, um ein neues Benutzerprofil zu erstellen, damit Highscore-Daten und Spielstände gespeichert werden können.</String>
+  <String _locID="Enter Your Name">Gib deinen Namen ein</String>
+  <String _locID="Name Conflict">Namenskonflikt</String>
+  <String _locID="Delete User?">Benutzer löschen?</String>
+  <String _locID="Delete">Löschen</String>
+  <String _locID="Page %d">Seite %d</String>
+  <String _locID="Your Best: ">Bestleistung: </String>
+  <String _locID="Master Challenges">Herausforderungen</String>
+  <String _locID="Wow! I've never seen a student with such natural talent!">Oh Mann! Ich habe noch nie ein solches Naturtalent gesehen!</String>
+  <String _locID="Sadly, your free lessons at the Peggle Institute are over. I hate to see such a promising student leave!">Leider ist die Frist für deinen kostenlosen Unterricht am Peggle-Institut abgelaufen. Ich sehe es nur ungern, wenn ein so vielversprechender Schüler uns verlässt!</String>
+  <String _locID="Between you and me, I think you were born to be a Peggle Master!">Mal so ganz unter uns: Ich halte dich für einen geborenen Peggle-Meister!</String>
+  <String _locID="Don't stop now, your Peggle adventure has only just begun!">Hör nicht auf. Dein Peggle-Abenteuer hat gerade erst begonnen!</String>
+  <String _locID="WHO ARE YOU?">WER BIST DU?</String>
+  <String _locID="Rename">Umbenennen</String>
+  <String _locID="Create New User">Neuen Benutzer erstellen</String>
+  <String _locID="(Create a New User)">(Neuen Benutzer erstellen)</String>
+  <String _locID="Host Public Match">Öffentl. Spiel hosten</String>
+  <String _locID="Host Private Match">Privates Spiel hosten</String>
+  <!-- Bjorn Levels -->
+  <String _locID="Peggleland">Peggle-land</String>
+  <String _locID="Slip and Slide">Pilz-Rutsche</String>
+  <String _locID="Bjorn's Gazebo">Björns Pavillon</String>
+  <String _locID="Das Bucket">Der Eimer</String>
+  <String _locID="Snow Day">Schnee Schippen</String>
+  <String _locID="\n\n\n\n\n\n\n\n\n\n\n\n\nYou have ^00FF00^10 SHOTS^oldclr^.\n\nHit all ^ff8800^25 ORANGE PEGS^oldclr^\nto get Fever and WIN!">\n\n\n\n\n\n\n\n\n\n\n\n\nTriff alle ^ff8800^25 ORANGEFARBENEN SPIELSTEINE,^oldclr^ um Fever auszulösen und zu GEWINNEN!\n\nDu hast ^00FF00^10 SCHÜSSE.^oldclr^\n</String>
+  <String _locID="Instructions">Anweisungen</String>
+  <String _locID="\n\n\n\n\n\n\n\n\n\n\n\n\nThis level has ^00FF00^BRICKS!^oldclr^\n\nClear the ^ff8800^ORANGE BRICKS^oldclr^ and\n^ff8800^ORANGE PEGS^oldclr^ to pass the level.">\n\n\n\n\n\n\n\n\n\n\n\n\nIn diesem Level gibt es ^00FF00^BLÖCKE^oldclr^!\n\nRäume die ^FF8800^ORANGEFARBENEN BLÖCKE^oldclr^ und die ^FF8800^ORANGEFARBENEN SPIELSTEINE^oldclr^ ab, um den Level abzuschließen.</String>
+  <String _locID="Hit the Bricks">Triff die Blöcke</String>
+  <String _locID="\n\n\n\n\n\n\n\n\n\n\n\n\n^00FF00^Green pegs^oldclr^ activate ^00ff00^MAGIC POWERS!^oldclr^\n\nThe first Magic Power is ^00ff00^SUPER GUIDE!^oldclr^\nIt lasts for the next three turns!">\n\n\n\n\n\n\n\n\n\n\n\n\n^00FF00^Grüne Spielsteine^oldclr^ aktivieren \n^00FF00^MAGISCHE KRÄFTE!^oldclr^\n\nDie erste magische Kraft heißt ^00FF00^SUPER-TIPP!^oldclr^\nSie wirkt über die nächsten drei Runden!</String>
+  <String _locID="Magic Peg!">Magischer Spielstein!</String>
+  <String _locID="\n\n\n\n\n\n\n\n\n\n\n\n\nThe ^FF66FF^PURPLE PEG^oldclr^ is worth big points!\n\nScore over ^FF66FF^25,000^oldclr^ points on\na shot to get a ^00ff00^Free Ball!^oldclr^">\n\n\n\n\n\n\n\n\n\n\n\n\nDer ^FF66FF^VIOLETTE SPIELSTEIN^oldclr^ ist jede Menge Punkte wert!\n\nErziele mehr als ^FF66FF^25.000^oldclr^ Punkte mit einem \nSchuss, um eine ^00FF00^Freikugel zu erhalten!^oldclr^</String>
+  <String _locID="Purple Point Peg">Violetter Spielstein</String>
+  <String _locID="The ball will head ^00ff00^where you click.^oldclr^\n\nYou can fine-tune your shot with the ^00ff00^mouse wheel^oldclr^ or ^00ff00^arrow keys.^oldclr^">Die Kugel bewegt sich in die Richtung, ^00FF00^in die du zielst.^oldclr^\n\nDu kannst die Zielgenauigkeit deines Schusses verfeinern, indem du den ^00FF00^linken/rechten Schalter^oldclr^ gedrückt hältst.</String>
+  <String _locID="Aiming">Zielen</String>
+  <String _locID="^22FFFF^A Brief Introduction to Peggle^oldclr^\n">^22FFFF^Eine kurze Einführung in Peggle^oldclr^\n</String>
+  <String _locID="Hi! I'm Bjorn, founder of the Peggle Institute.\n\nTen Peggle Masters are ready to teach you how to get the most out of your Peggle experience, and since I'm the boss, I get to go first!\n\n">Hi! Ich bin Björn, der Gründer des Peggle-Instituts.\n\nZehn Peggle-Meister sind bereit, dich zu lehren, wie du deine Peggle-Erfahrung optimieren kannst, und da ich der Chef bin, darf ich zuerst!\n</String>
+  <String _locID="The best way to learn is to jump right in, so let's begin!">Probieren geht über studieren, also fangen wir gleich an!</String>
+  <!-- Jimmy Levels -->
+  <String _locID="Birdy's Crib">Rotkehlchen</String>
+  <String _locID="Buffalo Wings">Büffel Flügel</String>
+  <String _locID="Skate Park">Skateboard-Park</String>
+  <String _locID="Spiral of Doom">Schneckenschreck</String>
+  <String _locID="Mr. Peepers">Herr Eule</String>
+  <String _locID="My ^00FF00^Multiball^oldclr^ pops an ^00FF00^extra ball^oldclr^ out of the green peg when you hit it!\n\nIt's radically amazing!">Meine ^00FF00^Multikugel^oldclr^ löst eine ^00FF00^Zusatzkugel^oldclr^ aus den grünen Spielsteinen heraus, wenn du sie triffst!\n\nDas ist wirklich erstaunlich!</String>
+  <String _locID="Multiball!">Multikugel!</String>
+  <String _locID="Hit the green peg on the ^00ff00^left side^oldclr^ to make the Multiball pop out on the ^00ff00^right side!^oldclr^\n\nThe opposite totally works too!">Triff den grünen Spielstein auf der ^00FF00^linken Seite,^oldclr^ um die Multikugel auf der ^00FF00^rechten Seite^oldclr^ herauszulösen!\n\nUmgekehrt funktioniert es genauso!</String>
+  <String _locID="Directional!">Richtungsweisend!</String>
+  <String _locID="The Multiball is so cool it gives you a super wicked extra chance to get a ^00FF00^Free Ball!^oldclr^  That rules!">Die Multikugel ist so cool, dass sie dir eine superfette Zusatzchance auf eine ^00FF00^Freikugel^oldclr^ verschafft! Voll krass!</String>
+  <String _locID="More Chances!">Mehr Chancen!</String>
+  <String _locID="The fewer ^ff8800^orange pegs^oldclr^ left, the more points you get!\n\nCheck the rad Fevermeter on the right-hand side of the board for the current ^00ff00^point multiplier!^oldclr^">Je weniger ^FF8800^orangefarbene Spielsteine^oldclr^ übrig bleiben, desto mehr Punkte erhältst du!\n\nAm Fever-Messer auf der rechten Seite des Spielfelds kannst du den aktuellen ^00FF00^Punktemultiplikator^oldclr^ ablesen!</String>
+  <String _locID="Point Multiplier!">Punktemultiplikator!</String>
+ 
+  <String _locID="Velocious Time!">Schnelle Zeit!</String>
+  <String _locID="^77ff77^Multiball Madness^oldclr^\n">^77ff77^Multikugel-Manie^oldclr^\n</String>
+  <String _locID="^ddffdd^Master: Jimmy Lightning^oldclr^\n">^ddffdd^Meister: Jimmy Blitz^oldclr^\n</String>
+  <String _locID="All right, a fresh student! Are you ready for Multiball? It's pretty extreme, but you look like you can handle it!\n\n">Sieh an, ein neuer Student! Bist du bereit für die Multikugel? Sie ist ziemlich extrem, aber du siehst so aus, als könntest du damit zurecht kommen!\n</String>
+  <String _locID="Use it early for mad points or hit both green pegs in one shot for some massively Multiballular action!\n\n">Benutze sie früh für irre viele Punkte oder triff beide grünen Spielsteine mit einem Schuss für massive Multikugel-Action!\n</String>
+  <String _locID="C'mon! Let's do it!">Komm schon! Hau rein!</String>
+  <!-- Kat Tut Levels -->
+  <String _locID="Scarab Crunch">Skarabäus</String>
+  <String _locID="Infinite Cheese">Ewiger Käse</String>
+  <String _locID="Ra Deal">Horusauge</String>
+  <String _locID="Croco-Gator Pit">Krokogrube</String>
+  <String _locID="The Fever Level">Fever-Anfall</String>
+  <String _locID="My ^00ff00^Magic Power^oldclr^ turns the Free Ball Bucket into a ^00ff00^Pyramid!^oldclr^  Hit the green peg to see it in action!">Meine ^00FF00^magische Kraft^oldclr^ verwandelt das Freikugelgefäß in eine ^00FF00^Pyramide!^oldclr^ Triff den grünen Spielstein, um dies in Aktion zu erleben!</String>
+  <String _locID="Pyramid Power">Pyramidenpower</String>
+  <String _locID="My Pyramid Power lasts ^00FF00^five turns!^oldclr^\n\nMeow!  That's a lot of turns!">Meine Pyramidenpower hält ^00FF00^fünf Runden^oldclr^ lang.\n\nMiau! Das ist ganz schön lange!</String>
+  <String _locID="Almost Eternity">Eine halbe Ewigkeit</String>
+  <String _locID="The ^00ff00^number above my head^oldclr^ tells you how many turns are left on my Magic Power.">Die ^00FF00^Zahl über meinem Kopf^oldclr^ sagt dir, wie viele Runden lang meine magische Kraft noch anhält.</String>
+  <String _locID="Power Duration">Kraftdauer</String>
+  <String _locID="I once thought nothing could beat ^00FF00^playing with a ball of yarn^oldclr^, but Peggle tops it.\n\nI'm keeping the yarn, though.  Yarn still hits the spot every so often.">Ich dachte einmal, nichts wäre schöner ^00FF00^als mit einem Wollknäuel zu spielen,^oldclr^ aber Peggle schlägt einfach alles.\n\nDie Wolle behalte ich aber trotzdem. Wolle kommt hin und wieder mal richtig gut.</String>
+  <String _locID="I Like Yarn!">Ich mag Wolle!</String>
+  <String _locID="I've got a fever, and the only cure is ^00FF00^Extreme Fever!^oldclr^  Ha Ha!  Get it?\n\nIt's ironic because the cure for my fever is actually more fever.">Ich habe Fieber und das einzige Mittel dagegen ist ^00FF00^Extreme Fever!^oldclr^ Ha ha! Verstehst du?\n\nDas ist ironisch, weil das Mittel gegen mein Fieber in noch mehr Fieber besteht.</String>
+  <String _locID="Fever!">Fever!</String>
+  <String _locID="^FFFF66^The Faces of the Pyramid^oldclr^\n">^FFFF66^Die Seiten der Pyramide^oldclr^\n</String>
+  <String _locID="^FFFFcc^Master: Kat Tut^oldclr^\n">^FFFFcc^Meister: Katz Tut^oldclr^\n</String>
+  <String _locID="Meow! I like yarn! But not as much as I like my Pyramid Power! It extends the edges of the Free Ball Bucket for extra bounces and last-second reprieves.\n\n">Miau! Ich mag Wolle! Aber nicht so sehr wie meine Pyramidenpower! Sie erweitert die Ränder des Freikugelgefäßes, sodass die Kugel öfter zurückprallt und in letzter Sekunde noch gerettet werden kann.\n\n</String>
+  <String _locID="It's subtle, but it can really help you out. Gaze with me into the Pyramid and I'll show you!">Das ist unauffällig, hilft dir aber wirklich weiter. Wirf mit mir einen Blick in die Pyramide, dann zeig ich es dir!</String>
+  <String _locID="C'mon! Hit 'Continue' and let's do this!">Komm schon! Wähle "Fortsetzen" und los geht's!</String>
+  <String _locID=" and let's do this!">&nbsp;und los geht's!</String>
+  <!-- Splork Levels -->
+  <String _locID="The Amoeban">Die Amöbe</String>
+  <String _locID="The Last Flower">Raumstation</String>
+  <String _locID="We Come In Peace">In Frieden Kommen</String>
+  <String _locID="Maid in Space">Roboterin Magd</String>
+  <String _locID="Family Eyes">Familien-Augen</String>
+  <String _locID="Blorp!  Powers are ^00ff00^Magical!^oldclr^\n\nHit ^00ff00^green peg^oldclr^ for ^00FF00^Space Blast^oldclr^ cosmic explodation!">Blorp! Die Kräfte sind ^00FF00^magisch!^oldclr^\n\nTriff den ^00FF00^grünen Spielstein,^oldclr^ um eine kosmische Explosion namens ^00FF00^Raumknall^oldclr^ auszulösen!</String>
+  <String _locID="Space Blast">Raumknall</String>
+ 
+ <String _locID="Speed Time">Zeit beschleunigen</String>
+  <String _locID="Greep!  Sometimes ^aaaaff^blue pegs^oldclr^ block good shots to ^ff8800^orange!^oldclr^\n\nHit ^AAAAFF^blues^oldclr^ to clear away the way!">Griep! Manchmal werden durch ^AAAAFF^blaue Spielsteine^oldclr^ gute Schüsse auf ^FF8800^orangefarbene Spielsteine^oldclr^ abgelenkt!\n\nTriff die ^AAAAFF^blauen,^oldclr^ um den Weg freizumachen!</String>
+  <String _locID="No Good Shot">Kein guter Schuss</String>
+  <String _locID="Gurp!  ^FF00FF^Purple peg^oldclr^ changes place after every shot!\n\nPoints are plenty if you catch ^ff00ff^purple peg^oldclr^ with Space Blast!">Görp! ^FF00FF^Der violette Spielstein^oldclr^ ändert nach jedem Schuss seine Position!\n\nEs gibt viele Punkte, wenn du den ^FF00FF^violetten Spielstein^oldclr^ mit Raumknall erwischst!</String>
+  <String _locID="Many Points">Viele Punkte</String>
+  <String _locID="Gloop!  Clear more ^ff8800^orange pegs^oldclr^ early on.\n\nFocus on single trickies last!">Gluup! Räume frühzeitig mehr ^FF8800^orangefarbene Spielsteine^oldclr^ weg.\n\nKonzentriere dich zuletzt auf einzelne schwierige Steine!</String>
+  <String _locID="Good Advising">Gute Beratung</String>
+  <String _locID="^7733FF^The Splendor of the Space Blast^oldclr^\n">^7733FF^Die Pracht des Raumknalls^oldclr^\n</String>
+  <String _locID="^ccaaFF^Master: Splork Sporkan^oldclr^\n">^ccaaFF^Meister: Splork Sporkan^oldclr^\n</String>
+  <String _locID="Greetings, aspiring Pegglenaut! My task is to expound on explodious Space Blast for furious fulguration and fabulous firework!\n\n">Ich grüße dich, aufstrebender Pegglenaut! Meine Aufgabe besteht darin, Erläuterungen über explosiven Raumknall für furiosen Funkenschlamassel und fabelhaftes Feuerwerk zu geben!\n</String>
+  <String _locID="Many pegs will be sparkily dismissed and points will accrue at the speed of shock! Set ocular eyes to 'See' and we shall launch our lesson!">Viele Spielsteine werden funkensprühend entfernt und der Punktestand explodiert! Stell die Okulare auf Sehen und die Lektion kann beginnen!</String>
+  <String _locID=" and we shall launch our lesson!">&nbsp;und die Lektion kann beginnen!</String>
+  <!-- Claude Levels -->
+  <String _locID="Pearl Clam">Perlmutt</String>
+  <String _locID="Insane Aquarium">Crazy Aquarium</String>
+  <String _locID="Tasty Waves">Große Wellen</String>
+  <String _locID="Our Favorite Eel">Aalles Bestens</String>
+  <String _locID="Love Story">Liebesgeschichte</String>
+  <String _locID="My Magic Power be ^00ff00^Flippers!^oldclr^\n\nAfter hitting the ^00FF00^green peg^oldclr^, click anywhere to flip 'em">Meine magische Kraft heißt ^00ff00^Flipper!^oldclr^\n\nWenn du den ^00FF00^grünen Spielstein^oldclr^ getroffen hast, kannst du die A-Taste drücken, um zu flippern!</String>
+  <String _locID="Flippers">Flipper</String>
+  <String _locID="Holy shell!  That fish be in your way!\n\n^00ff00^Hit him^oldclr^ to convince him to move!">Grundgütige Garnele!  Der Fisch ist im Weg!\n\n^00ff00^Triff ihn, ^oldclr^ um ihn zu vertreiben!</String>
+  <String _locID="Something Fishy">Fisch im Weg</String>
+  <String _locID="Oh yeah, these waves are ^00ff00^tricky!^oldclr^\n\n^00ff00^Take your time^oldclr^ and you'll do fine!">Ja, diese Wellen sind ^00ff00^vertrackt!^oldclr^\n\n^00ff00^Lass dir Zeit,^oldclr^ dann schaffst du das!</String>
+  <String _locID="Don't Flip Out">Nur nicht ausflippen</String>
+  <String _locID="You can keep your Flippers in the ^00ff00^flipped-up position^oldclr^ by holding down the ^00ff00^left mouse button!^oldclr^">Du kannst die Flipperhebel in der ^00ff00^angehobenen Position^oldclr^ halten, indem du die ^00ff00^A-Taste^oldclr^ gedrückt hältst.</String>
+  <String _locID="Flipper Control">Flippersteuerung</String>
+  <String _locID="You can get some tasty Flipper action by flipping the ball ^00ff00^backwards against the wall!^oldclr^">Du holst dir eindrucksvolle Flipper-Action, indem du die Kugel ^00ff00^zurück gegen die Wand beförderst!^oldclr^</String>
+  <String _locID="Wall Bounce">Wandabpraller</String>
+  <String _locID="^44bbDD^Flippers Keep it Going^oldclr^\n">^44bbDD^Immer schön weiterflippern^oldclr^\n</String>
+  <String _locID="^ccddFF^Master: Claude Lobster^oldclr^\n">^ccddFF^Meister: Claude Hummer^oldclr^\n</String>
+  <String _locID="Ahoy, mate! Claude 'ere from the deep ocean depths to deliver a double dose of fast Flipper action!\n\n">Ahoi, Matrose! Hier ist Claude, mit einer doppelten Dosis rasanter Flipper-Action!\n\n</String>
+  <String _locID="Lemme show ya a rope or two and soon you'll be flippin' balls back against the wall for extra points in no time!\n\n">Ich zeig' dir ein paar Tricks und bald wirst du die Kugeln für Extrapunkte von den Wänden abprallen lassen!\n</String>
+  <String _locID="No need to be shy. Dive on in!">Nur keine falsche Bescheidenheit. Tauch ein!</String>
+  <!-- Renfield levels -->
+  <String _locID="Waves">Spukhaus</String>
+  <String _locID="SpiderWeb">Spinnennetz</String>
+  <String _locID="Blockers">Kobra Flipper</String>
+  <String _locID="Baseball">Fledermaus</String>
+  <String _locID="Vermin">Spuk Gesicht</String>
+  <String _locID="My Magic Power is ^00ff00^Spooky Ball.^oldclr^\n\nWhen you hit the ^00FF00^green peg^oldclr^, the ball will spookily go around the screen twice!">Meine magische Kraft heißt ^00FF00^Geisterkugel.^oldclr^\n\nWenn du den ^00FF00^grünen Spielstein triffst,^oldclr^ bewegt sich die Kugel wie von Geisterhand zweimal um den Bildschirm!</String>
+  <String _locID="Spooky Ball">Geisterkugel</String>
+  <String _locID="A Spooky Ball goes out the ^00FF00^bottom^oldclr^ and ^00ff00^reappears at the top!^oldclr^\n\nI know, it defies all logic. That's what makes it so spooky!">Eine Geisterkugel verlässt ^00FF00^unten^oldclr^ den Bildschirm und ^00FF00^kommt oben wieder herein!^oldclr^\n\nIch weiß, dass das jeder Logik widerspricht. Das macht es ja so unheimlich!</String>
+  <String _locID="Eerie Effect">Unheimlicher Effekt</String>
+  <String _locID="Yikes!  ^00FF00^Watch out^oldclr^ for those five bumpers on the cobra!">Igitt! ^00FF00^Achte auf^oldclr^ die fünf Bumper auf der Kobra!</String>
+  <String _locID="Cobra Bumpers">Kobra-Bumper</String>
+  <String _locID="Watch out!  That wall of ^AAAAFF^blue pegs^oldclr^ makes this level a challenge!\n\nSpooky Ball can help.">Pass auf! Die Wand aus ^AAAAFF^blauen Spielsteinen^oldclr^ macht diesen Level zu einer Herausforderung!\n\nDie Geisterkugel kann dir helfen.</String>
+  <String _locID="Blue Barrier">Blaue Barriere</String>
+  <String _locID="The Spooky Ball comes out the top of the board at the ^00ff00^same spot^oldclr^ as it left the bottom.">Die Geisterkugel erscheint am oberen Rand des Spielfelds an ^00FF00^derselben Stelle,^oldclr^ an der sie es unten verlassen hat.</String>
+  <String _locID="Terrifying Technique">Alarmierende Technik</String>
+  <String _locID="^FF9900^The Mysteries of the Spooky Ball^oldclr^\n">^FF9900^Die Geheimnisse der Geisterkugel^oldclr^\n</String>
+  <String _locID="^FFccaa^Master: Renfield Pumpkin^oldclr^\n">^FFccaa^Meister: Casper Kürbis^oldclr^\n</String>
+  <String _locID="Why, hello there! My name is Renfield. Behind me is my valet, Eyegor. Together we will demonstrate the space-bending qualities of the Spooky Ball.\n\n">Ja hallöchen! Ich heiße Casper. Hinter mir steht mein Kammerdiener, Augor. Gemeinsam werden wir die raumkrümmenden Eigenschaften der Geisterkugel demonstrieren.\n</String>
+  <String _locID="Don't be alarmed! Used with care, the Spooky Ball can earn points like you've never imagined. Let's try it!">Keine Panik! Mit Bedacht eingesetzt, kann dir die Geisterkugel mehr Punkte einbringen, als du dir vorstellen kannst. Probieren wir's aus!</String>
+  <!-- Tula Levels -->
+  <String _locID="Holland Oats">Windmühlen Str</String>
+  <String _locID="I Heart Flowers">Tulpenzeit</String>
+  <String _locID="Working from Home">Heimarbeit</String>
+  <String _locID="70 and Sunny">Sonnig und Sanft</String>
+  <String _locID="My Magic Power is ^00FF00^Flower Power!^oldclr^\n\nIt lights up ^FF8800^orange pegs!^oldclr^  So pretty!">Meine magische Kraft heißt ^00FF00^Blumenkraft!^oldclr^\n\nSie bringt ^FF8800^orangefarbene Spielsteine^oldclr^ zum Leuchten! Wunderhübsch!</String>
+  <String _locID="Flower Power">Blumenkraft</String>
+  <String _locID="Flower Power lights up ^00FF00^one-fifth^oldclr^ of the remaining ^FF8800^orange pegs!^oldclr^\n\nThat means the sooner you use it, the more pegs you'll get!">Durch Blumenkraft wird ^00FF00^ein Fünftel^oldclr^ der verbleibenden ^FF8800^orangefarbenen Spielsteine^oldclr^ erleuchtet!\n\nDas bedeutet, je früher du sie einsetzt, desto mehr Spielsteine werden erfasst!</String>
+  <String _locID="Power Hour">Sternstunde</String>
+  <String _locID="The Flower Power lights up the ^00ff00^closest^oldclr^ orange pegs.\n\nIt's like a ^00ff00^happy little bouquet^oldclr^ right there on the board!">Durch Blumenkraft werden die ^00FF00^nächstgelegenen^oldclr^ orangefarbenen Spielsteine erleuchtet.\n\nDas ist wie ein ^00FF00^lustiger kleiner Blumenstrauß^oldclr^ mitten auf dem Spielfeld!</String>
+  <String _locID="Blossom Bound">Blumen im Sinn</String>
+  <String _locID="I think it's really important to be ^00ff00^environmentally aware.^oldclr^\n\nThat's why I'll only drive a car made of ^00ff00^imaginary magical bricks!^oldclr^">Meiner Meinung nach ist ^00FF00^Umweltbewusstsein^oldclr^ sehr wichtig.\n\nDarum würde ich nur Autos aus ^00FF00^imaginären Zauberblöcken^oldclr^ fahren!</String>
+  <String _locID="Tula's Ride">Tulas Fahrt</String>
+  <String _locID="I don't have any ^00ff00^tips^oldclr^ or ^00ff00^advice^oldclr^ for you this time!\n\nI just hope you're having fun!">Diesmal habe ich keine ^00FF00^Tipps^oldclr^ oder ^00FF00^Ratschläge^oldclr^ für dich!\n\nIch hoffe nur, dass du Spaß hast!</String>
+  <String _locID="Time to Relax">Ausruhen</String>
+  <String _locID="^FF44ff^Grow with the Flower Power^oldclr^\n">^FF44ff^Entfaltung durch Blumenkraft^oldclr^\n</String>
+  <String _locID="^FFccff^Tula Sunflower^oldclr^\n">^FFccff^Meister:Tula Sonnenblume^oldclr^\n</String>
+  <String _locID="Such a sunny day! What? You say it's raining? Well, even a rainy day can be sunny with the right perspective!\n\n">Was für ein sonniger Tag! Was? Du sagst, es regnet? Naja, auch ein regnerischer Tag kann mit der richtigen Einstellung sonnig sein!\n</String>
+  <String _locID="I'm Tula, and I'm thrilled that I get to share my Flower Power with you! It's so helpful, the way it lights up orange pegs every time. Lots of folks say it's their favorite. I hope it'll be yours! Let's find out!">Ich bin Tula, und freue mich, meine Blumenkraft mit dir zu teilen! Sie ist beliebt und hilfreich, weil sie orange-\nfarbene Spielsteine zum Leuchten bringt. Ich hoffe, sie wird zu deiner Lieblingskraft! Finden wir es heraus!</String>
+  <!-- Warren Levels -->
+  <String _locID="Win a Monkey">Lustiger Affe</String>
+  <String _locID="Dog Pinball">Flipperhund</String>
+  <String _locID="Spin Again">Kirmes Spinnrad</String>
+  <String _locID="Roll 'em">Würfelspiel</String>
+  <String _locID="Five of a Kind">Fünf auf einmal</String>
+  <String _locID="Anything can happen when you take a ^00FF00^Lucky Spin!^oldclr^\n\nMaybe points, maybe a Free Ball, or maybe even the ^00ff00^Magic Hat!^oldclr^">Alles ist möglich, wenn du am ^00FF00^Glücksrad^oldclr^ drehst!\n\nDu erhältst Punkte, eine Freikugel oder vielleicht sogar den\n^00FF00^Zauberhut^oldclr^ !</String>
+  <String _locID="Lucky Spin">Glücksrad</String>
+  <String _locID="Personally, whenever I spin I'm rooting for the ^00FF00^Magic Hat.^oldclr^\n\nIt's a little hat that ^00ff00^lights up any peg it touches!^oldclr^">Wenn ich drehe, hoffe ich immer auf den ^00FF00^Zauberhut^oldclr^.\n\nDas ist ein kleiner Hut, der ^00FF00^alle Spielsteine erleuchtet, die er berührt^oldclr^ !</String>
+  <String _locID="Cap of Destiny">Mütze des Schicksals</String>
+  <String _locID="The ^00FF00^Triple Score^oldclr^ triples your score for the shot!\n\nOkay, sure, that's obvious.  But did you know it lasts for ^00ff00^two turns?^oldclr^  Well, now you do!">^00FF00^Punktzahl Verdreifachung^oldclr^ verdreifacht die Punkte deines Schusses!\n\nNaja, ist schon irgendwie klar. Aber wusstest du, dass die Wirkung ^00FF00^zwei Runden^oldclr^ lang anhält? Nun, jetzt weißt du es!</String>
+  <String _locID="Six Times the Love">Sechsmal die Liebe</String>
+  <String _locID="Lucky Spin is so lucky that it gives you a chance to get any other ^00ff00^Magic Power!^oldclr^\n\nNow ^00ff00^THAT'S^oldclr^ lucky!">Das Glücksrad bringt so viel Glück, dass es dir die Chance auf eine weitere ^00FF00^magische Kraft^oldclr^ gibt!\n\nAlso wenn ^00FF00^DAS^oldclr^ kein Glück ist!</String>
+  <String _locID="Could Be Anything">Alles ist möglich</String>
+  <String _locID="If Triple Score is active you only need around ^00FF00^8,400^oldclr^ points on a shot to get a ^00FF00^Free Ball!^oldclr^\n\nThat's Lucky Spin for you.  It pays and pays and pays!">Wenn ^00FF00^Punktzahl verdreifachen^oldclr^ aktiviert ist, brauchst du nur ^00FF00^8.400^oldclr^ Punkte, um eine ^00FF00^Freikugel^oldclr^ zu erhalten!\n\nDas bedeutet das Glücksrad für dich. Es zahlt sich immer wieder aus!</String>
+  <String _locID="Triple for the Win">Verdreifacht!</String>
+  <String _locID="^FF0000^Lucky Spin for the Win^oldclr^\n">^FF0000^Glücksrad auf Erfolg^oldclr^\n</String>
+  <String _locID="^FFAAAA^Master: Warren Rabbit^oldclr^\n">^FFAAAA^Meister: Werner Kaninchen^oldclr^\n</String>
+  <String _locID="Step right up! Do you feel lucky? Really lucky? How about SUPER lucky? Then you came to the right hare!\n\n">Tritt näher! Hast du oft Glück? Bist du ein richtiger Glückspilz? Möchtest du ein RIESENGLÜCKSPILZ sein? Dann bist du beim richtigen Hasen gelandet!\n</String>
+  <String _locID="Lucky Spin is the Magic Power for folks who like to take a chance. Free Balls, Triple Scores, Magic Hats... all these and more can be yours! Let's spin!">Glücksrad ist die magische Kraft für Menschen, die gerne ein Risiko eingehen. Freikugel, Punkte verdreifachen, Zauberhüte ... all diese und andere Kräfte können dir gehören! Drehen wir!</String>
+  <!-- Cinderbottom Levels -->
+  <String _locID="The Love Moat">Burggraben</String>
+  <String _locID="Doom with a View">Schönes Blick</String>
+  <String _locID="Rhombi">Rhomben</String>
+  <String _locID="9 Luft Balloons">9 Luftballons</String>
+  <String _locID="Twisted Sisters">Alte Bäume</String>
+  <String _locID="Strike the ^00FF00^green peg^oldclr^ to activate the ^00FF00^Fireball^oldclr^ on your next turn!\n\nThe Fireball ^00ff00^burns a path^oldclr^ through the board. Test its mighty power for yourself!">Triff den ^00FF00^grünen Spielstein,^oldclr^ um in der nächsten Runde die ^00FF00^Feuerkugel^oldclr^ zu aktivieren!\n\nDie Feuerkugel ^00FF00^brennt eine Schneise^oldclr^ durch das Spielfeld. Überzeuge dich selbst von ihrer mächtigen Kraft!</String>
+  <String _locID="Fireball">Feuerkugel</String>
+  <String _locID="Observe, my student, that the Free Ball Bucket is ^00ff00^capped^oldclr^ when the Fireball is active.\n\nThus, a well-timed shot will ^00ff00^bounce off the cap^oldclr^ and hit more pegs.">Beachte, mein Schüler, dass das Freikugelgefäß ^00FF00^verschlossen ist,^oldclr^ wenn die Feuerkugel aktiv ist.\n\nEin gut abgepasster Schuss kann also ^00FF00^vom Deckel abprallen^oldclr^ und weitere Spielsteine treffen.</String>
+  <String _locID="Bucket Bounce">Eimer Knall</String>
+  <String _locID="You begin to see the ^00ff00^fearsome strength of the Fireball.^oldclr^\n\nDo not let its power tempt you into the error of pride.  The flame serves only the virtuous.">Allmählich dürfte dir die ^00FF00^beeindruckende Stärke der Feuerkugel bewusst werden.^oldclr^ \n\nLass dich durch ihre Macht jedoch nicht zum Hochmut verführen. Die Flamme dient nur dem Tugendhaften.</String>
+  <String _locID="Moral Responsibility">Moralische Haftung</String>
+  <String _locID="^00FF00^Be cautious.^oldclr^ Even with the flame at your command, victory will not come easily.\n\nI have seen strong men weep in failure.  Be not like them.">^00FF00^Sieh dich vor.^oldclr^ Auch wenn du die Flamme beherrschst, wird der Sieg nicht leicht sein.\n\nIch habe schon starke Männer bei ihrem Versagen weinen sehen. Nimm dir kein Beispiel an ihnen.</String>
+  <String _locID="Lordly Advice">Herrschaftlicher Rat</String>
+  <String _locID="Your mastery greatly pleases me, my student.\n\nFew are those who dare test themselves, fewer still prevail.">Deine Lernfähigkeit beeindruckt mich, mein Schüler.\n\nNur wenige wagen es, sich zu prüfen, weniger noch bestehen.</String>
+  <String _locID="Good Show">Gute Show</String>
+  <String _locID="^00FF00^The Awesome Force of the Fireball^oldclr^\n">^00FF00^Die beeindruckende Macht der Feuerkugel^oldclr^\n</String>
+  <String _locID="^AAFFAA^Master: Lord Cinderbottom^oldclr^\n">^AAFFAA^Meister: Lord Ascherich^oldclr^\n</String>
+  <String _locID="I am Lord Cinderbottom of the Order of the Flame, and it is my privilege to reveal to you the Fireball, fiercest of Peggle Magic Powers.\n\n">Ich bin Lord Ascherich vom Orden der Flamme und es ist mein Privileg, euch die Feuerkugel vorzustellen, die machtvollste der magischen Kräfte von Peggle.\n</String>
+  <String _locID="The Fireball burns through the board with ferocious force. If you bounce it off the Free Ball Bucket, your supremacy will be assured. Your training begins... NOW!">Die Feuerkugel brennt sich mit ungezügelter Kraft durch das Spielfeld. Wenn sie vom Freikugelgefäß zurückprallt, ist deine Überlegenheit gesichert. Deine Ausbildung beginnt ... JETZT!</String>
+  <!-- Hu Levels -->
+  <String _locID="Spin Cycle">Ewiger Himmel</String>
+  <String _locID="The Dude Abides">Kegelmeister</String>
+  <String _locID="When Pigs Fly">Schweine fliegen!</String>
+  <String _locID="Yang, Yin">Yin und Yang</String>
+  <String _locID="Zen Frog">Zen Frosch</String>
+  <String _locID="It is a truth that if the ^00ff00^green peg^oldclr^ is struck, you will be blessed with ^00ff00^Zen Ball^oldclr^ for your next turn.\n\nZen Ball seeks ^00ff00^harmony^oldclr^ and ^00ff00^goodness^oldclr^ in all things.  Ommm...">Wenn der ^00FF00^grüne Spielstein^oldclr^ getroffen wird, steht dir in der nächsten Runde die ^00FF00^Zenkugel^oldclr^ zur Verfügung.\n\nDie Zenkugel strebt in allen Dingen nach ^00FF00^Harmonie^oldclr^ und ^00FF00^Güte.^oldclr^ Ommm ...</String>
+  <String _locID="Zen Ball">Zenkugel</String>
+  <String _locID="In life there are many ^00ff00^choices.^oldclr^ Some are better than others.\n\nZen Ball achieves oneness with Peggle and ^00ff00^improves the shot^oldclr^ you were going to take.">Im Leben gibt es viele ^00FF00^Wahlmöglichkeiten.^oldclr^ Einige davon sind besser als andere.\n\nDie Zenkugel wird eins mit Peggle und ^00FF00^präzisiert deinen nächsten Schuss.^oldclr^</String>
+  <String _locID="The Right Path">Der rechte Weg</String>
+  <String _locID="Zen Ball works best when it has ^00FF00^lots of options!^oldclr^\n\nYou can open these options to Zen Ball by aiming for a ^00ff00^peg^oldclr^ or the ^00ff00^corner of a brick.^oldclr^">Die Zenkugel funktioniert am besten, wenn sie über ^00FF00^viele Optionen^oldclr^ verfügt!\n\nDu kannst der Zenkugel Optionen eröffnen, indem du auf einen ^00FF00^Spielstein^oldclr^ oder die Ecke eines ^00FF00^Blockes^oldclr^ zielst.</String>
+  <String _locID="Freedom is Best">Freiheit ist am besten</String>
+  <String _locID="Zen Ball is ^00ff00^not all-powerful.^oldclr^  It can only ^00ff00^nudge your shot angle^oldclr^ in a good direction.\n\nBut that nudge is usually enough!">Die Zenkugel ist ^00FF00^nicht allmächtig.^oldclr^ Sie kann lediglich ^00FF00^deinem Schusswinkel einen Anstoß in die^oldclr^ richtige Richtung geben.\n\nAber dieser Anstoß allein genügt meistens!</String>
+  <String _locID="Butterfly Effect">Schmetterlingseffekt</String>
+  <String _locID="The power of Zen Ball is to reveal your ^00FF00^true potential!^oldclr^\n\nEvery ball can be a Zen Ball!">Die Macht der Zenkugel besteht darin, dir dein ^00FF00^wahres Potenzial^oldclr^ zu erschließen.\n\nJede Kugel kann eine Zenkugel sein!</String>
+  <String _locID="Zen Potential">Zenpotenzial</String>
+  <String _locID="^8888FF^The Way of the Zen Ball^oldclr^\n">^8888FF^Der Weg der Zenkugel^oldclr^\n</String>
+  <String _locID="^ddddFF^Master: Master Hu^oldclr^\n">^ddddFF^Meister: Meister Hu^oldclr^\n</String>
+  <String _locID="Hoo! Who? Hu!\n\n">Huu! Häh? Hu!\n</String>
+  <String _locID="Yes, I am Hu, called Master Hu by some. Wander with me now as I hint at the mindful truths of the Zen Ball.\n\n">Ja, ich bin Hu, von manchen auch Meister Hu genannt. Mach dich mit mir auf den Weg, ich werde dir einige Hinweise über die bewusstseinserweiternden Wahrheiten der Zenkugel geben. </String>
+  <String _locID="Our journey will take us to where we are meant to be. Or maybe next door. Close enough.">Unsere Reise wird uns an unseren Bestimmungsort führen. Oder vielleicht auch nach nebenan. Ganz in der Nähe.</String>
+  <String _locID="Paw Reader">Hündchen</String>
+  <String _locID="End of Time">Ende der Zeit</String>
+  <String _locID="Billions &amp; Billions">Abermilliarden</String>
+  <String _locID="Don't Panic">Keine Panik</String>
+  <String _locID="Beyond Reason">Unvernünftig</String>
+  <String _locID="One!">Eins!</String>
+  <String _locID="Two!">Zwei!</String>
+  <String _locID="Three!">Drei!</String>
+  <String _locID="Four!">Vier!</String>
+  <String _locID="Five!">Fünf!</String>
+  <String _locID="^22FFFF^The True Test of a Master^oldclr^\n">^22FFFF^Die wahre Prüfung eines Meisters^oldclr^\n</String>
+  <String _locID="^BBFFFF^Master: Bjorn Unicorn^oldclr^\n">^BBFFFF^Meister: Björn Einhörn^oldclr^\n</String>
+  <!-- Adventure Ending Credits -->
+  <String _locID="Well done! You have completed the Peggle Institute's undergraduate program with determination and flair!\n\n">Gut gemacht! Du hast das Studienprogramm des Peggle Instituts mit Entschlossenheit und Eleganz absolviert!\n\n</String>
+  <String _locID="All that remains is the final exam. These levels will test your mettle, but you may choose any Master to help in your quest. I'm sure you'll do great. Don't screw it up!">Der letzte Schritt ist die Abschlussprüfung. In diesen Leveln wird dein Durchhaltevermögen getestet, du kannst aber jeden Meister um Hilfe bitten. Du wirst das bestimmt großartig machen. Vermassle es nicht!</String>
+  <String _locID="Congratulations!">Herzlichen Glückwunsch!</String>
+  <String _locID="You have beaten Adventure!">Du hast das Abenteuer bewältigt!</String>
+  <String _locID="This means that you are now a">Das bedeutet, dass du nun ein </String>
+  <String _locID="Certified Peggle Master!">diplomierter Peggle-Meister bist! </String>
+  <String _locID="But wait!  There are still">Aber warte einen Moment!  Es gibt immer noch</String>
+  <String _locID="higher ranks to attain!">höhere Ränge, die du erreichen kannst!</String>
+  <String _locID="Beat all of the Peggle">Bestehe alle Peggle-</String>
+  <String _locID="Challenges to obtain the">Herausforderungen, um den Rang eines</String>
+  <String _locID="rank of Peggle Grand Master!">Peggle-Großmeisters zu erlangen!</String>
+  <String _locID="...">...</String>
+  <String _locID="Now for the most important">Und nun zum wichtigsten</String>
+  <String _locID="part of the game!  That's right.">Teil des Spiels!  Ja genau.</String>
+  <String _locID="It's time for the credits!">Es ist Zeit für den Abspann!</String>
+  <String _locID="PRODUCER">PRODUZENT</String>
+  <String _locID="Sukhbir Sidhu">Sukhbir Sidhu</String>
+  <String _locID="PROGRAMMING">PROGRAMMIERUNG</String>
+  <String _locID="Brian Rothstein">Brian Rothstein</String>
+  <String _locID="Eric Tams">Eric Tams</String>
+  <String _locID="ART">DESIGN</String>
+  <String _locID="Walter Wilson">Walter Wilson</String>
+  <String _locID="Marcia Broderick">Marcia Broderick</String>
+  <String _locID="Tysen Henderson">Tysen Henderson</String>
+  <String _locID="WRITING">Schreibt</String>
+  <String _locID="Stephen Notley">Stephen Notley</String>
+  <String _locID="POPCAP FRAMEWORK">POPCAP FRAMEWORK</String>
+  <String _locID="Brian Fiete">Brian Fiete</String>
+  <String _locID="David Parton">David Parton</String>
+  <String _locID="MUSIC AND SOUNDS">MUSIK UND SOUND</String>
+  <String _locID="Somatone Productions">Somatone Productions</String>
+  <String _locID="Matthew Johnston">Matthew Johnston</String>
+  <String _locID="QA MANAGER">MANAGER QUALITÄTSSICHERUNG</String>
+  <String _locID="Shawn Conard">Shawn Conard</String>
+  <String _locID="QA TESTERS">TESTER</String>
+  <String _locID="Isaac Aubrey (lead)">Isaac Aubrey (Leiter)</String>
+  <String _locID="Michael Guillory">Michael Guillory</String>
+  <String _locID="Adam MacDonnell">Adam MacDonnell</String>
+  <String _locID="Michael Racioppi">Michael Racioppi</String>
+  <String _locID="Ty Roberts">Ty Roberts</String>
+  <String _locID="Chad Zoellner">Chad Zoellner</String>
+  <String _locID="SPECIAL THANKS">BESONDEREN DANK AN</String>
+  <String _locID="John Vechey">John Vechey</String>
+  <String _locID="Jason Kapalka">Jason Kapalka</String>
+  <String _locID="Ben Lyon">Ben Lyon</String>
+  <String _locID="Shanon Lyon">Shanon Lyon</String>
+  <String _locID="Sergio Lobato">Sergio Lobato</String>
+  <String _locID="Ed Allard">Ed Allard</String>
+  <String _locID="Eric Pitcock">Eric Pitcock</String>
+  <String _locID="BETA TESTERS">BETA-TESTER</String>
+  <String _locID="(list goes here)">(list goes here)</String>
+  <String _locID="Thanks to all our beta">Danke an alle Beta-Tester</String>
+  <String _locID="testers for their">für ihr wertvolles</String>
+  <String _locID="valuable feedback!">Feedback!</String>
+    <!-- Tips -->
+  <String _locID="Clear blue pegs out of the way to get to orange pegs.">Räume blaue Spielsteine aus dem Weg, um die orange-farbenen Spielsteine freizulegen.</String>
+  <String _locID="The ball will head to the exact position of your mouse cursor when you fire.">Die Kugel bewegt sich beim Schuss genau in Richtung der Position deines Schusszeigers.</String>
+  <String _locID="Aiming for a higher orange peg is usually a good strategy since you might hit the lower ones later on in the shot.">Auf höher gelegene orangefarbene Spielsteine zu zielen ist meist eine gute Strategie, da mit demselben Schuss auch noch tiefer gelegene getroffen werden können.</String>
+  <String _locID="Sometimes you can get a hard to reach peg by bouncing off the wall.">Manchmal kannst du einen schwer zugänglichen Spielstein erreichen, indem du die Wand als Bande benutzt.</String>
+  <String _locID="Use the mouse wheel or arrow keys to aim more precisely.">Halte den linken/rechten Schalter gedrückt, um deine Zielgenauigkeit zu verfeinern.</String>
+  <String _locID="Hold down the right mouse button to speed up time.  This is helpful when waiting for a specific shot.">Halte die X-Taste gedrückt, um die Zeit zu beschleunigen.  Das ist hilfreich, wenn du auf einen bestimmten Schuss wartest.</String>
+  <String _locID="If you have enough balls left, it's easier to spend a shot clearing a blue peg rather than trying a crazy bank shot.">Wenn du genügend Kugeln übrig hast, ist es leichter zunächst einen blauen Spielstein zu entfernen, statt einen komplizierten Bandenschuss zu versuchen.</String>
+  <String _locID="You're awarded 10,000 points per remaining ball in the Ball-O-Tron after beating a level.">Für jede nach Abschluss eines Levels im Ball-O-Tron verbleibende Kugel erhältst du 10.000 Punkte.</String>
+  <String _locID="You're awarded a Free Ball for scoring over 25,000 points on a shot.">Du erhältst eine Freikugel, wenn du mit einem Schuss mehr als 25.000 Punkte erzielst.</String>
+  <String _locID="You're awarded two Free Balls for scoring over 75,000 points on a shot and three Free Balls for scoring over 125,000 points.">Du erhältst zwei Freikugeln, wenn du mit einem Schuss mehr als 75.000 Punkte erreichst, und drei Freikugeln bei mehr als 125.000 Punkten.</String>
+  <String _locID="When pegs are worth 10x, you can score over 25,000 points by hitting the purple peg and at least four other pegs.">Wenn die Spielsteine das 10-Fache wert sind, kannst du mehr als 25.000 Punkte erreichen, indem du den violetten Spielstein und mindestens vier weitere Spielsteine triffst.</String>
+  <String _locID="The total score for a shot is equal to the pegs' values times the number of pegs hit.">Die Gesamtpunktzahl für einen Schuss entspricht dem Produkt aus den jeweiligen Werten der Spielsteine und der Anzahl der getroffenen Spielsteine.</String>
+  <String _locID="If you have extra balls left near the end of a level, try some crazy shots to improve your Peggle skills!">Wenn du zum Ende eines Levels Zusatzkugeln übrig hast, probiere einige verrückte Schüsse aus, um deine Peggle-Fähigkeiten zu verbessern!</String>
+  <String _locID="You can try to get a Free Ball on every turn by estimating where the ball will land and timing the Free Ball Bucket accordingly.  You won't get it every time, but it can't hurt!">Du kannst in jeder Runde versuchen, eine Freikugel zu erhalten, indem du schätzt, wo die Kugel landen wird und das Freikugelgefäß entsprechend abpasst. Das wird nicht jedes Mal klappen, kann aber nicht schaden!</String>
+  <String _locID="Peg values go up as the number of orange pegs decreases.  The Fever Meter on the right indicates the current point multiplier.">Die Spielsteinwerte steigen an, je weniger orangefarbene Spielsteine übrig sind. Der Fever-Messer auf der rechten Seite zeigt den aktuellen Punktemultiplikator an.</String>
+  <String _locID="Clear all of the pegs on a level to get\nUltra Extreme Fever!">Räume alle Spielsteine eines Levels ab, um \nUltra Extreme Fever zu bekommen!</String>
+  <String _locID="The Long Shot Bonus is awarded when you bounce from a non-blue peg to another non-blue peg far away at the start of a shot.">Der Weitschussbonus wird vergeben, wenn die Kugel am Anfang eines Schusses von einem nicht blauen Spielstein zu einem anderen, weit entfernt liegenden nicht blauen Spielstein abprallt.</String>
+  <String _locID="The Orange Attack Bonus is awarded for hitting a lot of orange pegs on one shot.">Der Orange-Angriffsbonus wird vergeben, wenn du mit einem Schuss viele orangefarbene Spielsteine triffst.</String>
+  <String _locID="The Skill Shot Bonus is awarded for getting a Free Ball after hitting only one peg.">Der Sonntagsschussbonus wird vergeben, wenn du eine Freikugel erhältst, nachdem du nur einen Spielstein getroffen hast.</String>
+  <String _locID="Shows which way your ball will bounce!">Zeigt an, in welche Richtung deine Kugel abprallt!</String>
+  <!-- Bjorn Strings -->
+  <String _locID="Bjorn">Björn Einhörn</String>
+  <String _locID="Use the Super Guide to aim for an orange peg so that the bounce goes into the free ball bucket.">Ziele mithilfe des Super-Tipps so auf einen orangefarbenen Spielstein, dass der Abpraller im Freikugelgefäß landet.</String>
+  <String _locID="The Super Guide lasts three turns.  Look at the little number above Bjorn's head to see the number of turns left.">Die Super-Tipp dauert drei Runden. An der kleinen Zahl über Björns Kopf siehst du die Anzahl der verbleibenden Runden.</String>
+  <String _locID="Use the mouse wheel or arrow keys to more precisely aim the Super Guide.">alte den linken/rechten Schalter gedrückt, um deine Zielgenauigkeit zu verfeinern</String>
+  <String _locID="Hitting the green peg while you have the Super Guide adds two more turns to its duration.">Wenn du während des Super-Tipps den grünen Spielstein triffst, wird die Wirkungsdauer um drei Runden verlängert.</String>
+  <String _locID="Use the Super Guide to hit the purple peg after getting fever!">Ziele nach Ausbruch des Fevers mithilfe des Super-Tipps auf den violetten Spielstein!</String>
+  <String _locID="Use the Super Guide to aim for the 100,000 point hole during fever!">Ziele während des Fevers mithilfe des Super-Tipps auf das 100.000-Punkte-Loch!</String>
+  <String _locID="Use the Super Guide to get an easy Long Shot!">Nutze die Super-Tipp für einen einfachen Weitschuss!</String>
+  <!-- Jimmy Strings -->
+  <String _locID="Throws another ball into the mix!">Bringt eine weitere Kugel ins Spiel!</String>
+  <String _locID="Hit the green peg on the left to make the multiball go right and vice versa.">Triff den grünen Spielstein auf der linken Seite, um die Multikugel nach rechts springen zu lassen und umgekehrt.</String>
+  <String _locID="Get two balls in the bucket in one shot for Freeball Frenzy!">Bugsiere mit einem Schuss zwei Kugeln in das Gefäß, um den Freikugel-Wahn auszulösen!</String>
+  <String _locID="Each multiball gives you another chance at getting a ball in the free ball bucket!">Mit jeder Multikugel hast du eine weitere Chance, eine Kugel in das Freikugelgefäß zu bugsieren.</String>
+  <String _locID="Get a multiball during fever for Multiball Madness!">Hol dir während des Fevers eine Multikugel, um eine Multikugel-Manie auszulösen!</String>
+  <String _locID="Get the multiball and the purple peg on the same turn for massive point possiblities!">Schnapp dir die Multikugel und den violetten Spielstein in einer Runde, um massive Punktzuwächse zu ermöglichen!</String>
+  <!-- Kat Tut Strings -->
+  <String _locID="Attaches an ancient pyramid to the ball bucket!">Befestigt eine antike Pyramide am Kugelgefäß!</String>
+  <String _locID="The Pyramid lasts five turns.  Look at the little number above Kat Tut's head to see the number of turns left.">Die Pyramidenpower hält fünf Runden lang an.  An der kleinen Zahl über Katz Tuts Kopf siehst du die Anzahl der verbleibenden Runden.</String>
+  <String _locID="Hitting the green peg while you have the Pyramid adds five more turns to its duration.">Wenn du während der Pyramidenpower den grünen Spielstein triffst, wird ihre Dauer um fünf Runden verlängert.</String>
+  <String _locID="Use the Pyramid to help get low hanging pegs with additional bounces.">Nutze die Pyramidenpower, um tief liegende Spielsteine mit zusätzlichen Abprallern zu treffen.</String>
+  <String _locID="The Pyramid powerup lasts a long time and can potentially give you many free balls.">Die Pyramidenpower hält lange an und kann dir viele Freikugeln ermöglichen.</String>
+  <!-- Splork Strings -->
+  <String _locID="Splork">Splork</String>
+  <String _locID="Uses super advanced alien technology to light up all nearby pegs!">Bringt durch fortschrittliche Alien-Technologie alle Spielsteine in der Nähe zum Leuchten!</String>
+  <String _locID="The Nuclear Blast Bonus is awarded for using one Space Blast to trigger another Space Blast.">Der Nuklearexplosionsbonus wird für das Auslösen zweier Raumknalle in einer Runde vergeben.</String>
+  <!-- Claude Strings -->
+  <String _locID="Claude">Claude</String>
+  <String _locID="Lets you hit the ball like a game where there's a ball and you hit it with flippers!">Ermöglicht dir, die Kugel wie bei einem Flipper im Spiel zu halten!</String>
+  <String _locID="The Flipper Maniac Bonus is awarded for using the flippers to hit lots of pegs.">Der Flipper-Experten-Bonus wird vergeben, wenn mithilfe der Flipperhebel viele Spielsteine getroffen werden.</String>
+  <!-- Renfield Strings -->
+  <String _locID="Renfield">Casper Kürbis</String>
+  <String _locID="Causes the ball to spookily reappear at the top of the screen after falling out the bottom.">Die Kugel erscheint oben wieder auf, nachdem sie unten herausgefallen ist.</String>
+  <!-- Tula Strings -->
+  <String _locID="Tula">Tula</String>
+  <String _locID="Uses the power of flowers to light up 20% of remaining orange pegs!">Blumenkraft nutzen, um bis zu 20 % der übrigen orangen Spielsteine zu erleuchten.</String>
+  <!-- Warren Strings -->
+  <String _locID="Warren">Werner Kaninchen</String>
+  <String _locID="Step right up.  Everyone's a winner!  You gotta spin to win!">Tritt näher. Hier gibt es keine Verlierer! Du musst nur drehen, um zu gewinnen!</String>
+  <String _locID="The Hat Trick Bonus is awarded for getting the Magic Hat in the free ball bucket while hitting at least one peg.">Der Huttrick-Bonus wird vergeben, wenn du den Zauberhut in das Freikugelgefäß bugsierst und mindestens einen Spielstein triffst.</String>
+  <!-- Cinder Strings -->
+  <String _locID="Big Ball of Fire goes through all pegs!">Eine große Feuerkugel wälzt sich über alle Spielsteine!</String>
+  <String _locID="The Hot Stuff Bonus is awarded for bouncing a fireball into the free ball bucket.">Der Heiße-Sache-Bonus wird für das Bugsieren einer Feuerkugel in das Freikugelgefäß vergeben.</String>
+  <!-- Hu Strings -->
+  <String _locID="Improves your shot through the power of mindfulness!">Verbessert deinen Schuss durch die Kraft des Bewusstseins!</String>
+
+  <String _locID="Choose Opponent">Gegner wählen</String>
+  <String _locID="Select Leaderboard">Bestenliste</String>
+  <String _locID="Level Scores">Level-Punktestände</String>
+  <String _locID="Player Match">Mitspieler-Suche</String>
+  
+  <String _locID="Xbox LIVE Duel">Xbox LIVE-Duell</String>
+  <String _locID="Host Duel">Duell hosten</String>
+
+  
+  <String _locID="Welcome to Peggle!">Sei gegrüßt! Willkommen im Peggle-Institut.</String>
+
+  <!-- main menu -->
+  <String _locID="main_menu_sp_tip">Abenteuer, Duelle, Herausforderungen! Wow!</String>
+  <String _locID="main_menu_mp_tip">Verbreite die Peggle-Liebe!</String>
+  <String _locID="main_menu_leaderboards_tip">Schau dir Ergebnisse aus aller Welt an!</String>
+  <String _locID="main_menu_achievement_tip">Dies sind deine Erfolge!</String>
+  <String _locID="main_menu_options_tip">Erhalte Hilfe und ändere die Einstellungen des Spiels.</String>
+  <String _locID="main_menu_unlock_tip">Erwerbe jetzt ein Upgrade!  Du verpasst was!</String>
+  <String _locID="main_menu_quit_tip">Nein!  Geh nicht!</String>
+  <String _locID="main_menu_download_tip">Erhalte neue Inhalte: Zusätzliche Level und noch mehr!</String>
+
+  <!-- sp menu -->
+  <String _locID="sp_menu_adventure_tip">Lerne abwechselnd von jedem Meister!</String>
+  <String _locID="sp_menu_quick_tip">Suche einen Level aus und spiele ihn dann.</String>
+  <String _locID="sp_menu_duel_tip">Schlage die Meister bei ihrem eigenen Spiel!</String>
+ 
+ <String _locID="sp_menu_challenge_tip">Prüfe dein Können mit schweren Herausforderungen!</String>
+
+  <!-- mp menu -->
+  <String _locID="duel_tooltip">Ein Vergnügen für zwei Spieler in einem lokalen Netzwerk!</String>
+  <String _locID="live_duel_tooltip">Eine Online-Schlacht zwischen zwei Spielern!</String>
+  <String _locID="party_tooltip">Feiere mit bis zu 4 Spielern!</String>
+
+  <!-- live duel -->
+  
+  <String _locID="live_duel_ranked_tip">Spiele gegen einen ebenbürtigen Gegner auf Xbox LIVE!</String>
+
+  <!-- live duel player -->
+  <String _locID="duel_player_quick_tip">Leg gleich los mit einem Duell!</String>
+  <String _locID="duel_player_custom_tip">Schau dir einen Liste verfügbarer Spiele an!</String>
+  <String _locID="duel_player_create_tip">Hoste dein eigenes Duell!</String>
+
+  <!-- live duel host -->
+  <String _locID="duel_create_tip">Lege die Regeln für dieses öffentliche Spiel fest!</String>
+  <String _locID="duel_create_public_tip">Lege die Regeln für dieses öffentliche Spiel fest!</String>
+  <String _locID="duel_create_private_tip">Ein Spiel nur für deine Freunde!</String>
+
+  <!-- live party -->
+  <String _locID="party_player_match_tip">Wähle deine Peggle-Gegner!</String>
+  <String _locID="party_ranked_match_tip">Spiele gegen ebenbürtige Gegner auf Xbox LIVE!</String>
+  <String _locID="party_how_to_play">Hier erfährst du, wie man das Spiel spielt!</String>
+
+  <!-- live party player -->
+  
+  
+  <String _locID="party_player_create_tip">Hoste dein eigenes Spiel.</String>
+
+  <!-- live party host -->
+  
+  
+  <!-- Trophy strings -->
+  <String _locID="Beat levels that have 35 orange pegs instead of\nthe normal 25!">Bewältige Level mit 35 orangefarbenen Spielsteinen statt\nder üblichen 25!</String>
+  <String _locID="Clear 35 Orange Pegs">35 orange Steine treffen</String>
+  <String _locID="35 Orange Pegs">35 orange Steine</String>
+  <String _locID="35 Orange Pets">35 orange Haustiere</String>
+  <String _locID="35 Orange Pests">35 orange Plagen</String>
+  <String _locID="35 Orange Posts">35 orange Beiträge</String>
+  <String _locID="35 Orange Clams">35 orange Muscheln</String>
+  <String _locID="45 Orange Pegs">45 orange Steine</String>
+  <String _locID="Beat levels that have 45 orange pegs instead of\nthe normal 25!">Bewältige Level mit 45 orangefarbenen Spielsteinen statt\nder üblichen 25!</String>
+  <String _locID="Clear 45 Orange Pegs">45 orange Steine treffen</String>
+  <String _locID="45 little victories">45 kleine Siege</String>
+  <String _locID="45 croco-gators">45 Kroko-gatoren</String>
+  <String _locID="45 orange things">45 orange Dinge</String>
+  <String _locID="Only 45 calories">Nur 45 Kalorien</String>
+  <String _locID="45 is the new 25">45 ist die neue 25</String>
+  <String _locID="55 Orange Pegs">55 orange Steine</String>
+  <String _locID="Beat levels that have 55 orange pegs instead of\nthe normal 25!">Bewältige Level mit 55 orangefarbenen Spielsteinen statt\nder üblichen 25!</String>
+  <String _locID="Clear 55 Orange Pegs">55 orange Steine treffen</String>
+  <String _locID="Fifty-Five">Fünfundfünfzig</String>
+  <String _locID="50 Plus 5">50 plus 5</String>
+  <String _locID="11 Times 5">11 mal 5</String>
+  <String _locID="1+2+3+...+10">1+2+3+...+10</String>
+  <String _locID="Two Fives">Zwei Fünfen</String>
+  <String _locID="The 300K Cup">300.000-Punkte-\nPokal</String>
+  <String _locID="Score over 300,000 points on these challenges to beat them!">Erziele mehr als 300.000 Punkte bei diesen Herausforderungen,\num sie zu bewältigen!</String>
+  <String _locID="Score 300,000 points">Erziele 300.000 Punkte</String>
+  <String _locID="300,000 Points">300.000 Punkte</String>
+  <String _locID="300 Grand">300 Riesen</String>
+  <String _locID="300 Kilopoints">300 Kilopunkte</String>
+  <String _locID="3000 Benjamins">3000 Hunderter</String>
+  <String _locID="300,000 Pointer">300.000 Zeiger</String>
+  <String _locID="The 350K Open">350.000-Punkte-\nTurnier</String>
+  <String _locID="Score over 350,000 points on these challenges to beat them!">Erziele mehr als 350.000 Punkte bei diesen Herausforderungen,\num sie zu bewältigen!</String>
+  <String _locID="Score 350,000 points">Erziele 350.000 Punkte</String>
+  <String _locID="350,000 points">350.000 Punkte</String>
+  <String _locID="350,000 puntos">350.000 Puntos</String>
+  <String _locID="350,000 punti">350.000 Punti</String>
+  <String _locID="350,000 punten">350.000 Punten</String>
+  <String _locID="350.000 punkte">350.000 Points</String>
+  <String _locID="The 400K Bowl">400.000-Punkte-\nSchale</String>
+  <String _locID="Score over 400,000 points on these challenges to beat them!">Erziele mehr als 400.000 Punkte bei diesen Herausforderungen,\num sie zu bewältigen!</String>
+  <String _locID="Score 400,000 points">Erziele 400.000 Punkte</String>
+  <String _locID="400,000 Points">400.000 Punkte</String>
+  <String _locID="40,000 P-Babies">40.000 Zehner</String>
+  <String _locID="4,000 Pecans">4.000 Hunnis</String>
+  <String _locID="400 P-Dogs">400 Tausender</String>
+  <String _locID="40 Peeps">40 Piepen</String>
+  <String _locID="In the Clear">Im klaren Bereich</String>
+  <String _locID="Clear as a Bell">Klar doch!</String>
+  <String _locID="Clear as a Bird">Glasklar</String>
+  <String _locID="Clear as a Fiddle">Superklar</String>
+  <String _locID="Clear as Silk">Klarer geht's nicht</String>
+  <String _locID="Clear as Pie">Klar wie nix</String>
+  <String _locID="Clearly Impossible!">Einfach klar!</String>
+  <String _locID="Clear all of the pegs.  Not just the orange ones, but all of them!">Räume alle Spielsteine ab. Nicht nur die orangefarbenen, sondern alle!</String>
+  <String _locID="Clear all pegs">Alle Spielsteine abräumen</String>
+  <String _locID="All Clear">Alles klar</String>
+  <String _locID="Crystal Clear">Kristallklar</String>
+  <String _locID="See Through">Durchsichtig</String>
+  <String _locID="Translucent">Durchscheinend</String>
+  <String _locID="No Pegs Left">Keine übrig</String>
+  <String _locID="Dueling">Duell</String>
+  <String _locID="Beat Normal computer opponents in Duel Mode!">Besiege normale Computergegner im Duell-Modus!</String>
+  <String _locID="Bjorn's House">Björns Haus</String>
+  <String _locID="Jimmy's Park">Jimmys Park</String>
+  <String _locID="Jimmy Lightning">Jimmy Blitz</String>
+  <String _locID="Kat Tut's Empire">Katz Tuts Reich</String>
+  <String _locID="Kat Tut">Katz Tut</String>
+  <String _locID="Splork's Planet">Splorks Planet</String>
+  <String _locID="Claude's Pool">Claudes Pool</String>
+  <String _locID="Serious Dueling">Ernstes Duell</String>
+  <String _locID="Beat Hard computer opponents in Duel Mode!">Besiege schwere Computergegner im Duell-Modus!</String>
+  <String _locID="Renfield's Coffin">Caspers Sarg</String>
+  <String _locID="Tula's Greenhouse">Tulas Glashaus</String>
+  <String _locID="Warren's Carnival">Werners Jahrmarkt</String>
+  <String _locID="Cinder's Castle">Aschis Schloss</String>
+  <String _locID="Hu's Temple">Hus Tempel</String>
+  <String _locID="Duel to the Death">Duell bis zum Tod</String>
+  <String _locID="Beat Master computer opponents in Duel Mode!">Besiege meisterhafte Computergegner im Duell-Modus!</String>
+  <String _locID="Renfield's Treat">Caspers Preis</String>
+  <String _locID="Tula's Smackdown">Tulas Smackdown</String>
+  <String _locID="Warren's Game">Werners Spiel</String>
+  <String _locID="Cinder's Roast">Aschis Grillparty</String>
+  <String _locID="Lord Cinderbottom">Lord Ascherich</String>
+  <String _locID="Hu's Next Victory">Hus nächster Sieg</String>
+  <String _locID="Master Hu">Meister Hu</String>
+  <String _locID="Multilevel Challenge">Multi-Herausforderung</String>
+  <String _locID="Beat multiple levels\nin a row!">Bewältige mehrere Levels\nhintereinander!</String>
+  <String _locID="2 for the Road">Doppelpack</String>
+  <String _locID="Beat two random levels\nin a row!!">Bewältige zwei zufällige Level\nhintereinander!</String>
+  <String _locID="Beat two levels">Bewältige zwei Level</String>
+  <String _locID="3 for Luck">Zu Dritt</String>
+  <String _locID="Beat three random levels\nin a row!!!">Bewältige drei zufällige Level\nhintereinander!</String>
+  <String _locID="Beat three levels">Bewältige drei Level</String>
+  <String _locID="4 to get Better">Viermal der Spaß</String>
+  <String _locID="Beat four random levels\nin a row!!!!">Bewältige vier zufällige Level\nhintereinander!</String>
+  <String _locID="Beat four levels">Bewältige vier Level</String>
+  <String _locID="5 to get Stuck">Fünferspaß</String>
+  <String _locID="Beat five random levels\nin a row!!!!!">Bewältige fünf zufällige Level\nhintereinander!</String>
+  <String _locID="Beat five levels">Bewältige fünf Level</String>
+  <String _locID="6 times the Fun">Sechstatisch</String>
+  <String _locID="Beat six random levels\nin a row!!!!!!">Bewältige sechs zufällige Level\nhintereinander!</String>
+  <String _locID="Beat six levels">Bewältige Level</String>
+  <String _locID="Three Level Duel">Drei-Level-Duell</String>
+  <String _locID="Beat the computer's cumulative score over three levels!">Überbiete die Gesamtpunktzahl des Computers über drei Level!</String>
+  <String _locID="Normal Tri Duel">Normaler Dreier</String>
+  <String _locID="Hard Tri Duel">Schwerer Dreier</String>
+  <String _locID="Harder Tri Duel">Schwererer Dreier</String>
+  <String _locID="Severe Tri Duel">Harter Dreier</String>
+  <String _locID="Master Tri Duel">Meister-Dreier</String>
+  <String _locID="Multilevel Score">Multilevel-Punkt-\nzahl</String>
+  <String _locID="Beat a target total score over three levels!">Überbiete eine vorgegebene Gesamtpunktzahl über drei Level!</String>
+  <String _locID="750,000 Points">750.000 Punkte</String>
+  <String _locID="Score more than 750,000 points over three levels!">Erziele mehr als 750.000 Punkte über drei Level!</String>
+  <String _locID="800,000 Points">800.000 Punkte</String>
+  <String _locID="Score more than 800,000 points over three levels!">Erziele mehr als 800.000 Punkte über drei Level!</String>
+  <String _locID="Score 800,000 points">Erziele 800.000 Punkte</String>
+  <String _locID="850,000 Points">850.000 Punkte</String>
+  <String _locID="Score more than 850,000 points over three levels!">Erziele mehr als 850.000 Punkte über drei Level!</String>
+  <String _locID="Score 850,000 points">Erziele 850.000 Punkte</String>
+  <String _locID="900,000 Points">900.000 Punkte</String>
+  <String _locID="Score more than 900,000 points over three levels!">Erziele mehr als 900.000 Punkte über drei Levels!</String>
+  <String _locID="Score 900,000 points">Erziele 900.000 Punkte</String>
+  <String _locID="One Million Points">Eine Million Punkte</String>
+  <String _locID="Score more than a million points over three levels!">Erziele mehr als eine Million Punkte über drei Level!</String>
+  <String _locID="Score 1,000,000 points">Erziele 1.000.000 Punkte</String>
+  <String _locID="Insane Challenges">Riesige Herausforderung</String>
+  <String _locID="These are the hardest challenges offered by the Peggle Institute!">Dies sind die schwierigsten Herausforderungen, die das Peggle-Institut zu bieten hat!</String>
+  <String _locID="2 Balls Left">Noch 2 Kugeln</String>
+  <String _locID="Beat a level starting with only two balls!">Bewältige einen Level mit nur zwei Kugeln zu Beginn!</String>
+  <String _locID="Start with 2 balls">Beginne mit zwei Kugeln</String>
+  <String _locID="Last Ball">Letzte Kugel</String>
+  <String _locID="Beat a level starting with only one ball!">Bewältige einen Level mit nur einer Kugel zu Beginn!</String>
+  <String _locID="Start with 1 ball">Beginne mit einer Kugel</String>
+  <String _locID="Ten Ball Trial">Zehn-Kugeln-Test</String>
+  <String _locID="Beat three levels starting with only ten balls!">Bewältige drei Level mit nur zehn Kugeln zu Beginn!</String>
+  <String _locID="3 levels with 10 balls">3 Levels mit 10 Kugeln</String>
+  <String _locID="750,000?">750.000?</String>
+  <String _locID="Score over 750,000 points on the level of your choice!">Erziele mehr als 750.000 Punkte in einem Level deiner Wahl!</String>
+  <String _locID="Score 750,000 points">Erziele 750.000 Punkte</String>
+  <String _locID="The Decathalon">Der Zehnkampf</String>
+  <String _locID="Beat ten random levels\nin a row!">Bewältige zehn zufällige Levels\nhintereinander!</String>
+  <String _locID="Beat ten levels">Bewältige zehn Levels</String>
+
+  <!-- 10/01/2008 -->
+  <String _locID="Exiting in %.2d seconds">Verlasse das Spiel in %.2d Sekunden</String>
+
+  <!-- leaderboard columns -->
+  <String _locID="Rank">Rang</String>
+  <String _locID="Gamertag">Gamertag</String>
+  <String _locID="Points">Punkte</String>
+  <String _locID="Total Score">Gesamtpunkte</String>
+
+  <!-- Duel Lobby -->
+  <String _locID="Duel Lobby">Duell-Lobby</String>
+  <String _locID="PING:">PING:</String>
+  <String _locID="PING: ">PING: </String>
+  <String _locID="WINS:">Siege:</String>
+  <String _locID="WINS: ">Siege:</String>
+  <String _locID="NOT READY - PRESS A">NICHT BEREIT - Drücke A</String>
+
+  <!-- Duel Options -->
+  <String _locID="Duel Options">Duell-Optionen</String>
+  <String _locID="??????">??????</String>
+
+ 
+  <!-- Party Lobby -->
+
+
+ <!-- Party Options -->
+  <String _locID="Num Rounds:">Anzahl Runden:</String>
+  <String _locID="Rounds">Runden</String>
+  
+  <!-- Other Small Strings for Options-->
+  <String _locID="Yes">Ja</String>
+  <String _locID="No">Nein</String>
+  <String _locID="On">An</String>
+  <String _locID="Off">Aus</String>
+  
+  <String _locID="5 Seconds">5 Sekunden</String>
+  <String _locID="10 Seconds">10 Sekunden</String>
+  <String _locID="20 Seconds">20 Sekunden</String>
+  <String _locID="25 Seconds">25 Sekunden</String>
+  <String _locID="30 Seconds">30 Sekunden</String>
+  
+  <String _locID="Random Characters:">Zufällige Charaktere:</String>
+  
+  <String _locID="Unlock Levels Message">Schalte Level frei, indem du den Abenteuer-Modus spielst.</String>
+  <String _locID="You are the new host!">Du bist der neue Host!</String>
+  <String _locID="is the new host.">ist der neue Host.</String>
+</Strings>

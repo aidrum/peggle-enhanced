@@ -126,6 +126,11 @@ namespace Sexy
             {
                 return false;
             }
+            // A LAN duel's host: a custom pack level the guest doesn't have is locked.
+            if (!LanDuel.CanHostPick(mApp.mStageMgr, theStage, theLevel))
+            {
+                return false;
+            }
             if (mApp.mPlayerInfo == null)
             {
                 return true;

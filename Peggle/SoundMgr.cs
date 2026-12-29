@@ -110,6 +110,11 @@ namespace Sexy
 
         public void PauseMusic(bool pause)
         {
+            // (A Peg Party mirror's sounds manager leaves the music alone.)
+            if (Board.sMirrorRunning)
+            {
+                return;
+            }
             if (mMusicPaused != pause)
             {
                 mMusicPaused = pause;

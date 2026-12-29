@@ -202,9 +202,8 @@ namespace Sexy
             return num;
         }
 
-        public override void Draw(Graphics g)
+        protected virtual void DrawBackground(Graphics g)
         {
-            EnsureFonts();
             TRect theDest = new TRect(mBackgroundInsets.mLeft, mBackgroundInsets.mTop, mWidth - mBackgroundInsets.mLeft - mBackgroundInsets.mRight, mHeight - mBackgroundInsets.mTop - mBackgroundInsets.mBottom);
             if (mComponentImage != null)
             {
@@ -224,6 +223,12 @@ namespace Sexy
                 g.FillRect(mWidth - 12, 24, 12, mHeight - 36);
                 g.FillRect(24, mHeight - 12, mWidth - 24, 12);
             }
+        }
+
+        public override void Draw(Graphics g)
+        {
+            EnsureFonts();
+            DrawBackground(g);
             int num2 = mContentInsets.mTop + mBackgroundInsets.mTop;
             if (mDialogHeader.Length > 0)
             {

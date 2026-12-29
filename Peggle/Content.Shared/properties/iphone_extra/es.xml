@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/build_console_languages.py: iPhone strings the HD table lacks -->
+<Properties>
+  <String id="183">El valor de las fichas aumenta al eliminar fichas naranjas. El Fiebrómetro de la derecha muestra el multiplicador de puntuación actual.</String>
+  <String id="202">Pulsa el icono de cámara en la parte inferior derecha de la pantalla para ver una repetición del último tiro.</String>
+  <String id="209">En el menú de opciones puedes acceder a los modos para zurdos y daltónicos. &nbsp;</String>
+  <String id="705">Punt. As: %S</String>
+  <String id="759">Cuando consigas un buen tiro, puedes grabarlo usando el icono de ^00FF00^cámara^oldclr^ en la esquina inferior derecha de la pantalla. A continuación, puedes verlo o enseñárselo a un amigo.</String>
+  <String id="760">Cuando consigas un buen tiro, puedes grabarlo usando el icono de ^00FF00^cámara^oldclr^ en la esquina inferior derecha de la pantalla. A continuación, puedes verlo o enseñárselo a un amigo.&cr;&cr;No dispones de ninguna repetición guardada. Guarda una mientras juegas una partida.</String>
+  <String id="1021">No has batido la puntuación del ordenador.&nbsp;</String>
+</Properties>

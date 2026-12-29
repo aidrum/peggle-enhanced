@@ -10,7 +10,7 @@ namespace Sexy
     /// after picking Peggle or Nights. Four swipeable pages in a paging ScrollWidget: high scores,
     /// the player's best scores, all-time stats and current adventure stats.
     /// </summary>
-    public class AdventureScreen : Widget, ButtonListener, INavHandler
+    public partial class AdventureScreen : Widget, ButtonListener, INavHandler
     {
         // 0x78: ButtonListener sub-object
 
@@ -26,8 +26,8 @@ namespace Sexy
 
         public ThunderButton mBackButton;                         // 0x90
 
-#if PEGGLE_IPHONE
-        /// <summary>iPhone: the trophy room is reached from here (its main menu has no Trophies button).</summary>
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
+        /// <summary>The trophy room is reached from Stats on iPhone and Console.</summary>
         public ThunderButton mTrophiesButton;                     // 0x94 (iPhone)
 #endif
 
@@ -40,6 +40,10 @@ namespace Sexy
             mPlayerInfo = theApp.mPlayerInfo;
             mWidth = theApp.mWidth;
             mHeight = theApp.mHeight;
+#if PEGGLE_CONSOLE
+            InitConsole();
+            return;
+#endif
 #if PEGGLE_IPHONE
             mTrophiesButton = SexyUtil.MakeButton(0, this, SexyAppBase.Loc("Trophies"), null);
 #endif
@@ -70,12 +74,19 @@ namespace Sexy
 
         public override void Dispose()
         {
+#if PEGGLE_CONSOLE
+            mConsoleBackdrop?.Dispose();
+#endif
             RemoveAllWidgets(true, false);
             base.Dispose();
         }
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
             TRect aRect = new TRect(0, 0, mWidth, mHeight);
 #if PEGGLE_IPHONE
             // Port addition (ultrawide): the fill and frame reach the window's edges.
@@ -125,12 +136,20 @@ namespace Sexy
 
         public void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            if (theId == 2 || theId == 3)
+            {
+                mConsoleStatsPage = 1 - mConsoleStatsPage;
+                MarkDirty();
+                return;
+            }
+#endif
             if (theId == 1)
             {
                 mApp.CheckScrollOff(mApp.mAdventureScreen, 2, false);
                 mApp.ShowGameSelectDialog(2);
             }
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             else if (theId == 0)
             {
                 // (mFromBoard holds the constructor's flag: true for the Nights stats.)
@@ -180,6 +199,21 @@ namespace Sexy
         /// </summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
+#if PEGGLE_CONSOLE
+            if (theAction == NavAction.Confirm || theAction == NavAction.Back)
+            {
+                // The controller bar exposes the pack's trophy room as its primary action.
+                ButtonDepress(theAction == NavAction.Confirm ? 0 : 1);
+                return true;
+            }
+            if (theAction == NavAction.Left || theAction == NavAction.Right ||
+                theAction == NavAction.PageLeft || theAction == NavAction.PageRight)
+            {
+                ButtonDepress(2);
+                mApp.PlaySample(Res.SOUND_BUTTON1);
+                return true;
+            }
+#endif
             switch (theAction)
             {
                 case NavAction.Left:
@@ -370,7 +404,7 @@ namespace Sexy
             if (!adventure)
             {
                 DoDrawStat(g, SexyAppBase.Loc("Challenges Finished:"), mPlayerInfo.mPeggleTrophySet.Count + mPlayerInfo.mNightsTrophySet.Count,
-                    aLeft, aRight, y, 100);
+                    aLeft, aRight, y, mApp.mTrophyMgr.GetNumTrophies());
                 y += aSpacing;
                 DoDrawStat(g, SexyAppBase.Loc("Levels 100% Cleared:"), mPlayerInfo.mPeggleClearedLevelSet.Count + mPlayerInfo.mNightsClearedLevelSet.Count,
                     aLeft, aRight, y, 0x73);

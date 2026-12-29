@@ -115,7 +115,7 @@ namespace Sexy
         }
 
         /// <summary>FindAlphaBorder: bounds of the pixels inside theRect that are not fully opaque.</summary>
-        private static TRect FindAlphaBorder(ImageLibImage theImage, TRect theRect)
+        internal static TRect FindAlphaBorder(ImageLibImage theImage, TRect theRect)
         {
             int aPitch = theImage.mWidth;
             int aWidth = theRect.mWidth;
@@ -178,7 +178,7 @@ namespace Sexy
         /// Copies theRect of theImage into theDest at (theDestX, theDestY), keeping only pixels where
         /// theAlpha (read at theAlphaX, theAlphaY) is not transparent, then premultiplies all of theDest.
         /// </summary>
-        private static void CutoutImageRectFromAlpha(ImageLibImage theImage, ImageLibImage theAlpha, TRect theRect, ImageLibImage theDest,
+        internal static void CutoutImageRectFromAlpha(ImageLibImage theImage, ImageLibImage theAlpha, TRect theRect, ImageLibImage theDest,
             int theAlphaX, int theAlphaY, int theDestX, int theDestY)
         {
             uint[] aSrc = theImage.mBits;
@@ -227,12 +227,13 @@ namespace Sexy
         /// and returns the pupil centre that far along (at least 5 pixels). theSide limits the walk
         /// to the left (1) or right (2) half of the mask when the character has two eyes.
         /// </summary>
-        private static SexyVector2 FindEyePos(ImageLibImage theMask2, Image theEyeImage, SexyVector2 theEyeOffset, SexyVector2 theEyeCenter,
+        internal static SexyVector2 FindEyePos(ImageLibImage theMask2, Image theEyeImage, SexyVector2 theEyeOffset, SexyVector2 theEyeCenter,
             SexyVector2 theCharPos, SexyVector2 theLookPos, SexyVector2 theDefault, bool theNoWalk, TRect theMask2Rect, TPoint theMask2Pos, int theSide)
         {
             SexyVector2 anEyePos = theCharPos + theEyeOffset;
-#if PEGGLE_IPHONE
-            // The iPhone version has no downward bias and no per-eye half limit (theSide is unused).
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
+            // The iPhone version has no downward bias and no per-eye half limit (theSide is unused). Neither has PC
+            // Nights (0x452720), which the Console edition follows: HD's +250 bias held the pupils low.
             SexyVector2 aDir = (theLookPos - theCharPos - theEyeCenter).Normalize();
             theSide = 0;
 #else
@@ -275,7 +276,8 @@ namespace Sexy
                     aDist++;
                 }
             }
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
+            // PC too: no 5 px minimum, so with mCrossEyeFix (no walk) the pupils rest centred instead of circling.
             aDist = aDist - theEyeImage.mWidth / 2 - 1;
             if (aDist < 0)
             {
@@ -292,7 +294,7 @@ namespace Sexy
         }
 
         /// <summary>ConvergeVectors: moves theCur towards theTarget by half the distance, clamped to 0.5..3.</summary>
-        private static void ConvergeVectors(ref SexyVector2 theCur, SexyVector2 theTarget)
+        internal static void ConvergeVectors(ref SexyVector2 theCur, SexyVector2 theTarget)
         {
             SexyVector2 aDelta = theTarget - theCur;
             float aMagSq = aDelta.MagnitudeSquared();
@@ -426,11 +428,21 @@ namespace Sexy
             }
             float aCharX = anInfo.mPosX - (float)(anImage.mFrameRect.mWidth / 2) + (float)anImage.mCharOffX;
             float aCharY = anInfo.mPosY - (float)(anImage.mFrameRect.mHeight / 2) + (float)anImage.mCharOffY;
-            int aLeft = (int)(anImage.mEye1.x - 12.0f + aCharX);
-            int aRight = (int)(anImage.mEye2.x + 12.0f + aCharX);
-            int aTop = (int)(anImage.mEye1.y - 12.0f + aCharY);
-            int aBottom = (int)((float)(aTop + 0x16) + aCharY);
-            if (!(mLookPos.y > aCharY) && !(mLookPos.x < aCharX - 37.0f) && !(mLookPos.x > aCharX + 37.0f))
+#if PEGGLE_CONSOLE
+            // PC Nights (0x452a40): a 50 px margin round the eyes, 90 tall, and 150 either side above the master.
+            const float aMargin = 50.0f;
+            const int aBoxH = 0x5a;
+            const float aAboveW = 150.0f;
+#else
+            const float aMargin = 12.0f;
+            const int aBoxH = 0x16;
+            const float aAboveW = 37.0f;
+#endif
+            int aLeft = (int)(anImage.mEye1.x - aMargin + aCharX);
+            int aRight = (int)(anImage.mEye2.x + aMargin + aCharX);
+            int aTop = (int)(anImage.mEye1.y - aMargin + aCharY);
+            int aBottom = (int)((float)(aTop + aBoxH) + aCharY);
+            if (!(mLookPos.y > aCharY) && !(mLookPos.x < aCharX - aAboveW) && !(mLookPos.x > aCharX + aAboveW))
             {
                 mCrossEyeFix = true;
                 return;
@@ -461,7 +473,15 @@ namespace Sexy
             }
             else
             {
+                // Mobile: the eyes follow the launcher while aiming. PC Nights (0x452bc0) follows the mouse instead, so
+                // the Console edition does too unless the pad is aiming. A LAN duel's other player isn't aiming with
+                // this mouse: their character follows their launcher (their aim, as it comes) instead.
+#if PEGGLE_CONSOLE
+                if (aLogic.mState == LogicMgr.STATE_AIMING && theBoard.mGun.mBall != null
+                    && (MenuNav.PadLastUsed || LanDuel.IsRemoteShot(aLogic)))
+#else
                 if (aLogic.mState == LogicMgr.STATE_AIMING && theBoard.mGun.mBall != null)
+#endif
                 {
                     Gun aGun = theBoard.mGun;
                     SexyVector2 aCenter = new SexyVector2(aGun.mCenterX, aGun.mCenterY);
@@ -600,8 +620,17 @@ namespace Sexy
             PlayerInfo aPlayer = theBoard.mApp.mPlayerInfo;
             SexyUtil.ClampRange(theBoard.mInterfaceMgr.mStageNum - aPlayer.mFirstAdventureStage, 0, 10);
             SexyUtil.ClampRange(mCurCharacter, 0, 10);
-            Image aBackImage = SexyUtil.GetImageById(theBoard.mInterfaceMgr.mShooterBackImageId);
-#if PEGGLE_IPHONE
+#if !PEGGLE_CONSOLE
+            // Port addition: the backdrop's Duel crossfade while one runs (InterfaceMgr.GetFrameImage).
+            Image aBackImage = theBoard.mInterfaceMgr.GetFrameImage("shooterback",
+                SexyUtil.GetImageById(theBoard.mInterfaceMgr.mShooterBackImageId), theBoard.mInterfaceMgr.mFadeShooterBackImageId);
+#endif
+#if PEGGLE_CONSOLE
+            if (DrawConsoleBack(gBoard, g, theBoard))
+            {
+                return;
+            }
+#elif PEGGLE_IPHONE
             if (aBackImage != null)
             {
                 g.DrawImage(aBackImage, (BOARD_W - aBackImage.mWidth) / 2, 0);
@@ -716,6 +745,10 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            DrawConsoleCharacter(g, anInfo, anImage, theBoard);
+            return;
+#endif
             TRect aFrameRect = anImage.mFrameRect;
             TRect aCutRect = anImage.mCutRect;
             float aH = SexyUtil.gPhysicalDisplayHeight;
@@ -813,7 +846,10 @@ namespace Sexy
             {
                 countBlinkOff = (mPowerupCountBlink / 0x1e) % 2 == 0;
             }
-#if !PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            DrawConsoleFront(g, theBoard, blinkOff, countBlinkOff);
+            return;
+#elif !PEGGLE_IPHONE
             // (The iPhone has no power-up banner; only the count is drawn.)
             int aChar = SexyUtil.ClampRange(mCurCharacter, 0, 10);
             Image aBanners = Res.IMAGE_IP_BANNERS;

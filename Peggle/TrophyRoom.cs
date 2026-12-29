@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using static Sexy.Layout;
 
 namespace Sexy
@@ -8,7 +8,7 @@ namespace Sexy
     /// shelves, plus the ace-all trophy. Newly earned badges fade in one by one with a ring of
     /// stars; trophies rise out of the shelf with fever rays and a halo.
     /// </summary>
-    public class TrophyRoom : ThunderDialog
+    public partial class TrophyRoom : ThunderDialog
     {
         // DESTINATION: where the Continue/Back link goes.
         public const int DESTINATION_ADVENTURE_SCREEN = 0;
@@ -19,7 +19,11 @@ namespace Sexy
 
         public ThunderballApp mApp;                               // 0x128
 
+#if PEGGLE_CONSOLE
+        public ThunderButton mContinueLink;
+#else
         public HyperlinkWidget mContinueLink;                     // 0x12c
+#endif
 
         public int mTrophyEffectCount;                            // 0x130
 
@@ -74,6 +78,11 @@ namespace Sexy
                 mApp.ShowResourceError(true);
             }
 
+#if PEGGLE_CONSOLE
+            // As the other editions label it: Back only on the way back to the Adventure screen.
+            mContinueLink = BigMenuButton.MakeDialogButton(3000, this,
+                theDestination != DESTINATION_ADVENTURE_SCREEN ? "Continue" : "Back");
+#else
             mContinueLink = new HyperlinkWidget(3000, this);
             mContinueLink.SetFont(SexyUtil.GetFontById(8));
             mContinueLink.mColor = SexyUtil.MakeColor(0xffff88);
@@ -89,6 +98,7 @@ namespace Sexy
             mContinueLink.mUnderlineOffset = mContinueLink.mFont.GetDescent() - mContinueLink.mUnderlineSize;
             int aWidth = mContinueLink.mFont.StringWidth(mContinueLink.mLabel) + 8;
             mContinueLink.Resize((SCREEN_WIDTH - aWidth) / 2, TROPHY_ROOM_CONT_BUTTON_Y, aWidth, mContinueLink.mFont.GetHeight() + TROPHY_ROOM_CONT_BUTTON_H);
+#endif
             AddWidget(mContinueLink);
 
             mDestination = theDestination;
@@ -131,6 +141,10 @@ namespace Sexy
             {
                 mContinueLink.SetVisible(false);
             }
+#if PEGGLE_CONSOLE
+            // Where the room's own link was (its 1024x768 art's 685 down), under the room as scaled (DrawConsoleRoom).
+            mContinueLink.Resize(CONSOLE_ROOM_CENTER_X - 110, (int)(685 * CONSOLE_ROOM_SCALE) - 25, 220, 50);
+#endif
         }
 
         public override void Dispose()
@@ -215,6 +229,11 @@ namespace Sexy
                     Transform aTrans = new Transform();
                     aTrans.RotateRad((float)mTrophyEffectCount / -12f);
                     aTrans.Scale(1f, 0.12f);
+#if PEGGLE_CONSOLE
+                    // The console's halo is PC size: brought up to the HD room's (TrophyRoom.Console.cs).
+                    float aHaloScale = ConsoleEffectScale(Res.IMAGE_STORY_TROPHYREVEAL);
+                    aTrans.Scale(aHaloScale, aHaloScale);
+#endif
                     g.DrawImageTransform(Res.IMAGE_STORY_TROPHYREVEAL, aTrans, (float)aCenterX, (float)(TROPHY_ROOM_TROPHYREVEAL_OFFSET_Y + aBaseY));
                 }
             }
@@ -235,7 +254,21 @@ namespace Sexy
                     if (g.Is3D())
                     {
                         Image aRay = Res.IMAGE_FEVERRAY;
+#if PEGGLE_CONSOLE
+                        // The console's ray is PC size: grown about its foot to the HD room's (TrophyRoom.Console.cs).
+                        float aRayScale = ConsoleEffectScale(aRay);
+                        if (aRayScale != 1f)
+                        {
+                            BigMenuButton.PushScale(g, aRayScale, aRayScale, TROPHY_ROOM_FEVERRAY_X + aRayX, TROPHY_ROOM_FEVERRAY_Y + aBaseY);
+                        }
+#endif
                         g.DrawImageRotated(aRay, TROPHY_ROOM_FEVERRAY_X + aRayX - aRay.mWidth / 2, TROPHY_ROOM_FEVERRAY_Y + (aBaseY - aRay.mHeight), (double)(aCenterX - aRayX) * 0.005);
+#if PEGGLE_CONSOLE
+                        if (aRayScale != 1f)
+                        {
+                            Graphics.PopTransform();
+                        }
+#endif
                     }
                 }
             }
@@ -318,6 +351,15 @@ namespace Sexy
         }
 
         public override void Draw(Graphics g)
+        {
+#if PEGGLE_CONSOLE
+            DrawConsoleRoom(g);
+#else
+            DrawClassicRoom(g);
+#endif
+        }
+
+        private void DrawClassicRoom(Graphics g)
         {
             int aScale = LAYOUT_SCALE_FACTOR;
             int aNumShown = mCurBadge < 0 ? mNumBadges : mCurBadge;

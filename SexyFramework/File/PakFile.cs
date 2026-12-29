@@ -53,6 +53,30 @@ namespace Sexy
 			return aName.TrimStart('/');
 		}
 
+		/// <summary>Port addition (LAN Duel): the entries' data when the pak is held in memory (FromMemory), else null.</summary>
+		private Dictionary<string, byte[]> mMemory;
+
+		/// <summary>
+		/// Port addition (LAN Duel): a pak made of entries held in memory (a level a host sent: its layout, background and
+		/// art), read like a pak file. theName stands in for its path.
+		/// </summary>
+		public static PakFile FromMemory(string theName, IEnumerable<KeyValuePair<string, byte[]>> theEntries)
+		{
+			PakFile aPak = new PakFile(theName);
+			aPak.mMemory = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+			foreach (KeyValuePair<string, byte[]> anEntry in theEntries)
+			{
+				string aName = NormalizeName(anEntry.Key);
+				if (!aPak.mEntries.ContainsKey(aName))
+				{
+					aPak.mNames.Add(aName);
+				}
+				aPak.mEntries[aName] = new Entry { mName = aName, mSize = anEntry.Value.Length };
+				aPak.mMemory[aName] = anEntry.Value;
+			}
+			return aPak;
+		}
+
 		/// <summary>Opens a pak and reads its directory. Null when the file isn't a readable pak.</summary>
 		public static PakFile Open(string thePath)
 		{
@@ -133,6 +157,10 @@ namespace Sexy
 			if (!mEntries.TryGetValue(NormalizeName(theName), out Entry anEntry))
 			{
 				return null;
+			}
+			if (mMemory != null)
+			{
+				return mMemory.TryGetValue(anEntry.mName, out byte[] aHeld) ? (byte[])aHeld.Clone() : null;
 			}
 			try
 			{

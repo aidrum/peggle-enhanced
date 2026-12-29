@@ -153,6 +153,14 @@ namespace Sexy
             mCredits = new CreditPlayer(theTrophy, theTrophyCount, aName);
             mCredits.Build();
 
+#if PEGGLE_CONSOLE
+            // The console's dialog button, as the rest of its screens use.
+            mContinueButton = BigMenuButton.MakeDialogButton(0, this, "Continue");
+            mContinueButton.Resize(0, 0, 220, 50);
+            mContinueButton.SetVisible(false);
+            AddWidget(mContinueButton);
+            return;
+#endif
             Image aBlue = Res.IMAGE_MM_BUTTON_BLUE;
             int w = aBlue.mWidth;
             int h = aBlue.mHeight;
@@ -180,13 +188,26 @@ namespace Sexy
         }
 
         /// <summary>Display px per PC px.</summary>
+#if PEGGLE_CONSOLE
+        // Console: the screen's height (668), not gPhysicalDisplayHeight (600 there: the board's PC scale), as
+        // GetScene places the art.
+        public static float SceneScale => Constants.ScreenHeight / 600.0f * SCENE_ZOOM;
+#else
         public static float SceneScale => SexyUtil.gPhysicalDisplayHeight / 600.0f * SCENE_ZOOM;
+#endif
 
-        /// <summary>The PC screen's scale and top-left in a theWidth x theHeight screen, centred.</summary>
+        /// <summary>
+        /// The PC screen's scale and top-left in a theWidth x theHeight screen, centred. Console: centred on the
+        /// board (15 px right of the screen's centre), as the 4:3 crop is, so the 4:3 scene fills a 4:3 window.
+        /// </summary>
         public static void GetScene(int theWidth, int theHeight, out float theScale, out float theX, out float theY)
         {
             theScale = theHeight / 600.0f * SCENE_ZOOM;
+#if PEGGLE_CONSOLE
+            theX = theWidth / 2.0f + (Constants.CONSOLE_PC_ORIGIN_X + 400 - Constants.ScreenWidth / 2.0f) - 400 * theScale;
+#else
             theX = (theWidth - 800 * theScale) / 2;
+#endif
             theY = (theHeight - 600 * theScale) / 2;
         }
 
@@ -321,6 +342,14 @@ namespace Sexy
         public override void Draw(Graphics theG)
         {
             GetScene(mWidth, mHeight, out S, out OX, out OY);
+#if PEGGLE_CONSOLE
+            // The window's whole drawn area (its margins too), as the console's other screens draw.
+            Graphics g = theG.Create();
+            g.ClearClipRect();
+            TRect aWindow = ConsoleAspect.GetWindowRect();
+            g.SetColor(Color.Black);
+            g.FillRect(aWindow.mX - mX, aWindow.mY - mY, aWindow.mWidth, aWindow.mHeight);
+#else
             Graphics g = PCScene.Wide(theG);
             int aMarginL = 0;
             int aMarginR = 0;
@@ -329,6 +358,7 @@ namespace Sexy
 #endif
             g.SetColor(Color.Black);
             g.FillRect(-aMarginL, 0, mWidth + aMarginL + aMarginR, mHeight);
+#endif
 
             // The room, dark until it lights up.
             double aRoom = mRoomCurve.GetOutVal();
@@ -357,12 +387,40 @@ namespace Sexy
 
             SetGrey(g, aLight, 165, 90);
             DrawPC(g, mPedestal, 0x54, 0x210);
+#if PEGGLE_CONSOLE
+            string trophyId = mTrophy switch
+            {
+                0 => "IMAGE_TROPHY_ADV",
+                1 => "IMAGE_TROPHY_MASTER3",
+                2 => "IMAGE_TROPHY_MASTER2",
+                3 => "IMAGE_TROPHY_MASTER1",
+                _ => null,
+            };
+            Image trophy = trophyId == null ? null : ConsoleRes.GetImage(trophyId);
+            if (trophy != null && mTrophyImage != null)
+            {
+                // Where the PC trophy stands on the pedestal: fitted in its box, standing where its base is (the cel's
+                // transparent rows under it left off: PC px, by trophy), centred.
+                int[] aBasePad = { 7, 8, 2, 2, 10 };
+                int aPad = (int)Math.Round(aBasePad[Math.Clamp(mTrophy, 0, 4)] * S);
+                TRect aBox = new TRect(PX(mTrophyPos.X), PY(mTrophyPos.Y), mTrophyImage.mRect.mWidth, mTrophyImage.mRect.mHeight - aPad);
+                float scale = Math.Min(aBox.mWidth / (float)trophy.mWidth, aBox.mHeight / (float)trophy.mHeight);
+                int w = (int)(trophy.mWidth * scale);
+                int h = (int)(trophy.mHeight * scale);
+                g.DrawImage(trophy, aBox.mX + (aBox.mWidth - w) / 2, aBox.mY + aBox.mHeight - h, w, h);
+            }
+            else
+            {
+                DrawPC(g, mTrophyImage, mTrophyPos.X, mTrophyPos.Y);
+            }
+#else
             DrawPC(g, mTrophyImage, mTrophyPos.X, mTrophyPos.Y);
+#endif
             g.SetColorizeImages(false);
             g.SetColor(Color.White);
 
             mCurtains.DrawDrop(g, mWidth, mHeight, mCurtainCurve.HasBeenTriggered() ? -1 : mCurtainCurve.GetOutVal());
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             // On any window: they cover the 4:3 scene's sides.
             NightsCurtains.GetSceneSides(mWidth, mHeight, out int aLeft, out int aRight);
             NightsCurtains.DrawSides(g, mHeight, aLeft, aRight);
@@ -1181,18 +1239,47 @@ namespace Sexy
         /// <summary>iPhone: the trophy room's curtains, in halves whose inner edges are at theLeftEdge and theRightEdge.</summary>
         public static void DrawSides(Graphics g, int theHeight, int theLeftEdge, int theRightEdge)
         {
+            if (!LoadSides())
+            {
+                return;
+            }
+            int anOpenLeft = SidesX(SIDES_OPEN_LEFT);
+            int anOpenRight = SidesX(SIDES_OPEN_RIGHT);
+            int aMid = SidesX(SIDES_MID);
+            int y = (theHeight - sSides.mHeight) / 2;
+            g.DrawImage(sSides, theLeftEdge - anOpenLeft, y, new TRect(0, 0, aMid, sSides.mHeight));
+            g.DrawImage(sSides, theRightEdge - (anOpenRight - aMid), y, new TRect(aMid, 0, sSides.mWidth - aMid, sSides.mHeight));
+        }
+
+        private static bool LoadSides()
+        {
             if (sSides == null)
             {
+#if PEGGLE_CONSOLE
+                // The iPhone's strip resampled to the console's 668-px screen (x 668 / 640).
+                sSides = ConsoleRes.GetImageByPath("images/TrophyNights_curtain");
+#else
                 sSides = GlobalStaticVars.gSexyAppBase.GetImage("images/" + GlobalStaticVars.mResPathPrefix + "TrophyNights_curtain", true);
-                if (sSides == null)
-                {
-                    return;
-                }
+#endif
             }
-            int y = (theHeight - sSides.mHeight) / 2;
-            g.DrawImage(sSides, theLeftEdge - SIDES_OPEN_LEFT, y, new TRect(0, 0, SIDES_MID, sSides.mHeight));
-            g.DrawImage(sSides, theRightEdge - (SIDES_OPEN_RIGHT - SIDES_MID), y, new TRect(SIDES_MID, 0, sSides.mWidth - SIDES_MID, sSides.mHeight));
+            return sSides != null;
         }
+
+        /// <summary>An x in the iPhone's 3414-px strip, in the strip as loaded (the Console's is scaled up).</summary>
+        private static int SidesX(int theX)
+        {
+            return sSides == null ? theX : (int)Math.Round(theX * sSides.mWidth / 3414.0);
+        }
+
+#if PEGGLE_CONSOLE
+        private const float SIDES_MIN_EXTRA_WIDTH = 5.0f;
+
+        /// <summary>Console: as the iPhone's, only on a window wider than the game's 16:9 by more than a few pixels.</summary>
+        public static bool ShowSides()
+        {
+            return ConsoleAspect.GetWindowRect().mWidth - GlobalStaticVars.gSexyAppBase.mWidth > SIDES_MIN_EXTRA_WIDTH;
+        }
+#endif
 
 #if PEGGLE_IPHONE
         private const float SIDES_MIN_EXTRA_WIDTH = 5.0f;
@@ -1226,10 +1313,16 @@ namespace Sexy
         /// <summary>iPhone: the inner edges of the trophy room's curtains where ProgressScreen draws them open, centred on the screen.</summary>
         public static void GetOpenSides(int theScreenWidth, int theOffsetX, out int theLeft, out int theRight)
         {
+            LoadSides();
             int aWidth = sSides != null ? sSides.mWidth : 3414;
+#if PEGGLE_CONSOLE
+            // Centred on the board, as the console's room art (1216 wide, its centre at the board's) is.
+            int x = Constants.CONSOLE_PC_ORIGIN_X + 400 - aWidth / 2 - theOffsetX;
+#else
             int x = (theScreenWidth - aWidth) / 2 - theOffsetX;
-            theLeft = x + SIDES_OPEN_LEFT;
-            theRight = x + SIDES_OPEN_RIGHT;
+#endif
+            theLeft = x + SidesX(SIDES_OPEN_LEFT);
+            theRight = x + SidesX(SIDES_OPEN_RIGHT);
         }
     }
 

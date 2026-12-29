@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Console edition's manifest (the other editions use ../AndroidManifest.xml, with the App Icon page's launcher
+  aliases): one launcher icon, no App Icon page, as Bookworm Enhanced. The app's label and package come from the
+  project (ApplicationTitle, ApplicationId).
+  Android TV / Google TV: LEANBACK_LAUNCHER puts it in the TV home screen with its banner (@drawable/banner, 320x180
+  at xhdpi and 640x360 at xxxhdpi) and isGame for the games row; leanback and the touchscreen are declared not
+  required so one APK installs on both phones and TVs.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The update check (UpdateChecker) asks GitHub for the latest release. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- LAN Duel (Sexy.Net.LanDiscovery): the Wi-Fi multicast lock lets the host's broadcast beacon through. -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-feature android:name="android.software.leanback" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <application android:icon="@mipmap/icon" android:banner="@drawable/banner" android:isGame="true">
+    <activity
+        android:name="peggle.android.GameActivity"
+        android:exported="true"
+        android:icon="@mipmap/icon"
+        android:banner="@drawable/banner"
+        android:alwaysRetainTaskState="true"
+        android:launchMode="singleInstance"
+        android:screenOrientation="sensorLandscape"
+        android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|uiMode|navigation"
+        android:hardwareAccelerated="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -291,6 +291,7 @@ namespace Sexy
 				throw new FileNotFoundException("Not a resolved content path: " + theFullPath);
 			}
 			string aRel = theFullPath.Substring(Root.Length + 1);
+			TextureTrace.Opened(aRel);
 			Func<byte[]> aVirtual = GetVirtualFile(aRel);
 			if (aVirtual != null)
 			{

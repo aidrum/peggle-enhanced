@@ -114,7 +114,13 @@ namespace Sexy
         {
             if (mJimmyGame == JIMMY_EXTREME)
             {
+#if PEGGLE_CONSOLE
+                // Heavy has no PS3 counterpart. Match the native corner character's
+                // height while preserving the PC Extreme sprite's aspect ratio.
+                sExtremeJimmy ??= SexyUtil.LoadPCImage("images/pc/Heavy", 129.0 / 218.0);
+#else
                 sExtremeJimmy ??= SexyUtil.LoadPCImage("images/pc/Heavy");
+#endif
                 if (sExtremeJimmy != null)
                 {
                     return sExtremeJimmy;
@@ -542,9 +548,20 @@ namespace Sexy
             int anExitX;
             bool isAced = mFlags > 0;
             bool shrinkFirst = false;
+            float k = 1.0f;
             if (isAced)
             {
                 anImage = Res.IMAGE_DLG_ACEDRIBBON;
+#if PEGGLE_CONSOLE
+                // Port (Console, user, 2026-12-29): the PC's aced ribbon (PC Nights' images/game/acedribbon, the
+                // console's blue ribbon's size), drawn at the HD ribbon's size it stands in for.
+                Image aPCRibbon = ConsoleRes.GetImage("IMAGE_ACEDRIBBON");
+                if (aPCRibbon != null && anImage != null && aPCRibbon.mWidth > 0)
+                {
+                    k = anImage.mWidth / (float)aPCRibbon.mWidth;
+                    anImage = aPCRibbon;
+                }
+#endif
                 anExitX = -50;
                 shrinkFirst = mAlpha == 0xff;
             }
@@ -562,30 +579,30 @@ namespace Sexy
                     g.SetColor(SexyUtil.MakeColor(0xffffff, mUpdateCnt * 0xff / aGrowTime));
                     if (!g.Is3D())
                     {
-                        aTrans.Scale(aScale, aScale);
+                        aTrans.Scale(aScale * k, aScale * k);
                     }
                     else
                     {
                         float s = aStartScale + aGrowScale * mUpdateCnt / aGrowTime;
-                        aTrans.Scale(s, s);
+                        aTrans.Scale(s * k, s * k);
                     }
                 }
                 else if (mUpdateCnt < aSettleTime)
                 {
                     if (!g.Is3D())
                     {
-                        aTrans.Scale(aScale, aScale);
+                        aTrans.Scale(aScale * k, aScale * k);
                     }
                     else
                     {
                         float s = (aStartScale + aGrowScale) -
                                   ((aStartScale + aGrowScale) - aScale) * (mUpdateCnt - aGrowTime) / (aSettleTime - aGrowTime);
-                        aTrans.Scale(s, s);
+                        aTrans.Scale(s * k, s * k);
                     }
                 }
                 else if (mDuration < 1 || mUpdateCnt <= mDuration - 0x14)
                 {
-                    aTrans.Scale(aScale, aScale);
+                    aTrans.Scale(aScale * k, aScale * k);
                 }
                 else
                 {
@@ -603,14 +620,14 @@ namespace Sexy
                     aX = SexyUtil.LinearCombineF(t, mX, anExitX);
                     aY = SexyUtil.LinearCombineF(t, mY, -16.0f);
                     float s = SexyUtil.LinearCombineF(t, anExitScale, 0.1f);
-                    aTrans.Scale(s, s);
+                    aTrans.Scale(s * k, s * k);
                 }
             }
             else if (!g.Is3D() || mAlpha < mUpdateCnt)
             {
                 aX = aSmallX;
                 aY = aSmallY;
-                aTrans.Scale(aSmallScale, aSmallScale);
+                aTrans.Scale(aSmallScale * k, aSmallScale * k);
             }
             else
             {
@@ -618,7 +635,7 @@ namespace Sexy
                 aX = SexyUtil.LinearCombineF(t, mX, aSmallX);
                 aY = SexyUtil.LinearCombineF(t, mY, aSmallY);
                 float s = SexyUtil.LinearCombineF(t, aScale, aSmallScale);
-                aTrans.Scale(s, s);
+                aTrans.Scale(s * k, s * k);
             }
             g.DrawImageTransform(anImage, aTrans, BoardToScreen(aX), BoardToScreen(aY));
             g.SetColorizeImages(false);
@@ -701,6 +718,23 @@ namespace Sexy
 #if PEGGLE_IPHONE
             float aU = (mX + -2.0f) / Layout.BACKGROUND_IMAGE_WIDTH;
             float aV = (mY + -12.5f) / Layout.BACKGROUND_IMAGE_HEIGHT;
+#elif PEGGLE_CONSOLE
+            // Port addition (Console edition): the crack image is mapped as the board draws it. The HD art is drawn at
+            // the PC's 646x543 (PhysObj.PushHDArtScale), so the PC's own mapping fits it; a console background
+            // (800x600) is centred at (400, 300) in PC space.
+            float aTexW = 646.0f;
+            float aTexH = 543.0f;
+            float aU = (mX + -2.0f) / aTexW;
+            float aV = (mY + -12.5f) / aTexH;
+            if (aBoard.mCrackImage != null && aBoard.mCrackImage.mWidth != Layout.BACKGROUND_IMAGE_WIDTH)
+            {
+                aTexW = aBoard.mCrackImage.mWidth;
+                aTexH = aBoard.mCrackImage.mHeight;
+                aU = (mX + aBoard.mBoardRect.mX - 400.0f + aTexW / 2.0f) / aTexW;
+                aV = (mY + aBoard.mBoardRect.mY - 300.0f + aTexH / 2.0f) / aTexH;
+            }
+            float aDU = aScale / aTexW;
+            float aDV = aScale / aTexH;
 #else
             float aU = (mX + -2.0f) / 827.0f;
             float aV = (mY + -12.5f) / 696.0f;
@@ -730,10 +764,25 @@ namespace Sexy
                 SexyVector2 aP1 = anEffectMgr.SetCrackPoint(i - 2, 1, mUpdateCnt);
                 SexyVector2 aP2 = anEffectMgr.SetCrackPoint(i + 2, 1, mUpdateCnt);
                 SexyVector2 aP4 = anEffectMgr.SetCrackPoint(i, 2, mUpdateCnt);
-                TriVertex v1 = new TriVertex(aP1.x, aP1.y, aU + aP1.x / 1.19f, aV + aP1.y);
-                TriVertex v2 = new TriVertex(aP2.x, aP2.y, aU + aP2.x / 1.19f, aV + aP2.y);
+                TriVertex v1 = new TriVertex(aP1.x, aP1.y,
+#if PEGGLE_CONSOLE
+                    aU + aP1.x * aDU, aV + aP1.y * aDV);
+#else
+                    aU + aP1.x / 1.19f, aV + aP1.y);
+#endif
+                TriVertex v2 = new TriVertex(aP2.x, aP2.y,
+#if PEGGLE_CONSOLE
+                    aU + aP2.x * aDU, aV + aP2.y * aDV);
+#else
+                    aU + aP2.x / 1.19f, aV + aP2.y);
+#endif
                 TriVertex v3 = new TriVertex(0.0f, 0.0f, aU, aV);
-                TriVertex v4 = new TriVertex(aP4.x, aP4.y, aU + aP4.x / 1.19f, aV + aP4.y);
+                TriVertex v4 = new TriVertex(aP4.x, aP4.y,
+#if PEGGLE_CONSOLE
+                    aU + aP4.x * aDU, aV + aP4.y * aDV);
+#else
+                    aU + aP4.x / 1.19f, aV + aP4.y);
+#endif
                 v1.x *= aScale;
                 v1.y *= aScale;
                 v2.x *= aScale;
@@ -989,6 +1038,12 @@ namespace Sexy
                 aTrans.Scale(1.0f, aFlip);
             }
             Image aCoin = aSide == 0 ? Res.IMAGE_COINHEADS : Res.IMAGE_COINTAILS;
+#if PEGGLE_CONSOLE
+            // PC (0x456a40, 3D mode): a black shadow at 60/255 of the fade, 20 left and 15 below the coin.
+            g.SetColor(SexyUtil.MakeColor(0x000000, anAlpha * 60 / 255));
+            g.DrawImageTransform(aCoin, aTrans, aX - 20, aY + 15);
+            g.SetColor(SexyUtil.MakeColor(0xffffff, anAlpha));
+#endif
             g.DrawImageTransform(aCoin, aTrans, aX, aY);
             if (aHilight > -1 && aHilight / 0xf % 2 == 0 && aHilight < 0x5a)
             {
@@ -1727,6 +1782,15 @@ namespace Sexy
             int aY = aClip.mHeight + aSlideY;
             int aX = mFlags == 0 ? -aJimmy.mWidth : aClip.mWidth;
             aX += aSlideX;
+#if PEGGLE_CONSOLE
+            // PS3 Effect::DrawJimmy 0x198408: the corner starts 40px in,
+            // slides horizontally by half its height and stops 3px above the floor.
+            // Heavy's wider shoulders must settle fully inside the foreground clip.
+            int slideDistance = mJimmyGame == JIMMY_EXTREME ? aJimmy.mWidth - 40 + Layout.EFFECT_MGR_JIMMY_OFFSET_X : (int)(aJimmy.mHeight * 0.5f);
+            aX = (mFlags == 0 ? 40 - aJimmy.mWidth : aClip.mWidth - 40)
+                + (int)(slideDistance * aDir * aSlide);
+            aY -= 3;
+#endif
             Graphics aClipG = g.Create();
             if (mPriority > 0)
             {
@@ -1764,6 +1828,10 @@ namespace Sexy
             }
             int aBubbleX = aX + (mFlags == 0 ? aJimmy.mWidth : -aSpeech.mWidth);
             int aBubbleY = aY - aSpeech.mHeight;
+#if PEGGLE_CONSOLE
+            aBubbleX = aX + (mFlags == 0 ? 110 : -150);
+            aBubbleY = aY - 50;
+#endif
             g.SetColorizeImages(true);
             g.SetColor(new Color(0xff, 0xff, 0xff, anAlpha));
             g.DrawImageMirror(aSpeech, aBubbleX, aBubbleY, mFlags != 0);
@@ -1778,7 +1846,14 @@ namespace Sexy
             string aText = SexyAppBase.Loc(JIMMY_PHRASES[mColor % 0xc]);
             int aWidth = g.GetFont().StringWidth(aText);
             int anAscent = g.GetFont().GetAscent();
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            g.PushState();
+            float textScale = Math.Min(1, (aSpeech.mWidth - 20f) / Math.Max(1, aWidth));
+            g.SetScale(textScale, 1, aBubbleX + aSpeech.mWidth / 2, aBubbleY);
+            g.DrawString(aText, aBubbleX + (aSpeech.mWidth - aWidth) / 2,
+                aBubbleY + ConsoleTextLayout.CenteredBaseline(g.GetFont(), aSpeech.mHeight));
+            g.PopState();
+#elif PEGGLE_IPHONE
             g.DrawString(aText, aBubbleX + (aSpeech.mWidth - aWidth) / 2,
                 aBubbleY + (aSpeech.mHeight - anAscent) / 2 + g.GetFont().GetAscent());
 #else
@@ -1795,6 +1870,20 @@ namespace Sexy
         private static void DrawWoWJimmyText(Graphics g, string theText, int theBubbleX, int theBubbleY, Image theSpeech)
         {
             Font aFont = g.GetFont();
+#if PEGGLE_CONSOLE
+            string[] lines = theText.Split('\n');
+            int widest = 1;
+            foreach (string line in lines) widest = Math.Max(widest, aFont.StringWidth(line));
+            g.PushState();
+            g.SetScale(Math.Min(1, (theSpeech.mWidth - 20f) / widest), 1, theBubbleX + theSpeech.mWidth / 2, theBubbleY);
+            int baseline = theBubbleY + ConsoleTextLayout.CenteredBaseline(aFont, theSpeech.mHeight) - (lines.Length - 1) * aFont.GetHeight() / 2;
+            foreach (string line in lines)
+            {
+                g.DrawString(line, theBubbleX + (theSpeech.mWidth - aFont.StringWidth(line)) / 2, baseline);
+                baseline += aFont.GetHeight();
+            }
+            g.PopState();
+#else
 #if PEGGLE_IPHONE
             int anOffsetX = 0;
             int anOffsetY = 0;
@@ -1816,6 +1905,7 @@ namespace Sexy
                 int y = theBubbleY + (int)((theSpeech.mHeight - aFont.GetHeight() * aTops[i]) * 0.5) + aFont.GetAscent() + anOffsetY;
                 g.DrawString(aLines[i], theBubbleX + (theSpeech.mWidth - aFont.StringWidth(aLines[i])) / 2 + anOffsetX, y);
             }
+#endif
         }
 
         /// <summary>The spinning trail of stars for a style shot, curling towards (mFlags, mAlpha).</summary>

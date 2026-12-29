@@ -54,6 +54,9 @@ namespace Sexy
         {
             public Image mImage;
 
+            /// <summary>Port addition: its file isn't in this build (sAllowMissingFiles), so it stays null.</summary>
+            public bool mMissingFile;
+
             public string mAlphaImage = "";
 
             public string mAlphaGridImage = "";
@@ -264,6 +267,21 @@ namespace Sexy
         public static string GetResourceDir()
         {
             return "";
+        }
+
+        /// <summary>Port addition: the loaded groups holding the images of theIds.</summary>
+        public List<string> LoadedGroupsOf(IEnumerable<string> theIds)
+        {
+            List<string> aGroups = new List<string>();
+            foreach (string anId in theIds)
+            {
+                if ((mImageMap.TryGetValue(anId, out BaseRes aRes) || mAtlasImageMap.TryGetValue(anId, out aRes))
+                    && aRes.mResGroup != null && IsGroupLoaded(aRes.mResGroup) && !aGroups.Contains(aRes.mResGroup))
+                {
+                    aGroups.Add(aRes.mResGroup);
+                }
+            }
+            return aGroups;
         }
 
         public bool IsGroupLoaded(string theGroup)
@@ -582,11 +600,24 @@ namespace Sexy
 
         #region Loading
 
+        /// <summary>
+        /// Port addition: an image whose file isn't in the build loads as null instead of failing its group, and getting
+        /// it gives null instead of throwing. The Console edition sets it: its build leaves out the HD art it never draws
+        /// (Directory.Build.props ConsoleHDExclude), though the shared code still loads the HD groups holding it.
+        /// </summary>
+        public static bool sAllowMissingFiles;
+
         public virtual bool DoLoadImage(ImageRes theRes)
         {
             if (string.IsNullOrEmpty(theRes.mPath))
             {
                 return Fail("Image has no path: " + theRes.mId);
+            }
+            if (sAllowMissingFiles && ContentFS.Resolve(GetResourceDir() + theRes.mPath) == null)
+            {
+                theRes.mMissingFile = true;
+                theRes.mImage = null;
+                return true;
             }
             Image image;
             if (theRes is AtlasRes atlasRes)
@@ -863,12 +894,23 @@ namespace Sexy
             return imageRes.mImage;
         }
 
+        /// <summary>
+        /// Port addition: an edition's replacement art for an image id (the Console edition's gameplay sprites), asked
+        /// first by GetImageThrow and GetAtlasImageThrow; null keeps the edition's resource.
+        /// </summary>
+        public static Func<string, Image> sImageOverride;
+
         public Image GetImageThrow(string theId)
         {
+            Image anOverride = sImageOverride?.Invoke(theId);
+            if (anOverride != null)
+            {
+                return anOverride;
+            }
             if (mImageMap.TryGetValue(theId, out BaseRes res))
             {
                 Image image = ((ImageRes)res).mImage;
-                if (image != null || (mAllowMissingProgramResources && res.mFromProgram))
+                if (image != null || (mAllowMissingProgramResources && res.mFromProgram) || ((ImageRes)res).mMissingFile)
                 {
                     return image;
                 }
@@ -881,7 +923,7 @@ namespace Sexy
             if (mAtlasMap.TryGetValue(theId, out BaseRes res))
             {
                 Image image = ((ImageRes)res).mImage;
-                if (image != null || (mAllowMissingProgramResources && res.mFromProgram))
+                if (image != null || (mAllowMissingProgramResources && res.mFromProgram) || ((ImageRes)res).mMissingFile)
                 {
                     return image;
                 }
@@ -892,12 +934,21 @@ namespace Sexy
         /// <summary>Creates a new sub-image of the (already loaded) parent atlas.</summary>
         public Image GetAtlasImageThrow(string theId)
         {
+            Image anOverride = sImageOverride?.Invoke(theId);
+            if (anOverride != null)
+            {
+                return anOverride;
+            }
             if (mAtlasImageMap.TryGetValue(theId, out BaseRes baseRes))
             {
                 AtlasImageRes res = (AtlasImageRes)baseRes;
                 Image parent = res.mParent?.mImage;
                 if (parent == null)
                 {
+                    if (res.mParent != null && res.mParent.mMissingFile)
+                    {
+                        return null;
+                    }
                     throw Throw("Atlas not loaded for image: " + theId);
                 }
                 Image image = new Image(parent, res.mX, res.mY, res.mWidth, res.mHeight);
@@ -932,8 +983,19 @@ namespace Sexy
             throw Throw("Sound resource not found: " + theId);
         }
 
+        /// <summary>
+        /// Port addition: an edition's replacement font for a font id (the Console edition's PC-size fonts), asked
+        /// first by GetFont and GetFontThrow; null keeps the edition's resource.
+        /// </summary>
+        public static Func<string, Font> sFontOverride;
+
         public Font GetFont(string theId)
         {
+            Font anOverride = sFontOverride?.Invoke(theId);
+            if (anOverride != null)
+            {
+                return anOverride;
+            }
             if (mFontMap.TryGetValue(theId, out BaseRes res))
             {
                 return ((FontRes)res).mFont;
@@ -943,6 +1005,11 @@ namespace Sexy
 
         public Font GetFontThrow(string theId)
         {
+            Font anOverride = sFontOverride?.Invoke(theId);
+            if (anOverride != null)
+            {
+                return anOverride;
+            }
             if (mFontMap.TryGetValue(theId, out BaseRes res))
             {
                 FontRes fontRes = (FontRes)res;

@@ -629,8 +629,14 @@ namespace Sexy
                 // A trail of 55 shrinking, fading dots back along the spiral.
                 for (int j = 0; j < 55; j++)
                 {
-                    float x = 455.0f;
+                    float x =
+#if PEGGLE_CONSOLE
+                        400.0f;
+                    float y = anAge / p.mPeriod * -150.0f + 366.0f;
+#else
+                        455.0f;
                     float y = anAge / p.mPeriod * -150.0f + 420.0f;
+#endif
                     float aT = 1.0f - (anAge + p.mPhase) / (p.mPeriod * 0.66f);
                     int aQuarter = (int)((aT + 100.0f) * 2.0f) % 4;
                     bool visible = theFront ? (aQuarter == 3 || aQuarter == 0) : (aQuarter == 2 || aQuarter == 1);
@@ -645,7 +651,7 @@ namespace Sexy
                     }
                     else
                     {
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
                         x += (float)Math.Cos(aT * 3.1415927f + 1.5707964f) * -80.0f;
 #else
                         x += (float)Math.Cos(aT * 3.1415927f + 1.5707964f) * 0.0f;
@@ -654,7 +660,7 @@ namespace Sexy
                     }
                     g.SetColor(SexyUtil.MakeColor(0xaaaa00, (int)(anAlpha * 200.0f)));
                     float aScreenH = SexyUtil.gPhysicalDisplayHeight;
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
                     g.DrawImage(anImage, (int)(x * aScreenH / 600.0 - aW / 2.0), (int)(y * aScreenH / 600.0 - aH / 2.0), (int)aW, (int)aH);
 #else
                     g.DrawImage(anImage, (int)(x * aScreenH / 600.0 - 80.0), (int)(y * aScreenH / 600.0 - aH / 2.0), (int)aW, (int)aH);
@@ -853,13 +859,15 @@ namespace Sexy
             Image anImage = Res.IMAGE_TR_NIGHTS_SPOTLIGHT;
             int w = anImage.GetWidth();
             int h = anImage.GetHeight();
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             // Wider on trophies, and grown by the current scale.
+#if !PEGGLE_CONSOLE
             if (theWide)
             {
                 w = (int)(w * 1.5);
                 h = (int)(h * 1.5);
             }
+#endif
             if (mScale > 0.0f)
             {
                 float aScale = mScale + 1.0f;
@@ -889,14 +897,23 @@ namespace Sexy
             int aRight = aLeft + w;
             int aTop = (int)(mPos.y - h / 2);
             int aBottom = aTop + h;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            int aViewLeft = -Constants.CONSOLE_PC_ORIGIN_X;
+            int aViewTop = -Constants.CONSOLE_PC_ORIGIN_Y;
+            g.FillRect(aViewLeft, aViewTop, aLeft - aViewLeft, SCREEN_HEIGHT);
+            g.FillRect(aRight, aViewTop, SCREEN_WIDTH - Constants.CONSOLE_PC_ORIGIN_X - aRight, SCREEN_HEIGHT);
+            g.FillRect(aLeft, aViewTop, w, aTop - aViewTop);
+            g.FillRect(aLeft, aBottom, w, SCREEN_HEIGHT);
+#elif PEGGLE_IPHONE
             g.FillRect(-SexyUtil.gGutterWidth, 0, aLeft + SexyUtil.gGutterWidth, SCREEN_HEIGHT);
 #else
             g.FillRect(0, 0, aLeft, SCREEN_HEIGHT);
 #endif
+#if !PEGGLE_CONSOLE
             g.FillRect(aRight, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
             g.FillRect(aLeft, 0, w, aTop);
             g.FillRect(aLeft, aBottom, w, SCREEN_HEIGHT);
+#endif
             g.DrawImage(anImage, aLeft, aTop, w, h);
             g.SetColorizeImages(false);
         }

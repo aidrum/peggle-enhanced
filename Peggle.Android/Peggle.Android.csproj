@@ -9,6 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationId>com.aidrum.peggle.hd</ApplicationId>
     <ApplicationTitle>Peggle HD</ApplicationTitle>
+    <IconEdition>$(PeggleEdition)</IconEdition>
     <!-- The activity and its launcher icon aliases (App Icon page) are declared in this template. -->
     <AndroidManifest>AndroidManifest.xml</AndroidManifest>
   </PropertyGroup>
@@ -17,9 +18,17 @@
     <ApplicationId>com.aidrum.peggle</ApplicationId>
     <ApplicationTitle>Peggle</ApplicationTitle>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <ApplicationId>com.aidrum.peggle.tv</ApplicationId>
+    <ApplicationTitle>Peggle</ApplicationTitle>
+    <!-- The non-HD (iPhone) launcher icons. -->
+    <IconEdition>iPhone</IconEdition>
+    <!-- One launcher icon (no App Icon page) and Android TV's launcher: TV/AndroidManifest.Console.xml. -->
+    <AndroidManifest>TV\AndroidManifest.Console.xml</AndroidManifest>
+  </PropertyGroup>
   <PropertyGroup>
     <ApplicationVersion>2</ApplicationVersion>
-    <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
@@ -55,12 +64,34 @@
   <ItemGroup>
     <!-- Launcher icons for the edition (tools/convert_icons.py); the adaptive icon XML in
          Resources/mipmap-anydpi-v26 is shared. -->
-    <AndroidResource Include="Icons\$(PeggleEdition)\**\*.png" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidResource Include="Icons\$(IconEdition)\**\*.png" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
     <None Remove="Icons\**" />
+    <None Remove="TV\**" />
+  </ItemGroup>
+  <!-- Console edition: the Android TV launcher's banner. -->
+  <ItemGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <AndroidResource Include="TV\**\*.png" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Converted game assets, read in place from the APK (see ApkContentSource). -->
     <AndroidAsset Include="..\Peggle\Content.Shared\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\Peggle\Content.HD\**\*" Exclude="$(ConsoleHDExclude)" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(PeggleEdition)' == 'Console'" />
     <AndroidAsset Include="..\Peggle\Content.$(PeggleEdition)\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- libopenmpt 0.8.10, the PC Music option's tracker player (SexyFramework/Music/OpenMpt.cs): NDK r30,
+         android-23, c++_static, 16 KB page aligned on the 64-bit ABIs. -->
+    <AndroidNativeLibrary Include="..\natives\libopenmpt\android\arm64-v8a\libopenmpt.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="..\natives\libopenmpt\android\armeabi-v7a\libopenmpt.so" Abi="armeabi-v7a" />
+    <AndroidNativeLibrary Include="..\natives\libopenmpt\android\x86_64\libopenmpt.so" Abi="x86_64" />
+    <AndroidAsset Include="..\natives\libopenmpt\licenses\**\*" Link="Content\licenses\libopenmpt\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- dav1d 1.6.0, the Console edition's intro video decoder (SexyFramework/Video/Dav1d.cs): NDK r30, android-23,
+       16 KB page aligned (distribution/build_dav1d.sh). -->
+  <ItemGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <AndroidNativeLibrary Include="..\natives\dav1d\android\arm64-v8a\libdav1d.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="..\natives\dav1d\android\armeabi-v7a\libdav1d.so" Abi="armeabi-v7a" />
+    <AndroidNativeLibrary Include="..\natives\dav1d\android\x86_64\libdav1d.so" Abi="x86_64" />
+    <AndroidAsset Include="..\natives\dav1d\licenses\**\*" Link="Content\licenses\dav1d\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

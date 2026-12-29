@@ -385,6 +385,12 @@ namespace Sexy
             return anImage.Texture;
         }
 
+        /// <summary>
+        /// Port addition (Peggle Console edition): the image is already at the board's scale (level art the level
+        /// image manager loaded), so the board doesn't shrink it as it does the HD resources.
+        /// </summary>
+        public bool mBoardScale;
+
         public int mWidth;
 
         public int mHeight;

@@ -42,6 +42,8 @@ namespace Sexy
 
         public KerningInfo[] mKerningData = Array.Empty<KerningInfo>();
 
+        public Dictionary<string, string> mExInfo;
+
         public Color mColorMult = Color.White;
 
         public Color mColorAdd = new Color(0, 0, 0, 0);
@@ -160,6 +162,34 @@ namespace Sexy
 
         public string mSourceFile = "";
 
+        public bool Load(SexyAppBase theApp, string thePath)
+        {
+            if (string.Equals(Path.GetExtension(thePath), ".dat", StringComparison.OrdinalIgnoreCase))
+            {
+                return LoadBinary(theApp, thePath);
+            }
+
+            mApp = theApp;
+            mSourceFile = thePath;
+            byte[] data = ContentFS.ReadAllBytes(thePath);
+            if (data == null)
+            {
+                return false;
+            }
+            try
+            {
+                FontDescriptor.Load(this, data);
+                FontPadding.Pad(this);
+                mInitialized = true;
+                return true;
+            }
+            catch (Exception ex) when (ex is FormatException || ex is OverflowException)
+            {
+                Debug.OutputDebug($"ImageFont: {thePath}: {ex.Message}");
+                return false;
+            }
+        }
+
         public void Ref()
         {
             mRefCount++;
@@ -277,6 +307,10 @@ namespace Sexy
                     }
                 }
             }
+            if (ok)
+            {
+                FontPadding.Pad(this);
+            }
             mInitialized = ok;
             return ok;
         }
@@ -351,15 +385,7 @@ namespace Sexy
         {
             mFontData = new FontData();
             mFontData.Ref();
-            string ext = Path.GetExtension(theFontDescFileName).ToLowerInvariant();
-            if (ext == ".dat")
-            {
-                mFontData.LoadBinary(theApp, theFontDescFileName);
-            }
-            else
-            {
-                Debug.OutputDebug("ImageFont: only binary .dat fonts are supported: " + theFontDescFileName);
-            }
+            mFontData.Load(theApp, theFontDescFileName);
             mPointSize = mFontData.mDefaultPointSize;
             mActivateAllLayers = false;
             GenerateActiveFontLayers();

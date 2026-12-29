@@ -263,9 +263,18 @@ namespace Sexy
             {
                 return;
             }
-            List<KeyValuePair<int, string>> english = PopLoc.ReadStringTable("en.lproj/properties/default.xml");
+            AddPopLoc("en.lproj/properties/default.xml", ContentFS.Language + ".lproj/properties/default.xml");
+        }
+
+        /// <summary>
+        /// Port: adds a pair of string tables (English, the current language's, the same ids) to mPopLoc, for English
+        /// text it doesn't translate yet.
+        /// </summary>
+        public void AddPopLoc(string theEnglishFile, string theLocalFile)
+        {
+            List<KeyValuePair<int, string>> english = PopLoc.ReadStringTable(theEnglishFile);
             Dictionary<int, string> local = new Dictionary<int, string>();
-            foreach (KeyValuePair<int, string> entry in PopLoc.ReadStringTable(ContentFS.Language + ".lproj/properties/default.xml"))
+            foreach (KeyValuePair<int, string> entry in PopLoc.ReadStringTable(theLocalFile))
             {
                 local[entry.Key] = entry.Value;
             }
@@ -323,7 +332,8 @@ namespace Sexy
             return table;
         }
 
-        private static string DecodeEntities(string theString)
+        /// <summary>The string tables' entities as the game reads them (&amp;nbsp; a plain space, &amp;cr; a line break).</summary>
+        public static string DecodeEntities(string theString)
         {
             return EntityRegex.Replace(theString, m =>
             {

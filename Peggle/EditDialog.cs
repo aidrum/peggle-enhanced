@@ -29,7 +29,12 @@ namespace Sexy
             mEditWidget.mMaxChars = alphaNumericOnly ? 0xc : 0x20;
             mAlphaNumericOnly = alphaNumericOnly;
             mNeedFocus = true;
+#if PEGGLE_CONSOLE
+            // Port (Console): no stray scroll target, so it doesn't creep up to y 0 when added; PositionConsole
+            // slides it in from below instead.
+#else
             mScrollTargetY = 0;                                   // 0xf8 (sic: the original stores 0 here)
+#endif
             mEditOffsetY = 0;
         }
 
@@ -46,6 +51,34 @@ namespace Sexy
             mEditWidget.SetText(theString);
         }
 
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port (Console, user, 2026-12-29): laid out as the Rename User popup (NewUserDialog's Console layout): the
+        /// prompt, the text box, then OK and Cancel side by side; it slides in from the top as that one does.
+        /// </summary>
+        public void PositionConsole()
+        {
+            mDialogLines = mPrompt;
+            mButtonHeight = 50;
+            mEditWidget.SetFont(Res.FONT_PLAIN);
+            SexyUtil.PositionDialog(this, ConsoleListDialog.WIDTH, false, -1);
+            DoScroll(1);
+        }
+
+        public override int GetPreferredHeight(int theWidth)
+        {
+            return 300;
+        }
+
+        // 0005aba0
+        public override void Resize(int theX, int theY, int theWidth, int theHeight)
+        {
+            base.Resize(theX, theY, theWidth, theHeight);
+            mEditWidget.Resize(mX + 55, mY + 145, mWidth - 110, 32);
+            mYesButton.Resize(mX + 55, mY + 220, (mWidth - 120) / 2, 50);
+            mNoButton.Resize(mYesButton.mX + mYesButton.mWidth + 10, mY + 220, (mWidth - 120) / 2, 50);
+        }
+#else
         // 0005aba0
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
@@ -59,6 +92,7 @@ namespace Sexy
         {
             return EDIT_DIALOG_H;
         }
+#endif
 
         // 0005ac78
         public override void AddedToManager(WidgetManager theWidgetManager)
@@ -93,6 +127,11 @@ namespace Sexy
         /// </summary>
         internal static void DrawEditBox(Graphics g, EditWidget theWidget, int theOffsetY)
         {
+#if PEGGLE_CONSOLE
+            g.DrawImageBox(SexyUtil.ConsoleEditBoxRect(theWidget, (int)(theWidget.mX - (float)g.mTransX),
+                (int)(theWidget.mY - (float)g.mTransY) - theOffsetY), Res.IMAGE_DLG_TEXTBOX);
+            return;
+#endif
             int x = (int)(theWidget.mX - (float)g.mTransX - DIALOG_EDIT_BOX_PAD_X);
             int y = (int)(theWidget.mY - (float)g.mTransY - DIALOG_EDIT_BOX_PAD_Y - DIALOG_SAVE_REPLAY_EDIT_EXT_CHAR_OFFSET_FIX - theOffsetY);
             g.DrawImageBox(new TRect(x, y, theWidget.mWidth + DIALOG_EDIT_BOX_PAD_W, theWidget.mHeight + DIALOG_EDIT_BOX_PAD_H), Res.IMAGE_DLG_TEXTBOX);

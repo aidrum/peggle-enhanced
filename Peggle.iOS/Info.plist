@@ -40,6 +40,8 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Peggle finds and connects to other players on your network for LAN Duels.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<!-- The app icon and its alternates come from the project (AppIcon, AlternateAppIcon). -->

@@ -30,6 +30,26 @@ namespace Sexy
 
         public override void DrawOverlay(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            // Deferred overlays start at this widget's local position in the manager,
+            // rather than at the nested viewport's absolute position. Put both the
+            // clip and the shadows in the same space before drawing either edge.
+            TPoint position = GetAbsPos();
+            g.PushState();
+            g.Translate(position.mX - mX, position.mY - mY);
+            g.SetClipRect(0, 0, mWidth, mHeight);
+            g.SetColorizeImages(true);
+            g.SetColor(SexyUtil.MakeColor(mShadowColor));
+            Image topShadow = Res.IMAGE_DLG_SCROLLSHADOW_TOP;
+            Image bottomShadow = Res.IMAGE_DLG_SCROLLSHADOW_BOTTOM;
+            if (mDrawTopShadow && topShadow != null)
+                g.DrawImage(topShadow, 0, -THUNDER_SCROLL_WIDGET_CORNER_ALPHA_OFFSET_Y, mWidth, topShadow.mHeight);
+            if (mDrawBottomShadow && bottomShadow != null)
+                g.DrawImage(bottomShadow, 0, THUNDER_SCROLL_WIDGET_CORNER_ALPHA_OFFSET_Y + mHeight - bottomShadow.mHeight,
+                    mWidth, bottomShadow.mHeight);
+            g.PopState();
+            return;
+#else
             TRect oldClip = g.GetClipRect();
             g.SetClipRect(0, 0, mWidth, mHeight);
             g.SetColorizeImages(true);
@@ -49,6 +69,7 @@ namespace Sexy
             }
             g.SetColorizeImages(false);
             g.SetClipRect(oldClip);
+#endif
         }
     }
 }

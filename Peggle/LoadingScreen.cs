@@ -29,7 +29,7 @@ namespace Sexy
     /// spark trail, rotating loading phrases and the "Play Now" button.
     /// Coordinates are authored for 800x600 and scaled by gPhysicalDisplayHeight / 600.
     /// </summary>
-    public class LoadingScreen : Widget, ButtonListener
+    public class LoadingScreen : Widget, ButtonListener, INavHandler
     {
         private static readonly Random sRandom = new Random();
 
@@ -73,6 +73,25 @@ namespace Sexy
 
         public bool mMusicStarted;                                // 0xb4
 
+        /// <summary>Where the PopCap logo has faded out; the scene is drawn (under the black) from here.</summary>
+        private const int POPCAP_LOGO_END = 0x80;
+
+        /// <summary>
+        /// Port change (user, 2026-12-29): the black behind the PopCap logo fades off the scene over 100 updates
+        /// once the logo is gone, as Deluxe's (0x494600: opaque while the logo shows, then (end - n) * 255 / 100), in
+        /// place of the mobile cut from black at 0xa0.
+        /// </summary>
+        private const int POPCAP_BLACK_END = POPCAP_LOGO_END + 100;
+
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (Console): the intro video played (ConsoleIntroVideo), which stands in for the PopCap logo:
+        /// the loader keeps the logo's time in black (the video faded out to it), without the logo, then fades the
+        /// black off as ever. The timeline isn't moved: it is timed to the music from update 1.
+        /// </summary>
+        public bool mSkipPopCapLogo;
+#endif
+
         public List<TrailParticle> mParticles = new List<TrailParticle>(); // 0xb8
 
         public bool mLoadingDone;                                 // 0xc4
@@ -91,6 +110,9 @@ namespace Sexy
         public bool mExitThread;                                  // 0x144
 
         public int mLogoCounter;                                  // 0x148
+
+        /// <summary>Port addition: the logo has dropped and bounced (Draw's bounceEnd).</summary>
+        public bool LogoIntroDone => mLogoCounter >= 0x46;
 
         public bool mDisplayPartnerLogo;                          // 0x14c
 
@@ -140,13 +162,20 @@ namespace Sexy
         public LoadingScreen(ThunderballApp theApp)
         {
             mApp = theApp;
+#if PEGGLE_CONSOLE
+            mNightsMode = false;
+            // The daytime loader draws over the menu mural, and either theme's menu does.
+            ConsoleMural.Prewarm();
+#else
             mNightsMode = mApp.mNightsMode;
+#endif
             if (mApp.GetMenuThemeExtreme())
             {
                 mExtremeImage = SexyUtil.LoadPCImage("images/pc/loading_extreme");
                 mExtremeSound = mApp.mSoundManager.LoadSound("sounds/explode_extreme.wav");
                 mExtreme = mExtremeImage != null;
-#if !PEGGLE_IPHONE
+#if !PEGGLE_IPHONE && !PEGGLE_CONSOLE
+                // (The Console's logo has no HD badge to take off.)
                 if (mExtreme)
                 {
                     mExtremeLogo = mApp.GetImage("images/" + GlobalStaticVars.mResPathPrefix + "loading/peggleloader_nohd", true);
@@ -174,6 +203,17 @@ namespace Sexy
             mPlayButton.mHeight = h / 2;
             mPlayButton.mNormalRect = new TRect(0, 0, w, h / 2);
             mPlayButton.mOverRect = new TRect(0, h / 2, w, h / 2);
+#if PEGGLE_CONSOLE
+            // The console's button is a blank plate (0x375f84) labelled in FONT_OVERLOAD24OUTLINE when it shows:
+            // "Press Start".
+            mPlayButton.mHeight = 0x42;
+            mPlayButton.SetColor(0, SexyUtil.MakeColor(0xfffcf1));
+            mPlayButton.SetColor(1, SexyUtil.MakeColor(0xfffcf1));
+            // ...outlined in green (+0x178, 0x3fa907), not the font's black.
+            mPlayButton.mConsoleOutlineColor = 0x3fa907;
+            // (Port: our plate is yellow until lit, which the PS3's never is: dark yellow then, as 0x3fa907 is to green.)
+            mPlayButton.mConsoleOutlineNormalColor = 0xaa7400;
+#endif
             PlacePlayButton();
             mPlayButton.SetVisible(false);
             AddWidget(mPlayButton);
@@ -333,6 +373,18 @@ namespace Sexy
                     mApp.PlaySample(Res.SOUND_PEGHIT_LOW);
                 }
             }
+#if PEGGLE_CONSOLE
+            // Console: the PC scene sits at (0xd0, 0x22) in a wider screen, where PC's off-screen x (860) is still in
+            // view: the ball goes on until it has left the screen, its trail following it until then.
+            else if (IsBallOffscreen())
+            {
+                mBallState = 3;
+            }
+            if (!IsBallOffscreen())
+            {
+                SpawnParticles();
+            }
+#else
             else if (mBallX > 840 && mBallX > 860)
             {
                 mBallState = 3;
@@ -341,8 +393,21 @@ namespace Sexy
             {
                 SpawnParticles();
             }
+#endif
             MarkDirty();
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>Whether the ball, where Draw puts it, is wholly past the screen's right or bottom edge.</summary>
+        private bool IsBallOffscreen()
+        {
+            Image aBall = mNightsMode ? Res.IMAGE_LOAD_NIGHTS_BALL : Res.IMAGE_LOAD_BALL;
+            float aRadius = aBall != null ? Math.Max(aBall.mWidth, aBall.mHeight) / 2.0f : 20.0f;
+            float aX = SexyUtil.gGutterWidth + ORIGIN_X + (float)(mBallX * H / 600.0 + LOADING_LEFT_OFFSET);
+            float aY = ORIGIN_Y + mBallY * H / 600.0f;
+            return aX - aRadius > mWidth || aY - aRadius > mHeight;
+        }
+#endif
 
         public void SpawnParticles()
         {
@@ -361,9 +426,37 @@ namespace Sexy
             }
         }
 
+        /// <summary>The intro video stood in for the PopCap logo (Console; never elsewhere).</summary>
+#if PEGGLE_CONSOLE
+        protected bool PopCapLogoSkipped => mSkipPopCapLogo;
+#else
+        protected bool PopCapLogoSkipped => false;
+#endif
+
+        /// <summary>Black at theAlpha over the whole window (past the game's sides where the backdrop reaches).</summary>
+        internal static void FillWindowBlack(Graphics g, int theAlpha)
+        {
+            g.PushState();
+            g.ClearClipRect();
+            g.SetColor(SexyUtil.MakeColor(0, theAlpha));
+#if PEGGLE_CONSOLE
+            TRect aWindow = ConsoleAspect.GetWindowRect();
+            g.FillRect(new TRect(aWindow.mX - (int)g.mTransX, aWindow.mY - (int)g.mTransY, aWindow.mWidth, aWindow.mHeight));
+#else
+            SexyAppBase app = GlobalStaticVars.gSexyAppBase;
+            g.FillRect(new TRect(-(int)g.mTransX - app.mWidth, -(int)g.mTransY - app.mHeight, app.mWidth * 3, app.mHeight * 3));
+#endif
+            g.PopState();
+        }
+
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            // The mural under the loader turns its sun's glow (its own update, 0x389bb4).
+            ConsoleMural.Update();
+            UpdateConsolePlayButton();
+#endif
             // Port addition (launch target): an app that started the game for a given game skips "Touch to play"
             // (the main menu then opens it). With no player yet, the press asks for a name, once; the main menu
             // then opens the target. The suspended game isn't restored here: the target finds its own save.
@@ -413,6 +506,20 @@ namespace Sexy
                 }
                 MarkDirty();
             }
+#if PEGGLE_CONSOLE
+            // The console's loader (0x37683c) holds everything for its first 350 updates; then the logo rises and
+            // the bar follows the loading, but no faster than 0.002 an update, stepping 0.05.
+            const float PCT_STEP = 0.05f;
+            pct = 0.0f;
+            if (mUpdateCnt > 0x15e)
+            {
+                mLogoCounter++;
+                pct = mApp.mLoadingThreadCompleted ? 1.0f
+                    : Math.Min(0.9999f, mApp.mNumLoadingThreadTasks > 0 ? (float)mApp.mCompletedLoadingThreadTasks / mApp.mNumLoadingThreadTasks : 0.0f);
+                pct = Math.Min(pct, (mUpdateCnt - 0x15e) * 0.002f);
+            }
+#else
+            const float PCT_STEP = 0.04f;
             if (pct > 0.0f)
             {
                 mLogoCounter++;
@@ -428,13 +535,14 @@ namespace Sexy
             {
                 pct = 1.0f;
             }
+#endif
             if (pct < 0.0f)
             {
                 pct = 0.0f;
             }
             if (mLoadingPct < pct)
             {
-                mLoadingPct += 0.04f;
+                mLoadingPct += PCT_STEP;
                 if (pct < mLoadingPct)
                 {
                     mLoadingPct = pct;
@@ -482,6 +590,54 @@ namespace Sexy
             }
         }
 
+#if PEGGLE_CONSOLE
+        /// <summary>Labels the console's blank Play plate "Press Start" once it shows.</summary>
+        protected void UpdateConsolePlayButton()
+        {
+            if (mPlayButton.mVisible)
+            {
+                // (Its font loads with the rest of the resources, after the loader is made.)
+                if (mPlayButton.mFont != Res.FONT_OVERLOAD24OUTLINE && Res.FONT_OVERLOAD24OUTLINE != null)
+                {
+                    mPlayButton.SetFont(Res.FONT_OVERLOAD24OUTLINE);
+                }
+                mPlayButton.mLabel = ConsolePlayLabel();
+            }
+        }
+
+        /// <summary>
+        /// Port addition (user, 2026-12-28): the plate's words follow the input: the PC Deluxe loader's "Click to
+        /// Play!" for the mouse, the iPhone/iPad loaders' "Touch to Play!" for a finger, the console's "Press Start"
+        /// for a pad. As this is often the device's first screen, before any input it guesses: a pad if one is
+        /// connected (or on a TV), else a finger on phones and tablets and the mouse elsewhere.
+        /// </summary>
+        private static string ConsolePlayLabel()
+        {
+            InputText.Mode aMode;
+            if (MenuNav.InputSeen)
+            {
+                aMode = InputText.Current;
+            }
+            else if (PadPlayers.ConnectedCount > 0 || MenuNav.TvDevice)
+            {
+                aMode = InputText.Mode.Pad;
+            }
+            else
+            {
+                aMode = Main.IsMobile ? InputText.Mode.Touch : InputText.Mode.Pointer;
+            }
+            switch (aMode)
+            {
+                case InputText.Mode.Pointer:
+                    return SexyAppBase.Loc("Click to Play!");
+                case InputText.Mode.Touch:
+                    return SexyAppBase.Loc("Touch to Play!");
+                default:
+                    return SexyAppBase.Loc("Press Start");
+            }
+        }
+
+#endif
         /// <summary>Port addition: Widget's own Update, for WoWLoadingScreen, which replaces this screen's.</summary>
         protected void WidgetUpdate()
         {
@@ -521,7 +677,7 @@ namespace Sexy
             Res.UnpackDIALOG8888_locAtlasImages(rm);
             Res.UnpackMainMenuCommonAtlasImages(rm);
             Res.UnpackMainMenuCommon_locAtlasImages(rm);
-            if (!mNightsMode)
+            if (!MainMenuNights)
             {
                 Res.UnpackMainMenuAtlasImages(rm);
                 Res.UnpackMainMenu_locAtlasImages(rm);
@@ -549,9 +705,17 @@ namespace Sexy
             if (rm.IsGroupLoaded("MainMenuCommon"))
             {
                 rm.DeleteResources("MainMenuCommon");
-                rm.DeleteResources(mNightsMode ? "MainMenuNights" : "MainMenuPeggle");
+                rm.DeleteResources(MainMenuNights ? "MainMenuNights" : "MainMenuPeggle");
             }
         }
+
+        // Menu resources follow the selected theme even when Console uses its daytime boot artwork.
+        private bool MainMenuNights =>
+#if PEGGLE_CONSOLE
+            mApp.mNightsMode;
+#else
+            mNightsMode;
+#endif
 
         public void UpdateParticles()
         {
@@ -648,18 +812,18 @@ namespace Sexy
             g.Translate(SexyUtil.gGutterWidth, 0);
             if (mExtremeHit)
             {
-                // Port addition: the EXTREME label goes over the Play button.
-                g.DrawImage(mExtremeImage, (int)(EXTREME_LABEL_X * H / 600.0 + LOADING_LEFT_OFFSET),
-                    (int)(EXTREME_LABEL_Y * H / 600.0), SexyUtil.ScalePCRect(EXTREME_LABEL_RECT));
+                // Port addition: the EXTREME label goes over the Play button (Console: in the loader's PC space).
+                g.DrawImage(mExtremeImage, (int)(EXTREME_LABEL_X * H / 600.0 + LOADING_LEFT_OFFSET) + ORIGIN_X,
+                    (int)(EXTREME_LABEL_Y * H / 600.0) + ORIGIN_Y, SexyUtil.ScalePCRect(EXTREME_LABEL_RECT));
             }
             if (mDoneFlashCounter == 0)
             {
-                if (mUpdateCnt < 0xa0)
+                int aBlack = mUpdateCnt < POPCAP_LOGO_END ? 0xff : (POPCAP_BLACK_END - mUpdateCnt) * 0xff / 100;
+                if (aBlack > 0)
                 {
-                    g.SetColor(SexyUtil.MakeColor(0, (0xa0 - mUpdateCnt) * 0xff / 100));
-                    g.FillRect(0, 0, mWidth, mHeight);
+                    FillWindowBlack(g, Math.Min(aBlack, 0xff));
                 }
-                if (mUpdateCnt < 0x80)
+                if (mUpdateCnt < POPCAP_LOGO_END && !PopCapLogoSkipped)
                 {
                     g.SetColor(SexyUtil.MakeColor(0xffffff, mUpdateCnt * -2 + 0xff));
                     g.SetColorizeImages(true);
@@ -706,12 +870,39 @@ namespace Sexy
         /// </summary>
         private int BackdropX(Image theImage)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            // The console's 1280x720 backdrops are centred on its 1186x668 screen (the title-safe crop).
+            return (Constants.ScreenWidth - theImage.mWidth) / 2 - ORIGIN_X;
+#elif PEGGLE_IPHONE
             return (mWidth - theImage.mWidth) / 2 - SexyUtil.gGutterWidth;
 #else
             return 0;
 #endif
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>The daytime loader's sky, sun and hill are the menu mural's (see Draw).</summary>
+        private const bool ConsoleMuralScene = true;
+
+        /// <summary>The console draws the loader in PC units from (0xd0, 0x22), the PC 800x600 space in its screen.</summary>
+        private const int ORIGIN_X = Constants.CONSOLE_PC_ORIGIN_X;
+
+        private const int ORIGIN_Y = Constants.CONSOLE_PC_ORIGIN_Y;
+
+        /// <summary>Top of a full-screen backdrop: its 720 rows centred on the 668-row screen.</summary>
+        private int BackdropY(Image theImage) => (Constants.ScreenHeight - 720) / 2 - ORIGIN_Y;
+
+        /// <summary>Top of the hill: its bottom on the 720p frame's bottom edge.</summary>
+        private int HillY(Image theImage) => (Constants.ScreenHeight + 720) / 2 - theImage.mHeight - ORIGIN_Y;
+#else
+        private const int ORIGIN_X = 0;
+
+        private const int ORIGIN_Y = 0;
+
+        private int BackdropY(Image theImage) => 0;
+
+        private int HillY(Image theImage) => mHeight - theImage.mHeight;
+#endif
 
         public override void Draw(Graphics g)
         {
@@ -723,10 +914,10 @@ namespace Sexy
             }
 #endif
             PreflightNextImage(g);
-            g.Translate(SexyUtil.gGutterWidth, 0);
-            if (mDoneFlashCounter == 0 && mUpdateCnt < 0xa0)
+            g.Translate(SexyUtil.gGutterWidth + ORIGIN_X, ORIGIN_Y);
+            if (mDoneFlashCounter == 0 && mUpdateCnt < POPCAP_LOGO_END)
             {
-                g.Translate(-SexyUtil.gGutterWidth, 0);
+                g.Translate(-SexyUtil.gGutterWidth - ORIGIN_X, -ORIGIN_Y);
                 DeferOverlay(0);
                 return;
             }
@@ -737,12 +928,38 @@ namespace Sexy
             // farthest one (Peggle or Nights) zooms from its centre.
             int aScreenX = (mWidth - mApp.mWidth) / 2 - SexyUtil.gGutterWidth;
             Ultrawide.DrawBack(g, back, aScreenX, 0);
+#elif PEGGLE_CONSOLE
+            // Port (dynamic aspect): the backdrop is zoomed to cover the window, past the game's edges (as the menu
+            // skies are, ConsoleMural); what is drawn over it isn't.
+            // The daytime loader is the PS3's: its sky, sun and hill are the menu mural's loader panel (the same
+            // squeezed 1280x720 art the menu shows), with the loader's own pieces over it.
+            if (!nights)
+            {
+                ConsoleMural.SetLoaderSun((1.0f - mDisplayPct) * 500.0f + -214.0f);
+                ConsoleMural.Draw(g, this);
+            }
+            else
+            {
+                Graphics aWide = g.Create();
+                aWide.ClearClipRect();
+                bool aZoomed = ConsoleAspect.PushCover(back.mWidth, back.mHeight);
+                aWide.DrawImage(back, BackdropX(back), BackdropY(back));
+                if (aZoomed)
+                {
+                    Graphics.PopTransform();
+                }
+            }
 #else
-            g.DrawImage(back, BackdropX(back), 0);
+            g.DrawImage(back, BackdropX(back), BackdropY(back));
 #endif
             int sunX = -0x24;
             int sunY = (int)((1.0f - mDisplayPct) * 500.0f + -214.0f);
+#if PEGGLE_CONSOLE
+            // (The mural draws the sun.)
+            if (!nights && !ConsoleMuralScene)
+#else
             if (!nights)
+#endif
             {
                 g.DrawImageRotated(Res.IMAGE_LOAD_SUNGLOW_LOAD, (int)(sunX * H / 600.0 + LOADING_LEFT_OFFSET), (int)(sunY * H / 600.0),
                     MathHelper.ToRadians(mSunRotation), (int)(H * 0x18a / 600.0), (int)(H * 0x17f / 600.0));
@@ -760,7 +977,7 @@ namespace Sexy
                     g.DrawImage(Res.IMAGE_LOAD_SUNHEAD, headX, headY);
                 }
             }
-            else
+            else if (nights)
             {
                 g.DrawImage(Res.IMAGE_LOAD_NIGHTS_MOON, (int)((0x11b - LOADING_NIGHTS_LOGO_OFFSET_X) * H / 600.0),
                     (int)((sunY + 0xe6 - LOADING_NIGHTS_LOGO_OFFSET) * H / 600.0));
@@ -799,7 +1016,18 @@ namespace Sexy
             if (!nights)
             {
                 Image hill = Res.IMAGE_LOAD_HILL;
-                g.DrawImage(hill, BackdropX(hill), mHeight - hill.mHeight);
+#if PEGGLE_CONSOLE
+                // Until the logo has jumped up from behind it, the hill goes over the logo again: the mural's own hill
+                // (ConsoleMural.Draw's loader ground, squeezed to 1186x371 at PC (-0xd0, 0x107)), so it lines up
+                // exactly. After the jump the logo stays in front, as the PS3's loader draws it over the mural.
+                Image aConsoleHill = mLogoCounter < bounceEnd ? ConsoleRes.GetImage("IMAGE_LOAD_HILL") : null;
+                if (aConsoleHill != null)
+                {
+                    g.DrawImage(aConsoleHill, -0xd0, 0x107, 0x4a2, 0x173);
+                }
+#else
+                g.DrawImage(hill, BackdropX(hill), HillY(hill));
+#endif
                 g.SetColorizeImages(true);
                 g.SetColor(SexyUtil.MakeColor(0x101010, (int)(mDisplayPct * 120.0f * mDisplayPct)));
                 g.DrawImage(Res.IMAGE_LOAD_SHADOW, (int)(H * 0xa2 / 600.0 + LOADING_LEFT_OFFSET), (int)((bounce + 0x122) * H / 600.0));
@@ -873,6 +1101,7 @@ namespace Sexy
                 float by = mBallY * H / 600.0f;
                 g.DrawImageF(ball, bx - ball.mWidth / 2.0f, by - ball.mHeight / 2.0f);
             }
+            // Console: no TM (user, 2026-12-10).
 #if PEGGLE_IPHONE
             if (mLoadingDone)
             {
@@ -882,7 +1111,7 @@ namespace Sexy
                 g.SetColorizeImages(false);
             }
 #endif
-            g.Translate(-SexyUtil.gGutterWidth, 0);
+            g.Translate(-SexyUtil.gGutterWidth - ORIGIN_X, -ORIGIN_Y);
             DrawPhrase(g);
             DeferOverlay(0);
         }
@@ -968,6 +1197,9 @@ namespace Sexy
                 mPlayButton.SetDisabled(true);
                 mApp.DoCreateUserDialog();
             }
+#if !PEGGLE_CONSOLE
+            // The mobile editions resume a level left mid-game. (The console always boots to the menu, as on PC;
+            // the save stays, for the mode's own continue offer.)
             else if (mApp.mRestoreLocation == 1)
             {
                 if (!mApp.RestoreGame())
@@ -979,6 +1211,7 @@ namespace Sexy
                     UnloadMainMenuGroups();
                 }
             }
+#endif
             else
             {
                 mApp.ShowMainMenu();
@@ -1003,10 +1236,24 @@ namespace Sexy
 
         public override void MouseDown(int x, int y, int theClickCount)
         {
+#if !PEGGLE_CONSOLE
+            // A click or touch anywhere plays. (The console's "Press Start" plate has to be pressed itself.)
             if (mPlayButton.mVisible)
             {
                 ButtonDepress(0);
             }
+#endif
+        }
+
+        /// <summary>Port addition: Start plays too, as A/Cross (which presses the selected Play button) does.</summary>
+        public bool NavAction(NavAction theAction)
+        {
+            if (theAction == Sexy.NavAction.Start && mPlayButton.mVisible && !mPlayButton.mDisabled)
+            {
+                ButtonDepress(0);
+                return true;
+            }
+            return false;
         }
     }
 }

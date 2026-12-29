@@ -7,7 +7,7 @@ namespace Sexy
     /// Peggle's dialog base (Sexy::ThunderDialog): a Dialog drawn over a dimmed screen with a
     /// striped fill, Thunder buttons, and slide-in/slide-out scrolling.
     /// </summary>
-    public class ThunderDialog : Dialog
+    public partial class ThunderDialog : Dialog
     {
         public const int NO_SCROLL = -100000;
 
@@ -46,15 +46,32 @@ namespace Sexy
         public ThunderDialog(int theId, bool isModal, string theHeader, string theLines, string theFooter, int theButtonMode)
             : base(Res.IMAGE_DLG_DIALOGBOX, Res.IMAGE_DLG_BUTTON3, theId, isModal, theHeader, theLines, theFooter, theButtonMode)
         {
+#if PEGGLE_CONSOLE
+            // The console's (PC) dialog (PS3 EBOOT 0x405b30): its frame insets and lines font.
+            mContentInsets = new Insets(0x23, 0x14, 0x23, 0x1a);
+#else
             mContentInsets = new Insets(THUNDER_DIALOG_INSET_X, THUNDER_DIALOG_INSET_Y, THUNDER_DIALOG_INSET_W, THUNDER_DIALOG_INSET_H);
+#endif
             mClip = false;
             SetHeaderFont(SexyUtil.GetFontById((int)ResourceId.FONT_OVERLOAD24GRAD1_ID));
+#if PEGGLE_CONSOLE
+            SetLinesFont(SexyUtil.GetFontById((int)ResourceId.FONT_OVERLOAD16OUTLINE_ID));
+#else
             SetLinesFont(SexyUtil.GetFontById((int)ResourceId.FONT_PLAINOUTLINE_ID));
+#endif
+#if PEGGLE_CONSOLE
+            // PS3 ThunderDialog (0x405b30) sets the button height to 0x37 and swaps Yes/No for the console's dialog
+            // buttons (0x4059f4: 0x2a2948's BigMenuButton, with its hover bounce, glow and sounds).
+            mButtonHeight = 0x37;
+            mYesButton = MakeConsoleDialogButton(mYesButton);
+            mNoButton = MakeConsoleDialogButton(mNoButton);
+#else
             mButtonHeight = Res.IMAGE_DLG_BUTTON3.mHeight / 3;
             mYesButton = SexyUtil.MakeButtonCopy(mYesButton);
             mNoButton = SexyUtil.MakeButtonCopy(mNoButton);
             SexyUtil.SetupButton(mYesButton, false);
             SexyUtil.SetupButton(mNoButton, false);
+#endif
             SetColor(3, SexyUtil.MakeColor(0xffffff));
             SetColor(4, SexyUtil.MakeColor(0xffffff));
             SetColor(1, SexyUtil.MakeColor(0xffffff));
@@ -85,6 +102,10 @@ namespace Sexy
         /// <summary>Slides the dialog in from below (theDir &lt;= 0) or above (theDir &gt; 0).</summary>
         public void DoScroll(int theDir)
         {
+#if PEGGLE_CONSOLE
+            mConsoleDim = 0;
+            if (ConsoleUsesEntranceDrift && this is not CreditsScreen) BeginConsoleEntrance();
+#endif
             SexyAppBase app = GlobalStaticVars.gSexyAppBase;
             app.PlaySample(Res.SOUND_DIALOG_MOVE);
             mScrollDir = theDir;
@@ -120,6 +141,9 @@ namespace Sexy
         /// <summary>Slides the dialog off the top of the screen, optionally deleting it afterwards.</summary>
         public void DoScrollOff(bool killAfter)
         {
+#if PEGGLE_CONSOLE
+            ReleaseConsoleParent();
+#endif
             SexyAppBase app = GlobalStaticVars.gSexyAppBase;
             app.PlaySample(Res.SOUND_DIALOG_MOVE);
             mScrollDir = -1;
@@ -167,6 +191,9 @@ namespace Sexy
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            mConsoleDim = Math.Clamp(mConsoleDim + (mScrollingOff ? -0.4f : 0.3f), 0, 1);
+#endif
             if (mScrollTargetY != NO_SCROLL)
             {
                 int target = mScrollTargetY;
@@ -229,6 +256,9 @@ namespace Sexy
                     }
                 }
             }
+#if PEGGLE_CONSOLE
+            UpdateConsoleMotion();
+#endif
             if (mAlwaysMarkDirty)
             {
                 MarkDirty();
@@ -283,6 +313,31 @@ namespace Sexy
                     SexyUtil.DrawDialogFill(g, new TRect(0, 0, mWidth, mHeight), 0x120952, 0x170b64);
                     base.Draw(g);
                 }
+#elif PEGGLE_CONSOLE
+                // Common console dialog frame (0x405140), over the adapted live modal blur.
+                if (ConsoleUsesBlur) DrawConsoleBackground(g);
+                else if (!ConsoleNoBackdrop)
+                {
+                    g.SetColor(SexyUtil.MakeColor(0, (int)(127 * mConsoleDim)));
+                    g.FillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+                }
+                g.mTransX = transX;
+                g.mTransY = transY;
+                if (mConsoleFrameAlpha < 1)
+                {
+                    // The character picker's view-board fade (its frame at its stem's alpha).
+                    // (The header keeps its own colour, mColors[0], which the dialog fades.)
+                    g.PushState();
+                    g.SetColorizeImages(true);
+                    g.SetColor(SexyUtil.MakeColor(0xffffff, (int)(255 * mConsoleFrameAlpha)));
+                    base.Draw(g);
+                    g.PopState();
+                }
+                else
+                {
+                    base.Draw(g);
+                }
+                DrawConsoleSuspension(g);
 #else
                 g.FillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
                 g.mTransX = transX;

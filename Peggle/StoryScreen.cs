@@ -11,7 +11,7 @@ namespace Sexy
     /// with a dream wobble. After the last stage (or a trophy story) it is the win screen instead:
     /// scrolling credits over fireworks.
     /// </summary>
-    public class StoryScreen : Widget, ButtonListener
+    public partial class StoryScreen : Widget, ButtonListener
     {
         // 0x78: ButtonListener sub-object
 
@@ -146,6 +146,10 @@ namespace Sexy
             mDrawFireworks = true;
             mRocketDelay = 200;
 
+#if PEGGLE_CONSOLE
+            mOkButton = BigMenuButton.MakeDialogButton(0, this, "Continue");
+            mOkButton.mWidth = 250;
+#else
             int w = Res.IMAGE_MM_BUTTON_BLUE.mWidth;
             int h = Res.IMAGE_MM_BUTTON_BLUE.mHeight;
             mOkButton = new ThunderButton(Res.IMAGE_MM_BUTTON_BLUE, 0, this);
@@ -157,6 +161,7 @@ namespace Sexy
             mOkButton.mNormalRect = new TRect(0, 0, w, h / 2);
             mOkButton.mOverRect = new TRect(0, 0, w, h / 2);
             mOkButton.mDownRect = new TRect(0, h / 2, w, h / 2);
+#endif
 
             mContinueLink = new HyperlinkWidget(0, this);
             mContinueLink.SetFont(SexyUtil.GetFontById(8));
@@ -176,7 +181,12 @@ namespace Sexy
 #else
             mOkButtonX = STORY_OK_BT_X;
 #endif
+#if PEGGLE_CONSOLE
+            mOkButtonX = 608 - mOkButton.mWidth / 2;
+            mOkButtonY = ThunderballApp.mGameLevelPack == 1 ? 534 : 504;
+#else
             mOkButtonY = STORY_OK_BT_Y;
+#endif
             mOkButton.Move(mOkButtonX, mOkButtonY);
             AddWidget(mOkButton);
             AddWidget(mContinueLink);
@@ -349,6 +359,9 @@ namespace Sexy
                     mTypingText.mColor = SexyUtil.MakeColor(0xffac32);
                 }
                 mTypingText.mFont = Res.FONT_OVERLOAD12OUTLINE;
+#if PEGGLE_CONSOLE
+                LayoutConsoleText();
+#else
                 int aWidth = STORY_TEXT_W;
                 int aHeight = STORY_TEXT_H;
                 mTypingText.Resize(new TRect(0, 0, aWidth, mTypingText.GetPreferredHeight(aWidth, -1)));
@@ -375,8 +388,12 @@ namespace Sexy
                     mAreaEffect.mWidth = aCharW;
                     mAreaEffect.mHeight = aCharH;
                 }
+#endif
             }
             mContinueLink.SetVisible(mIsWin);
+#if PEGGLE_CONSOLE
+            InitConsole();
+#endif
         }
 
         public override void Dispose()
@@ -548,6 +565,8 @@ namespace Sexy
                     mRocketVelY = -4.0f;
 #if PEGGLE_IPHONE
                     mRocketLife = SexyUtil.Rand() % 0x28 + 0x19;
+#elif PEGGLE_CONSOLE
+                    mRocketLife = SexyUtil.Rand() % 80 + 40;
 #else
                     int aMinLife = ROCKET_MIN_LIFE;
                     mRocketLife = SexyUtil.Rand() % ROCKET_LIFE_MODIFIER + aMinLife;
@@ -556,7 +575,11 @@ namespace Sexy
             }
             UpdateParticles();
             mCreditsScroll += 0.25f;
+#if PEGGLE_CONSOLE
+            if (8430 < mCreditsScroll) // PS3 StoryScreen update 0x4011c8.
+#else
             if (STORY_CREDITS_LENGTH < mCreditsScroll)
+#endif
             {
                 mCreditsScroll = 0;
             }
@@ -691,6 +714,10 @@ namespace Sexy
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            UpdateConsole();
+            return;
+#endif
             if (ThunderballApp.mGameLevelPack == 1 && mInDreamTransition)
             {
                 return;
@@ -1041,6 +1068,10 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
             if (mIsWin)
             {
                 DrawWin(g);
@@ -1272,6 +1303,13 @@ namespace Sexy
             if (theClickCount > 0)
             {
                 StopTyping();
+#if PEGGLE_CONSOLE
+                if (!ConsoleNights)
+                {
+                    mDreamStep = 1;
+                    mDreamFade = 0;
+                }
+#endif
                 if (ThunderballApp.mGameLevelPack == 1 && theClickCount > 0)
                 {
                     // Skip straight to the end of the dream.

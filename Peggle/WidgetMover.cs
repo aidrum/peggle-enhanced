@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Sexy
@@ -65,7 +66,7 @@ namespace Sexy
             }
             else
             {
-                float t = mFramesLeft / 7.0f;
+                float t = mFramesLeft / (float)WidgetMover.FRAMES;
                 float x = mStartX * t + mEndX * (1.0f - t);
                 float y = mStartY * t + mEndY * (1.0f - t);
                 mWidget.Move((int)x, (int)y);
@@ -85,6 +86,13 @@ namespace Sexy
     /// </summary>
     public class WidgetMover
     {
+#if PEGGLE_CONSOLE
+        /// <summary>The PS3's mover takes 20 frames (0x2a948c/0x2a95f0 set 0x14; 0x2a8768 steps it linearly).</summary>
+        public const int FRAMES = 20;
+#else
+        public const int FRAMES = 7;
+#endif
+
         private const int WIDGETFLAGS_UPDATE = 1;
 
         private const int WIDGETFLAGS_ALLOW_MOUSE = 0x10;
@@ -92,6 +100,30 @@ namespace Sexy
         private const int WIDGETFLAGS_ALLOW_FOCUS = 0x20;
 
         public LinkedList<MovingWidget> mWidgets = new LinkedList<MovingWidget>();  // 0x04
+
+        /// <summary>
+        /// Where a sideways move starts or ends: past the screen's edge, or (Console, port addition) past the window's
+        /// where it reaches beyond the game into side margins, so a screen isn't seen arriving or vanishing there.
+        /// </summary>
+        private static int LeftEdge()
+        {
+#if PEGGLE_CONSOLE
+            return Math.Min(0, ConsoleAspect.GetWindowRect().mX);
+#else
+            return 0;
+#endif
+        }
+
+        private static int RightEdge()
+        {
+            int aWidth = GlobalStaticVars.gSexyAppBase.mWidth;
+#if PEGGLE_CONSOLE
+            TRect aWindow = ConsoleAspect.GetWindowRect();
+            return Math.Max(aWidth, aWindow.mX + aWindow.mWidth);
+#else
+            return aWidth;
+#endif
+        }
 
         public MovingWidget GetWidgetData(Widget theWidget, bool create)
         {
@@ -120,7 +152,7 @@ namespace Sexy
             int w = theWidget.mWidth;
             int h = theWidget.mHeight;
             SexyAppBase app = GlobalStaticVars.gSexyAppBase;
-            data.mFramesLeft = 7;
+            data.mFramesLeft = FRAMES;
             data.mEndX = x;
             data.mEndY = y;
             data.mRemoveWhenDone = false;
@@ -133,11 +165,11 @@ namespace Sexy
                 data.mStartY = y;
                 break;
             case WidgetScroll.SCROLL_LEFT:
-                data.mStartX = app.mWidth;
+                data.mStartX = RightEdge();
                 data.mStartY = y;
                 break;
             case WidgetScroll.SCROLL_RIGHT:
-                data.mStartX = -w;
+                data.mStartX = LeftEdge() - w;
                 data.mStartY = y;
                 break;
             case WidgetScroll.SCROLL_UP:
@@ -161,7 +193,7 @@ namespace Sexy
             int w = theWidget.mWidth;
             int h = theWidget.mHeight;
             SexyAppBase app = GlobalStaticVars.gSexyAppBase;
-            data.mFramesLeft = 7;
+            data.mFramesLeft = FRAMES;
             data.mStartX = x;
             data.mStartY = y;
             data.mRemoveWhenDone = removeWhenDone;
@@ -173,11 +205,11 @@ namespace Sexy
                 data.mEndY = y;
                 break;
             case WidgetScroll.SCROLL_LEFT:
-                data.mEndX = -w;
+                data.mEndX = LeftEdge() - w;
                 data.mEndY = y;
                 break;
             case WidgetScroll.SCROLL_RIGHT:
-                data.mEndX = app.mWidth;
+                data.mEndX = RightEdge();
                 data.mEndY = y;
                 break;
             case WidgetScroll.SCROLL_UP:

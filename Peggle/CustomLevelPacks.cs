@@ -158,7 +158,7 @@ namespace Sexy
             return aName;
         }
 
-        private static void LoadPack(string theFile, HashSet<string> theKeys)
+        private static void LoadPack(string theFile, HashSet<string> theKeys, string theKeyPrefix = "")
         {
             PakFile aPak = PakFile.Open(theFile);
             if (aPak == null)
@@ -176,7 +176,7 @@ namespace Sexy
             Pack aPack = new Pack();
             aPack.mPak = aPak;
             aPack.mFileName = aFileName;
-            aPack.mKey = MakeUnique(MakeSafe(aFileName), k => theKeys.Contains(k));
+            aPack.mKey = MakeUnique(theKeyPrefix + MakeSafe(aFileName), k => theKeys.Contains(k));
             foreach (string anEntry in aPak.GetNames())
             {
                 string aName = anEntry;
@@ -302,6 +302,13 @@ namespace Sexy
                     anAceScore = theVal.ReadInt(300000);
                 }
             }
+            return CreateLevel(thePack, aPackName, aDisplayName, anAceScore, theNames);
+        }
+
+        /// <summary>A pack's level: its game name, and its level file and background under the names Board looks for.</summary>
+        private static CustomLevel CreateLevel(Pack thePack, string aPackName, string aDisplayName, int anAceScore, HashSet<string> theNames,
+            string theName = null)
+        {
             string aDat = thePack.mPak.FindName("levels/" + aPackName + ".dat");
             if (aDat == null)
             {
@@ -313,7 +320,8 @@ namespace Sexy
             aLevel.mPackName = aPackName;
             aLevel.mDisplayName = aDisplayName;
             aLevel.mAceScore = anAceScore > 0 ? anAceScore : 300000;
-            aLevel.mName = MakeUnique(LEVEL_PREFIX + thePack.mKey + "-" + MakeSafe(aPackName), n => theNames.Contains(n));
+            // (theName: a sent level keeps the host's name, unless this install has a level by that name.)
+            aLevel.mName = theName ?? MakeUnique(LEVEL_PREFIX + thePack.mKey + "-" + MakeSafe(aPackName), n => theNames.Contains(n));
             theNames.Add(aLevel.mName);
             // The level file and its PC background, under the names Board looks for.
             ContentFS.AddVirtualFile("levels/" + aLevel.mName + ".dat", () => thePack.mPak.Read(aDat));
@@ -375,6 +383,163 @@ namespace Sexy
             return aCount;
         }
 
+        // ---- Port addition (LAN Duel): packs sent by the host for one session ----
+
+        /// <summary>The packs a LAN duel's host sent (LanDuel), loaded for the session only.</summary>
+        private static readonly List<Pack> sTempPacks = new List<Pack>();
+
+        /// <summary>
+        /// The files a LAN duel's guest needs to play one of this install's custom levels (user, 2026-12-11: not the
+        /// whole pack): its level file, background and thumbnail, and every other pack file (art, effects) whose name
+        /// the level file mentions. Pak entry name -> data; null when it isn't a custom level.
+        /// </summary>
+        public static List<KeyValuePair<string, byte[]>> GetLevelFiles(string theLevelName, out string thePackName, out string theDisplayName, out int theAceScore)
+        {
+            thePackName = null;
+            theDisplayName = null;
+            theAceScore = 0;
+            CustomLevel aLevel = GetLevel(theLevelName);
+            if (aLevel == null)
+            {
+                return null;
+            }
+            PakFile aPak = aLevel.mPack.mPak;
+            thePackName = aLevel.mPackName;
+            theDisplayName = aLevel.mDisplayName;
+            theAceScore = aLevel.mAceScore;
+            List<KeyValuePair<string, byte[]>> aFiles = new List<KeyValuePair<string, byte[]>>();
+            HashSet<string> aTaken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Add(string theEntry)
+            {
+                if (theEntry != null && aTaken.Add(theEntry))
+                {
+                    byte[] aData = aPak.Read(theEntry);
+                    if (aData != null)
+                    {
+                        aFiles.Add(new KeyValuePair<string, byte[]>(theEntry, aData));
+                    }
+                }
+            }
+            string aDat = aPak.FindName("levels/" + aLevel.mPackName + ".dat");
+            Add(aDat);
+            Add(FindImage(aPak, "levels/" + aLevel.mPackName));
+            Add(FindImage(aPak, "levels/cached_thumbnails/" + aLevel.mPackName));
+            // The art and effects the level names (its objects' image names, ...): any other non-level entry whose name
+            // (without the extension) is in the level file. An image's "_" alpha mask goes with it.
+            string aText = aFiles.Count != 0 ? Encoding.Latin1.GetString(aFiles[0].Value).ToLowerInvariant() : "";
+            foreach (string anEntry in aPak.GetNames())
+            {
+                string aLower = anEntry.ToLowerInvariant();
+                if (aLower.StartsWith("levels/", StringComparison.Ordinal) || aLower.EndsWith(".cfg", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                string aBase = Path.GetFileNameWithoutExtension(aLower);
+                if (aBase.EndsWith("_", StringComparison.Ordinal))
+                {
+                    aBase = aBase.Substring(0, aBase.Length - 1);
+                }
+                if (aBase.Length >= 3 && aText.Contains(aBase))
+                {
+                    Add(anEntry);
+                }
+            }
+            return aFiles;
+        }
+
+        /// <summary>A custom level's thumbnail file (or its background when it has none), for a LAN duel's lobby; null if none.</summary>
+        public static byte[] GetThumbnailFile(string theLevelName)
+        {
+            CustomLevel aLevel = GetLevel(theLevelName);
+            if (aLevel == null)
+            {
+                return null;
+            }
+            PakFile aPak = aLevel.mPack.mPak;
+            string anEntry = FindImage(aPak, "levels/cached_thumbnails/" + aLevel.mPackName) ?? FindImage(aPak, "levels/" + aLevel.mPackName);
+            return anEntry != null ? aPak.Read(anEntry) : null;
+        }
+
+        /// <summary>
+        /// A level a LAN duel's host sent (GetLevelFiles on its side), loaded from memory for this session as a one-level
+        /// pack under the key "lan_...", its stage after every stage (StageMgr.AddTemporaryStages). Null when it can't be.
+        /// </summary>
+        public static CustomLevel AddTemporaryLevel(string thePackName, string theDisplayName, int theAceScore,
+            List<KeyValuePair<string, byte[]>> theFiles, StageMgr theStageMgr, int thePageStage = -1, string theLevelName = null)
+        {
+            Load();
+            HashSet<string> aKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Pack anOther in sPacks)
+            {
+                aKeys.Add(anOther.mKey);
+            }
+            foreach (Pack anOther in sTempPacks)
+            {
+                aKeys.Add(anOther.mKey);
+            }
+            Pack aPack = new Pack();
+            aPack.mFileName = thePackName;
+            aPack.mKey = MakeUnique("lan_" + MakeSafe(thePackName), k => aKeys.Contains(k));
+            aPack.mPak = PakFile.FromMemory("lan:" + aPack.mKey, theFiles);
+            foreach (string anEntry in aPack.mPak.GetNames())
+            {
+                string aName = anEntry;
+                ContentFS.AddVirtualFile(aPack.GetFilePath(aName), () => aPack.mPak.Read(aName));
+            }
+            CustomLevel aLevel = CreateLevel(aPack, thePackName, theDisplayName, theAceScore, new HashSet<string>(sLevels.Keys, StringComparer.OrdinalIgnoreCase),
+                theLevelName != null && !sLevels.ContainsKey(theLevelName) ? theLevelName : null);
+            if (aLevel == null)
+            {
+                ContentFS.RemoveVirtualFiles(FILES_PREFIX + aPack.mKey + "/");
+                return null;
+            }
+            CustomStage aCustom = new CustomStage { mName = theDisplayName };
+            aCustom.mLevels.Add(aLevel);
+            aPack.mStages.Add(aCustom);
+            sLevels[aLevel.mName] = aLevel;
+            sTempPacks.Add(aPack);
+            StageInfo aStage = new StageInfo();
+            aStage.mCustomName = aCustom.mName;
+            aStage.mLevels.Add(new LevelInfo { mName = aLevel.mName, mDisplayName = aLevel.mDisplayName, mAceScore = aLevel.mAceScore, mLevel = 0 });
+            theStageMgr.AddTemporaryStages(new List<StageInfo> { aStage }, thePageStage);
+            return aLevel;
+        }
+
+        /// <summary>The packs a LAN duel's host sent this session.</summary>
+        public static IReadOnlyList<Pack> GetTemporaryPacks()
+        {
+            return sTempPacks;
+        }
+
+        /// <summary>The session is over: its packs' levels, files and stages go.</summary>
+        public static void RemoveTemporaryPacks(StageMgr theStageMgr)
+        {
+            if (sTempPacks.Count == 0)
+            {
+                return;
+            }
+            foreach (Pack aPack in sTempPacks)
+            {
+                ContentFS.RemoveVirtualFiles(FILES_PREFIX + aPack.mKey + "/");
+                ContentFS.RemoveVirtualFiles("levels/" + LEVEL_PREFIX + aPack.mKey + "-");
+                ContentFS.RemoveVirtualFiles("levels/pc/" + LEVEL_PREFIX + aPack.mKey + "-");
+                foreach (CustomStage aStage in aPack.mStages)
+                {
+                    foreach (CustomLevel aLevel in aStage.mLevels)
+                    {
+                        sLevels.Remove(aLevel.mName);
+                        sThumbnails.Remove(aLevel.mName);
+                    }
+                }
+                if (sActivePack == aPack)
+                {
+                    sActivePack = null;
+                }
+            }
+            sTempPacks.Clear();
+            theStageMgr?.RemoveTemporaryStages();
+        }
+
         /// <summary>The custom level with this game level name (or level file path), or null.</summary>
         public static CustomLevel GetLevel(string theLevelName)
         {
@@ -395,6 +560,9 @@ namespace Sexy
         {
             sActivePack = GetLevel(theLevelFile)?.mPack;
         }
+
+        /// <summary>Port addition: whether the level being played comes from a custom pack.</summary>
+        public static bool IsPackLevelActive => sActivePack != null;
 
         /// <summary>
         /// The ContentFS path of an image a level object names ("images\\foo.png") in the pack of the level

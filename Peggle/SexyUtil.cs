@@ -250,7 +250,8 @@ namespace Sexy
                 if (anImage != null)
                 {
                     Image aSize = GetImageById((int)ResourceId.IMAGE_CHR_NIGHTS_CHARACTER01_ID);
-                    sWoWPortraits[anIndex] = LoadResizedImage(anImage, aSize.GetWidth(), aSize.GetHeight());
+                    // (The Console build leaves that HD portrait sheet out: its size, 235 square, then.)
+                    sWoWPortraits[anIndex] = LoadResizedImage(anImage, aSize?.GetWidth() ?? 235, aSize?.GetHeight() ?? 235);
                 }
             }
             return sWoWPortraits[anIndex];
@@ -416,6 +417,37 @@ namespace Sexy
                 (int)Math.Round(theRect.mWidth * aScale), (int)Math.Round(theRect.mHeight * aScale));
         }
 
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (Console edition): an HD level file (levels/1024x768/, images/1024x768/...) resampled to the
+        /// board's PC scale (600/768), a background to the PC's 646x543 exactly; null for other paths or when missing.
+        /// </summary>
+        public static Image LoadHDImageAtPCScale(string thePath)
+        {
+            if (thePath.IndexOf(GlobalStaticVars.mResPathPrefix, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return null;
+            }
+            ImageLibImage anImage = ImageLib.GetImage(thePath, false);
+            if (anImage == null)
+            {
+                return null;
+            }
+            const double HD_TO_PC = 600.0 / 768.0;
+            if (anImage.mWidth == HD_BACKGROUND_WIDTH && anImage.mHeight == HD_BACKGROUND_HEIGHT)
+            {
+                return LoadResizedImage(anImage, BACKGROUND_IMAGE_WIDTH, BACKGROUND_IMAGE_HEIGHT);
+            }
+            return LoadResizedImage(anImage, Math.Max(1, (int)Math.Round(anImage.mWidth * HD_TO_PC)),
+                Math.Max(1, (int)Math.Round(anImage.mHeight * HD_TO_PC)));
+        }
+
+        /// <summary>The HD level background size (Layout's, before the Console edition sets the PC's).</summary>
+        public const int HD_BACKGROUND_WIDTH = 827;
+
+        public const int HD_BACKGROUND_HEIGHT = 696;
+#endif
+
         /// <summary>Port addition: loads a PC (800x600-scale) image file, scaled by display height / 600. Null when missing.</summary>
         public static Image LoadPCImage(string thePath)
         {
@@ -464,8 +496,12 @@ namespace Sexy
                 LevelInfo aLevel = GlobalStaticVars.gSexyAppBase is ThunderballApp anApp
                     ? anApp.mStageMgr.GetStageInfo(theStage)?.GetLevelInfo(theLevel) : null;
                 Image aThumb = CustomLevelPacks.GetThumbnail(aLevel, aCel.mWidth, aCel.mHeight);
-                g.SetColor(new Color(0, 0, 0));
+                // (The caller's colour goes back for the thumbnail: a screen that tints its images, as the LAN duel
+                // lobby does for its fades, would otherwise draw it black.)
+                Color aColor = g.GetColor();
+                g.SetColor(new Color(0, 0, 0, (int)aColor.A));
                 g.FillRect(theRect);
+                g.SetColor(aColor);
                 if (aThumb != null)
                 {
                     g.DrawImage(aThumb, theRect, new TRect(0, 0, aThumb.mWidth, aThumb.mHeight));
@@ -854,12 +890,21 @@ namespace Sexy
         /// <summary>The last touch position in 600-high board coordinates.</summary>
         public static int MouseToBoardX()
         {
+#if PEGGLE_CONSOLE
+            // The console board widget sits at the PC origin in the screen, not at (0, 0).
+            return ScreenToBoardX(GlobalStaticVars.gSexyAppBase.mWidgetManager.mLastMouseX - Constants.CONSOLE_PC_ORIGIN_X);
+#else
             return ScreenToBoardX((int)((double)GlobalStaticVars.gSexyAppBase.mWidgetManager.mLastMouseX * 600.0 / (double)gPhysicalDisplayHeight));
+#endif
         }
 
         public static int MouseToBoardY()
         {
+#if PEGGLE_CONSOLE
+            return ScreenToBoardY(GlobalStaticVars.gSexyAppBase.mWidgetManager.mLastMouseY - Constants.CONSOLE_PC_ORIGIN_Y);
+#else
             return ScreenToBoardY((int)((double)GlobalStaticVars.gSexyAppBase.mWidgetManager.mLastMouseY * 600.0 / (double)gPhysicalDisplayHeight));
+#endif
         }
 
         /// <summary>No-op on iOS.</summary>
@@ -907,6 +952,14 @@ namespace Sexy
         /// <summary>Centres a dialog on screen, at least wide enough for its header.</summary>
         public static void PositionDialog(Dialog theDialog, int theWidth, bool unused1, int unused2)
         {
+#if PEGGLE_CONSOLE
+            // Port addition (Console edition): a dialog as wide as the screen (SCREEN_WIDTH, the PC's 800) is laid
+            // out for the PC screen, which is 800 wide inside the console's.
+            if (theWidth == SCREEN_WIDTH)
+            {
+                theWidth = 800;
+            }
+#endif
             int minWidth = theDialog.mHeaderFont.StringWidth(theDialog.mDialogHeader) + theDialog.mContentInsets.mLeft + theDialog.mContentInsets.mRight +
                 theDialog.mBackgroundInsets.mLeft + theDialog.mBackgroundInsets.mRight + 20;
             int width = Math.Max(theWidth, minWidth);

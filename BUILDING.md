@@ -1,15 +1,18 @@
 # Building Peggle Enhanced
 
-Every platform comes in two editions:
+The native game comes in three editions:
 
 - **HD**: Peggle Classic HD 2.0.6 (iPad, 1024x768). The default.
 - **iPhone**: Peggle Classic 1.7.2 (iPhone 5, 1136x640 with the 960x640 art).
+- **Console**: the XBLA/PS3 presentation with a PC-scale board and PC Nights pegs/bricks. It uses the same Peggle Enhanced gameplay and profiles, including Peggle, Nights, Nights DLC, Dual Shot, Web Demo, Extreme, WoW and custom levels. The separate Nights menus/mural, WoW and Extreme menu themes/loaders, and Peggle Party are deferred.
 
-Pick one with `-p:PeggleEdition=HD` or `-p:PeggleEdition=iPhone` (or the edition argument of the scripts below). The two editions are separate apps, so both can be installed side by side.
+Pick one with `-p:PeggleEdition=HD`, `-p:PeggleEdition=iPhone` or `-p:PeggleEdition=Console` (or the edition argument of the scripts below). The editions can be installed side by side.
+
+Build scripts live in `distribution/<platform>/` (`windows`, `android`, `ios`, `macos`, `linux`). In each folder, `build` builds iPhone, `build_hd` builds HD, and `build_console` builds Console. Windows uses `.bat`; the other platforms use `.sh` (Android also has `.bat` launchers). Run shell scripts with `bash`; they work from any directory. Only Windows has `build_debug.bat`, `build_hd_debug.bat` and `build_console_debug.bat`. All other edition scripts build Release. Shared version, native-library and release helpers stay at the distribution root.
 
 ## Downloads (GitHub Releases)
 
-The `Build` workflow (`.github/workflows/build.yml`) builds every platform for both editions and publishes them all as one GitHub release:
+The `Build` workflow (`.github/workflows/build.yml`) builds every native platform for all three editions and publishes the packages in one GitHub release:
 
 - Every push to `main`, and every manual run (Actions → **Build** → **Run workflow**), publishes a **pre-release** tagged and titled `<version>-prerelease+<n>`, e.g. `1.1-prerelease+17`, once every platform is built. Its notes are generated from the commits.
 - Pushing a version tag (e.g. `1.2`, without a `v`, like the existing releases) publishes a full release. Set `<Version>` in `Directory.Build.props` to match before tagging: a tag build's app version is exactly `<Version>`. Each platform's files are added as soon as that platform is built, so Windows, Linux and Android are up before iOS and macOS. If the release doesn't exist yet, it's created with the tag as its title and marked as the latest release. If it already exists (e.g. you published it with your own notes, which creates the tag), only files are added: its title and notes stay as they are, apart from an invisible `<!-- peggle-build ... -->` line added to the end of the notes if it isn't there, which lists the release in the AltStore / SideStore source.
@@ -19,11 +22,15 @@ The `Build` workflow (`.github/workflows/build.yml`) builds every platform for b
 
 | Platform | Files |
 |---|---|
-| Windows | `PeggleHD-windows-x64.zip`, `Peggle-windows-x64.zip` |
-| macOS | `PeggleHD-macOS-osx-x64.zip` (Intel), `PeggleHD-macOS-osx-arm64.zip` (Apple Silicon), same for `Peggle` |
-| Linux | `PeggleHD-x86_64.AppImage`, `PeggleHD-linux-x64.tar.gz`, same for `Peggle` |
-| Android | `PeggleHD-android.apk`, `Peggle-android.apk` |
-| iOS / iPadOS | `PeggleHD-unsigned.ipa`, `Peggle-unsigned.ipa` |
+| Windows | `PeggleHD-windows-x64.zip`, `Peggle-windows-x64.zip`, `PeggleConsole-windows-x64.zip` |
+| macOS | `PeggleHD-macOS-osx-x64.zip` (Intel), `PeggleHD-macOS-osx-arm64.zip` (Apple Silicon), same for `Peggle` and `PeggleConsole` |
+| Linux | `PeggleHD-x86_64.AppImage`, `PeggleHD-linux-x64.tar.gz`, same for `Peggle` and `PeggleConsole` |
+| Android | `PeggleHD-android.apk`, `Peggle-android.apk`, `PeggleConsole-android.apk` |
+| iOS / iPadOS | `PeggleHD-unsigned.ipa`, `Peggle-unsigned.ipa`, `PeggleConsole-unsigned.ipa` |
+
+Console archives use the `PeggleConsole` prefix. The desktop executable inside is `Peggle.exe` on Windows and `Peggle` on Linux and macOS.
+
+Tracker music needs MP3 and Vorbis sample decoders inside libopenmpt. The committed Android libraries include bundled minimp3 and stb_vorbis decoders; Linux, macOS and iOS builds use the same bundled decoders through `distribution/build_libopenmpt.sh`. Windows keeps the official library. To rebuild Android's libraries, set `ANDROID_NDK_HOME` to NDK r30 and run the helper for `android-arm`, `android-arm64` and `android-x64` (on Windows, use an MSYS2 shell with GNU make). Recipe stamps invalidate older builds. A missing decoder or failed tracker load switches to streamed music for the current session without changing the saved PC Music preference. See [tracker regression checks](distribution/tests/README.md).
 
 Each automatic build's version is `<version>.<n>`: the `<Version>` in `Directory.Build.props` plus the build number `<n>` (the workflow's run number), e.g. `1.1.17` for build 17. A version tag's build is exactly `<Version>`. It's the iOS `CFBundleShortVersionString`, the Android `versionName` and the macOS app version, and `<n>` alone is the Android `versionCode` and iOS `CFBundleVersion`. So every build installs as an update, and AltStore / SideStore offer it as one.
 
@@ -35,7 +42,9 @@ Install the signed APK. If you build it yourself, use `<package>-Signed.apk` (e.
 dotnet build Peggle.Android -c Release -p:PeggleEdition=HD
 ```
 
-On Windows, `distribution/build_android.bat` and `build_android_hd.bat` do the same.
+On Windows, use `distribution/android/build_hd.bat` for HD, `build.bat` for iPhone or `build_console.bat` for Console. On Linux and macOS, use the corresponding `.sh` scripts in the same folder.
+
+The scripts give the APK the versionCode of the latest GitHub release (read with `gh`), so it installs over that release. Set `PEGGLE_RELEASE=<tag>` to match another release, or pass `-p:ApplicationVersion=<n>` to choose the number yourself. Offline, they use the last number they fetched (saved in `distribution/out/`), or the csproj's if they never fetched one. Plain `dotnet build` always uses the csproj's.
 
 ### Signing key for CI builds
 
@@ -61,25 +70,25 @@ The workflow builds unsigned `.ipa` files that need iOS 15 or later. Install one
 
 ### AltStore / SideStore source
 
-Each `main` build also updates an AltStore / SideStore source on GitHub Pages, at `https://<owner>.github.io/peggle-enhanced/ios/`. The page has **Add to AltStore** / **Add to SideStore** buttons. Once the source is added, both editions can be installed from it, and new builds show up as updates. The source itself is `https://<owner>.github.io/peggle-enhanced/ios/apps.json`. It lists the IPAs of the last 15 releases and is generated by `distribution/altstore/make_source.py`.
+Each `main` build also updates an AltStore / SideStore source on GitHub Pages, at `https://<owner>.github.io/peggle-enhanced/ios/`. The page has **Add to AltStore** / **Add to SideStore** buttons. Once the source is added, all editions can be installed from it, and new builds show up as updates. The source itself is `https://<owner>.github.io/peggle-enhanced/ios/apps.json`. It lists the IPAs of the last 15 releases and is generated by `distribution/altstore/make_source.py`.
 
 To turn it on once: Settings → Pages → Source: **GitHub Actions**. Until then, the workflow's pages job only shows a warning. Saves are kept in the app's Documents folder, which you can open in the Files app (On My iPhone/iPad → Peggle).
 
 To build it on a Mac (needs Xcode 26 or later and `dotnet workload install ios`):
 
 ```sh
-dotnet build Peggle.iOS -c Release -r ios-arm64 -p:PeggleEdition=HD -p:EnableCodeSigning=false
+bash distribution/ios/build_hd.sh
 ```
 
-This makes `PeggleClassic.app` under `Peggle.iOS/bin/`. To turn it into an `.ipa`, put it in a folder named `Payload` and zip that folder.
+This builds `PeggleClassic.app` under `Peggle.iOS/bin/` and packages `distribution/out/PeggleHD-unsigned.ipa`. Use `build_console.sh` for the Console IPA.
 
 ## macOS (experimental)
 
 `.app` bundles for Intel (`osx-x64`) and Apple Silicon (`osx-arm64`). They are only ad-hoc signed, so the first time you open one, right-click it and choose **Open**, or run `xattr -dr com.apple.quarantine "Peggle HD.app"`. Saves are kept in `~/Library/Application Support/Peggle Enhanced/`.
 
 ```sh
-# edition HD|iPhone, rid osx-x64|osx-arm64 -> distribution/out/
-distribution/build_macos.sh HD osx-x64
+# rid osx-x64|osx-arm64 -> distribution/out/
+bash distribution/macos/build_hd.sh osx-x64
 ```
 
 The script works on any OS. On macOS it also signs the app and zips it.
@@ -90,16 +99,18 @@ x64 builds as an AppImage (make it executable and run it) and as a `.tar.gz` (ex
 
 ```sh
 # .tar.gz, plus an AppImage if appimagetool is installed (or APPIMAGETOOL points to it)
-distribution/build_linux.sh HD
+bash distribution/linux/build_hd.sh
 ```
 
 ## Windows
 
-The release zips are NativeAOT builds: extract one and run `PeggleHD.exe` or `Peggle.exe`. Saves are kept next to the executable. To build them yourself:
+The release zips are NativeAOT builds: extract one and run `PeggleHD.exe` or `Peggle.exe`. Saves are kept next to the executable. To build HD or Console yourself:
 
 ```bat
-distribution\build_windows_hd.bat
-distribution\publish_windows_hd.bat
+distribution\windows\build_hd.bat
+distribution\windows\publish_hd.bat
+distribution\windows\build_console_debug.bat
+distribution\windows\publish_console.bat
 ```
 
-`build_*` makes a regular build. `publish_*` makes a NativeAOT build, which needs Visual Studio with "Desktop development with C++". The scripts without `_hd` build the iPhone edition.
+`build_*` makes a regular build. `publish_*` makes a NativeAOT build, which needs Visual Studio with "Desktop development with C++". `build.bat` and `publish.bat` build the iPhone edition.

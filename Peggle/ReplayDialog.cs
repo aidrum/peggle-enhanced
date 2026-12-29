@@ -1,4 +1,4 @@
-using static Sexy.Layout;
+﻿using static Sexy.Layout;
 
 namespace Sexy
 {
@@ -6,7 +6,7 @@ namespace Sexy
     /// The replay control strip beside the board after a shot (Sexy::ReplayDialog, id 22): Play
     /// (replay the last shot; held, it toggles stepping through every shot), Save and Stop/Done.
     /// </summary>
-    public class ReplayDialog : ThunderDialog, DialogListener
+    public partial class ReplayDialog : ThunderDialog, DialogListener, INavHandler
     {
         public const int REPLAY_BUTTON_PLAY = 0;
 
@@ -59,6 +59,14 @@ namespace Sexy
             mCloseOnButton = false;                               // 0x10a
             mIsReplay = false;
             SetMode(false, false, true);
+#if PEGGLE_CONSOLE
+            CreateConsoleControls();
+#endif
+            // Port addition (controller): a pad or remote works the replay with its buttons (NavAction), not by
+            // selecting these; the mouse and fingers still press them.
+            mPlayButton.mNavIgnore = true;
+            mFFwdButton.mNavIgnore = true;
+            mDoneButton.mNavIgnore = true;
         }
 
         public override void Dispose()
@@ -89,6 +97,9 @@ namespace Sexy
             }
             // A replay can't be saved while it is itself being replayed.
             mFFwdButton.SetVisible(!(isReplay && !mBoard.mReplayStarted && !mMultiple));
+#if PEGGLE_CONSOLE
+            SyncConsoleControls();
+#endif
         }
 
         public void SetMouseVisibility(bool visible)
@@ -101,9 +112,13 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            LayoutConsoleControls();
+#else
             mPlayButton.Move(REPLAY_BUTTON_X, REPLAY_BUTTON1_Y);
             mFFwdButton.Move(REPLAY_BUTTON_X, REPLAY_BUTTON2_Y);
             mDoneButton.Move(REPLAY_BUTTON_X, REPLAY_BUTTON3_Y);
+#endif
         }
 
         public override void MouseDown(int x, int y, int theClickCount)
@@ -112,7 +127,9 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            return GetConsoleControlsHeight();
+#elif PEGGLE_IPHONE
             return Res.IMAGE_IP_REPLAYFRAME.mHeight;
 #else
             return REPLAY_DIALOG_H;
@@ -122,6 +139,12 @@ namespace Sexy
         /// <summary>Holding the right button over the board fast-forwards a replay.</summary>
         public bool IsFast()
         {
+#if PEGGLE_CONSOLE
+            if (ConsolePadHeld(Microsoft.Xna.Framework.Input.Buttons.X))
+            {
+                return true;
+            }
+#endif
             return mBoard.mIsOver && GlobalStaticVars.gSexyAppBase.mWidgetManager.IsRightButtonDown();
         }
 
@@ -153,7 +176,10 @@ namespace Sexy
                 {
                     string aDescription = aDialog.GetString();
                     int anId = anApp.mNextReplayId++;
-                    mBoard.SaveReplayFile(anId, aDescription);
+                    bool saved = mBoard.SaveReplayFile(anId, aDescription);
+#if PEGGLE_CONSOLE
+                    if (saved) mConsoleSavedReplay = GetConsoleReplay();
+#endif
                     anApp.RegistryWriteInteger("NextReplayId", anApp.mNextReplayId);
                 }
             }
@@ -173,22 +199,23 @@ namespace Sexy
             }
             if (theId == REPLAY_BUTTON_DONE)
             {
-                if (!mBoard.mIsReplay)
+                bool existingReplay = mBoard.mIsReplay;
+                mBoard.EndReplay();
+                if (existingReplay)
+                    mBoard.mApp.DoReplayFileDialog(true);
+                else
                 {
-                    mBoard.EndReplay();
                     mBoard.mInputEnabled = false;
 #if PEGGLE_IPHONE
                     mBoard.mInstantReplayButton.SetDisabled(false);
 #endif
+#if !PEGGLE_CONSOLE
                     mBoard.mLeftScorePod.SetVisible(true);
                     mBoard.mRightScorePod.SetVisible(true);
+#endif
 #if !PEGGLE_IPHONE
                     mBoard.mReplayButtonState = 1;
 #endif
-                }
-                else
-                {
-                    mBoard.mApp.DoReplayFileDialog(true);
                 }
             }
             else if (theId == REPLAY_BUTTON_SAVE)
@@ -202,7 +229,9 @@ namespace Sexy
                 aDialog.mNoButton.mLabel = SexyAppBase.Loc("Cancel");
                 aDialog.mEditOffsetY = DIALOG_SAVE_REPLAY_EDIT_EXTRA_OFFSET_Y;
                 aDialog.mContentInsets.mBottom /= 2;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+                aDialog.PositionConsole();
+#elif PEGGLE_IPHONE
                 SexyUtil.PositionDialog(aDialog, GlobalStaticVars.gSexyAppBase.mWidth, false, -1);
 #else
                 SexyUtil.PositionDialog(aDialog, SCREEN_WIDTH, false, -1);
@@ -229,9 +258,36 @@ namespace Sexy
             }
         }
 
+        /// <summary>
+        /// Shared replay input: Triangle/Y (the TV remote's Menu) replays it again, L1/LB (the remote's OK) saves locally, B/Back returns
+        /// to the picker. The rest is taken here: nothing is selected, so A would otherwise tap the screen.
+        /// </summary>
+        bool INavHandler.NavAction(NavAction theAction)
+        {
+            if (theAction == NavAction.Triangle)
+            {
+                ButtonDepress(REPLAY_BUTTON_PLAY);
+                return true;
+            }
+            // The TV remote has no shoulders: its OK (unused in a replay) saves.
+            if (theAction == NavAction.PageLeft || (theAction == NavAction.Confirm && MenuNav.TvActive))
+            {
+                if (mBoard.mReplayWriters.Count > 0) ButtonDepress(REPLAY_BUTTON_SAVE);
+                return true;
+            }
+            if (theAction == NavAction.Back)
+            {
+                ButtonDepress(REPLAY_BUTTON_DONE);
+                return true;
+            }
+            return theAction != NavAction.Start;
+        }
+
         public override void Draw(Graphics g)
         {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            DrawConsoleBackdrop(g);
+#elif PEGGLE_IPHONE
             if (mBoard.mZoomFrame < 10)
             {
                 g.DrawImage(Res.IMAGE_IP_REPLAYFRAME, 0, 0);
@@ -255,6 +311,11 @@ namespace Sexy
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            UpdateConsoleReveal();
+            SyncConsoleControls();
+            UpdateConsolePadSlowMo();
+#endif
 #if PEGGLE_IPHONE
             // Slow motion while a touch is held on the board.
             if (!IsScrolling() && mWidgetManager != null)

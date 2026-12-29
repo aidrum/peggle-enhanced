@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -11,7 +11,7 @@ namespace Sexy
     /// managers (logic, collisions, effects, text, interface, sound, AI), replays and save games,
     /// and draws the board in its layers.
     /// </summary>
-    public class Board : Widget, ButtonListener
+    public partial class Board : Widget, ButtonListener
     {
         public const int BOARD_MENU_BUTTON = 0;
         public const int BOARD_REPLAY_BUTTON = 1;
@@ -289,7 +289,9 @@ namespace Sexy
             mReplayViews = 0;
             mZoomTaps = 0;
             mAIMgr = new AIMgr(this);
-            mCharacterMgr = theApp.mCharacterMgr;
+            // A Peg Party mirror has its own copy of the masters' state (the eyes, the frame, the power count).
+            mCharacterMgr = sMirrorCtor ? theApp.mCharacterMgr.CloneForMirror() : theApp.mCharacterMgr;
+            mMirror = sMirrorCtor;
             mCollisionMgr = new CollisionMgr();
             mEffectMgr = new EffectMgr();
             mFloatingTextMgr = new FloatingTextMgr();
@@ -336,8 +338,17 @@ namespace Sexy
             mGun = new Gun(this);
             mGun.SetPos((float)(400 - mBoardRect.mX + 0.0 / SexyUtil.gPhysicalDisplayHeight),
                         (float)(0x46 - mBoardRect.mY + 0.0 / SexyUtil.gPhysicalDisplayHeight));
+#if PEGGLE_CONSOLE
+            // The gutters, border and Ball-o-tron are drawn outside the PC 800x600 space.
+            mClip = false;
+            mMenuButton = SexyUtil.MakeEmbeddedButton(BOARD_MENU_BUTTON, this, ConsoleRes.GetImage("IMAGE_DLG_MENU"), false);
+            mMenuButton.Move(0xc, 0x21c);
+            // Drawn by the frame (InterfaceMgr.DrawConsoleFrame) so it zooms with it instead of staying on screen.
+            mMenuButton.SetDraw(false);
+#else
             mMenuButton = SexyUtil.MakeEmbeddedButton(BOARD_MENU_BUTTON, this, Res.IMAGE_IP_MENU, false);
             mMenuButton.Move(BOARD_MENU_BUTTON_X, BOARD_MENU_BUTTON_Y);
+#endif
             AddWidget(mMenuButton);
 #if PEGGLE_IPHONE
             mInstantReplayButton = SexyUtil.MakeEmbeddedButton(BOARD_REPLAY_BUTTON, this, Res.IMAGE_IP_INSTANTREPLAY, false);
@@ -348,8 +359,14 @@ namespace Sexy
             AddWidget(mInstantReplayButton);
             mDialWidget = new DialWidget(this);
 #else
+#if PEGGLE_CONSOLE
+            // (No fire button on console; kept, hidden, for the shared code.)
+            mFireButton = SexyUtil.MakeEmbeddedButton(BOARD_FIRE_BUTTON, this, Res.IMAGE_INT_FIRE, false);
+            mFireButton.SetVisible(false);
+#else
             mFireButton = SexyUtil.MakeEmbeddedButton(BOARD_FIRE_BUTTON, this, Res.IMAGE_INT_FIRE, false);
             mFireButton.Move(BOARD_FIRE_BUTTON_X, BOARD_FIRE_BUTTON_Y);
+#endif
             AddWidget(mFireButton);
             mDialObj = new DialObj();
 #endif
@@ -374,6 +391,14 @@ namespace Sexy
         public override void Dispose()
         {
             CheckIncTip();
+            // Port: quitting mid-shot (or with an electrified/fireball ball in the gun) left the balls' loops
+            // playing with no board to stop them; end them, and the ones still fading out.
+            foreach (Ball aBall in mBalls)
+            {
+                aBall.StopLoopSounds();
+            }
+            mGun?.mBall?.StopLoopSounds();
+            mSoundMgr?.KillAllSounds();
             mApp.UnloadGameResources();
             // As ~Board deletes its InterfaceMgr: that unloads the character's "IP" group, so the
             // next board's UpdateInterfaceColor reloads it and sets its frame image ids. Leaving it
@@ -404,6 +429,8 @@ namespace Sexy
                 mTrophyCharacter = false;
             }
             mAIMgr.Clear();
+            // (A Peg Party mirror shares the level art the real board shows: its image cache is left alone.)
+            if (!sMirrorCtor && !mMirror)
             PhysObj.GetImageMgr().Clear();
             mCollisionMgr.Clear();
             mEffectMgr.Clear();
@@ -502,17 +529,39 @@ namespace Sexy
             // Ball-o-tron shows no wheel, so the wheel has no touch area.
             bool aLeft = IsLeftHandedLayout();
             mSwapFireButton = aLeft && !UsePCControls();
-            Resize(0, 0, BOARD_W, SCREEN_HEIGHT);
-            mFFwdRect = new TRect(0, 0, BOARD_FFWD_RECT_W, BOARD_FFWD_RECT_H);
-            mReplayRect = new TRect(SCREEN_WIDTH - BOARD_FFWD_RECT_W, 0, BOARD_FFWD_RECT_W, BOARD_FFWD_RECT_H);
-            mDialObj.mRect = new TRect(BOARD_DIAL_RECT_X - (aLeft ? InterfaceMgr.LEFT_HANDED_SHIFT_X : 0), BOARD_DIAL_RECT_Y,
-                UsePCControls() ? 0 : BOARD_DIAL_RECT_W, BOARD_DIAL_RECT_H);
-            mFireButton.Move(GetFireButtonX(), BOARD_FIRE_BUTTON_Y);
-            mMenuButton.Move(mSwapFireButton ? BOARD_FIRE_BUTTON_X : BOARD_MENU_BUTTON_X, BOARD_MENU_BUTTON_Y);
+#if PEGGLE_CONSOLE
+            // Port addition (Console edition): the board is the PC 800x600 space at one pixel per unit, placed where
+            // the XBLA/PS3 games put it in their 1186x668 screen (they size every screen (-208, -34, 1186, 668) in it).
+            Resize(Constants.CONSOLE_PC_ORIGIN_X + (LanParty.OnBoard ? 70 : 0), Constants.CONSOLE_PC_ORIGIN_Y, 800, 600);
+            // The console has no fast-forward, dial or fire button on screen (the pad's triggers do those); the
+            // instant replay button is Board+0x1b8 at (0x2e0, 0x21c), the menu button Board+0x1b4 at (0xc, 0x21c)
+            // (Board ctor, PS3 0x1f..). The score windows are the frame's (InterfaceMgr.DrawConsoleFrame).
+            // Port addition: with a finger, the iPad's fire, fast-forward and replay buttons (Board.Touch.Console.cs).
+            LayoutConsoleTouch();
+            mDialObj.mRect = new TRect(0, 0, 0, 0);
+            mFireButton.Resize(0, 0, 0, 0);
+            mFireButton.SetVisible(false);
+            // (InterfaceMgr.UpdateConsoleReplayHover places it each frame, Peg Party's recess included.)
+            mMenuButton.Move(0xc, 0x21c);
+            mLeftScorePod.SetVisible(false);
+            mRightScorePod.SetVisible(false);
+#else
+            // (Peg Party has its own: the Console's party frame, the board moved aside for the pods. Board.PartyHD.cs.)
+            if (!ApplyPartyLayout())
+            {
+                Resize(0, 0, BOARD_W, SCREEN_HEIGHT);
+                mFFwdRect = new TRect(0, 0, BOARD_FFWD_RECT_W, BOARD_FFWD_RECT_H);
+                mReplayRect = new TRect(SCREEN_WIDTH - BOARD_FFWD_RECT_W, 0, BOARD_FFWD_RECT_W, BOARD_FFWD_RECT_H);
+                mDialObj.mRect = new TRect(BOARD_DIAL_RECT_X - (aLeft ? InterfaceMgr.LEFT_HANDED_SHIFT_X : 0), BOARD_DIAL_RECT_Y,
+                    UsePCControls() ? 0 : BOARD_DIAL_RECT_W, BOARD_DIAL_RECT_H);
+                mFireButton.Move(GetFireButtonX(), BOARD_FIRE_BUTTON_Y);
+                mMenuButton.Move(mSwapFireButton ? BOARD_FIRE_BUTTON_X : BOARD_MENU_BUTTON_X, BOARD_MENU_BUTTON_Y);
+            }
+#endif
 #endif
             if (mEndLevelDialog.mWidgetManager != null && mEndLevelDialog.mVisible)
             {
-                mEndLevelDialog.Move(mX + BOARD_END_LEVEL_DIALOG_X, mEndLevelDialog.mY);
+                mEndLevelDialog.Move(GetEndLevelDialogX(), mEndLevelDialog.mY);
             }
             Widget aTip = mApp.GetDialog(DialogId.DIALOG_GAME_TIP);
             if (aTip != null)
@@ -522,7 +571,11 @@ namespace Sexy
             Widget aStage = mApp.GetDialog(DialogId.DIALOG_STAGE);
             if (aStage != null)
             {
+#if PEGGLE_CONSOLE
+                aStage.Move((Constants.ScreenWidth - aStage.mWidth) / 2, aStage.mY);
+#else
                 aStage.Move(BOARD_STAGE_DIALOG_X + mX, aStage.mY);
+#endif
             }
         }
 
@@ -572,6 +625,23 @@ namespace Sexy
                 }
             }
             PhysObj.mSyncType = 0;
+            if (theSync.GetReader() != null)
+            {
+                // Port: the balls (and the gun's) are about to be replaced; their loops would play on orphaned.
+                foreach (Ball aBall in mBalls)
+                {
+                    aBall.StopLoopSounds();
+                }
+                mGun.mBall?.StopLoopSounds();
+                // (And any other ball on the board, e.g. the Magic Hat's hat ball.)
+                foreach (PhysObj anObj in mPhysObjs)
+                {
+                    if (anObj.mShapeType == PhysObj.SHAPE_BALL)
+                    {
+                        ((Ball)anObj).StopLoopSounds();
+                    }
+                }
+            }
             theSync.SyncList(mPhysObjs, (ds, o) => PhysObj.SyncPhysObj(ds, o), () => null);
             if (theSync.GetVersion() > 3)
             {
@@ -617,7 +687,12 @@ namespace Sexy
                     if (anObj.IsBackground())
                     {
                         PhysObj aBackground = anObj;
-                        if (aBackground.mImageName.IndexOf(GlobalStaticVars.mResPathPrefix) < 0)
+                        if (aBackground.mImageName.IndexOf(GlobalStaticVars.mResPathPrefix) < 0
+#if PEGGLE_CONSOLE
+                            // (A console background, saved where it was placed, stays as it is.)
+                            && !PhysObj.IsConsoleLevelArt(aBackground.mImageName)
+#endif
+                            )
                         {
                             int aSlash = aBackground.mImageName.IndexOf('/') + 1;
                             string aPath = aBackground.mImageName.Substring(0, aSlash);
@@ -627,6 +702,37 @@ namespace Sexy
                             aBackground.DeleteImage();
                             aBackground.LoadImage();
                         }
+#if !PEGGLE_CONSOLE
+                        // A board from the Console edition (a LAN match): its background was placed for the console's
+                        // 646x543 art; this edition's full-size art goes where a fresh level puts it (Board.LoadLevel).
+                        else if (PhysObj.IsConsoleLevelArt(aBackground.mImageName))
+                        {
+                            string aLocal = "levels/" + GlobalStaticVars.mResPathPrefix + SexyUtil.GetFileName(aBackground.mImageName, true);
+                            aBackground.mImageName = aLocal;
+                            aBackground.DeleteImage();
+                            aBackground.LoadImage();
+                        }
+                        if (aBackground.mImage != null && aBackground.mImage.mWidth == BACKGROUND_IMAGE_WIDTH
+                            && aBackground.mImage.mHeight == BACKGROUND_IMAGE_HEIGHT)
+                        {
+                            aBackground.SetPos(0x145, 0x118);
+                        }
+#endif
+#if PEGGLE_CONSOLE
+                        // A game saved by another edition on a level the console repainted: the HD copy isn't in
+                        // this build, so the console's takes its place, centred as a fresh level puts it.
+                        if (aBackground.mImage == null && !PhysObj.IsConsoleLevelArt(aBackground.mImageName))
+                        {
+                            string aConsolePath = "levels/1280x720/" + SexyUtil.GetFileName(aBackground.mImageName, true);
+                            if (ContentFS.Exists(ResourceManager.GetResourceDir() + aConsolePath))
+                            {
+                                aBackground.mImageName = aConsolePath;
+                                aBackground.DeleteImage();
+                                aBackground.LoadImage();
+                                aBackground.SetPos(400 - mBoardRect.mX, 300 - mBoardRect.mY);
+                            }
+                        }
+#endif
                         mCrackImage = anObj.mImage;
                     }
                     AddObj(anObj);
@@ -866,7 +972,7 @@ namespace Sexy
             }
             mEndLevelDialog.SetVisible(true);
             mWidgetManager.AddWidget(mEndLevelDialog);
-            mEndLevelDialog.Move(mX + BOARD_END_LEVEL_DIALOG_X, mEndLevelDialog.mY);
+            mEndLevelDialog.Move(GetEndLevelDialogX(), mEndLevelDialog.mY);
         }
 
         public void RemoveSlotMachineDialog()
@@ -916,15 +1022,29 @@ namespace Sexy
         {
 #if PEGGLE_IPHONE
             int aWidth = Res.IMAGE_IP_REPLAYFRAME.mWidth;
+#elif PEGGLE_CONSOLE
+            // (With a finger: the iPad's replay backing, ReplayDialog.Console.cs.)
+            int aWidth = mReplayDialog.UsesConsoleTouchControls ? mReplayDialog.GetConsoleTouchRect().mWidth : 51;
 #else
             int aWidth = REPLAY_FRAME_W;
 #endif
             int aHeight = mReplayDialog.GetPreferredHeight(aWidth);
             int aX = (mWidth - aWidth) + REPLAY_CONTROLS_OFFSET_X;
-#if !PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            aX = mReplayRect.mX;
+#elif !PEGGLE_IPHONE
             aX += mInterfaceMgr.GetBallotronShift();
 #endif
             int aY = SCREEN_HEIGHT - aHeight;
+#if PEGGLE_CONSOLE
+            aY = mY + mReplayRect.mY + mReplayRect.mHeight - aHeight;
+            if (mReplayDialog.UsesConsoleTouchControls)
+            {
+                TRect aTouch = mReplayDialog.GetConsoleTouchRect();
+                aX = aTouch.mX;
+                aY = mY + aTouch.mY;
+            }
+#endif
             if (mZoomFrame > 10 && GlobalStaticVars.gSexyAppBase.Is3DAccelerated())
             {
 #if PEGGLE_IPHONE
@@ -938,11 +1058,20 @@ namespace Sexy
             mReplayDialog.Resize(mX + aX, aY, aWidth, aHeight);
         }
 
+        /// <summary>
+        /// Port addition: a LAN match (Duel or Peg Party, in any edition) is never saved for later, nor left to continue
+        /// (ThunderballApp.WriteRestoreInfo): the other players aren't there to resume it, and its board would come back
+        /// as a local game (a LAN duel as a local duel), over the player's own save of that mode.
+        /// </summary>
+        public static bool IsLanMatch =>
+            LanDuel.Session != null || LanDuel.sPhase == LanDuel.Phase.Characters || LanDuel.sPhase == LanDuel.Phase.Playing
+            || LanParty.Session != null || LanParty.OnBoard;
+
         public void SaveGame()
         {
             EndReplay();
             mIncTipPending = false;
-            if (mApp.mPlayerInfo == null)
+            if (mApp.mPlayerInfo == null || IsLanMatch)
             {
                 return;
             }
@@ -1029,20 +1158,47 @@ namespace Sexy
         public void DoCharacterDialog(bool unused)
         {
             mShowingGameTip = true;
+#if PEGGLE_CONSOLE
+            // Master Duel starts on Choose Character, on the player's saved master.
+            CharacterDialog.sConsoleMasterStep = 0;
+            CharacterDialog.sConsoleMasterOwn = -1;
+            // Same Device Duel with one pad starts on player one's picker.
+            CharacterDialog.sConsoleLocalStep = 0;
+            CharacterDialog.sConsoleLocalP1 = -1;
+            if (mApp.mPlayerInfo != null)
+            {
+                CharacterDialog.sConsoleMasterSkill = mApp.mPlayerInfo.mComputerSkill;
+            }
+            // (A difficulty dialog left from an earlier picker.)
+            mApp.KillDialog(DialogId.DIALOG_CONSOLE_DUEL_DIFFICULTY);
+#endif
             CharacterDialog aDialog = new CharacterDialog(this);
             int aWidth = aDialog.mWidth;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            aDialog.PlaceConsole();
+#elif PEGGLE_IPHONE
             aDialog.Resize((SCREEN_WIDTH - aWidth) / 2, 0, aWidth + SexyUtil.gGutterWidth * 2, aDialog.GetPreferredHeight(aWidth));
 #else
             aDialog.Resize((SCREEN_WIDTH - aWidth) / 2, 0, aWidth, aDialog.GetPreferredHeight(aWidth));
 #endif
             mApp.AddDialog(aDialog.mId, aDialog);
+#if PEGGLE_CONSOLE
+            // 0x1fc524: the picker drops in from above (ThunderDialog's scroll, 0x4057e0) when it isn't a restore.
+            if (unused)
+            {
+                aDialog.DoScroll(1);
+            }
+#endif
         }
 
         public bool NeedSaveGame()
         {
             EndReplay();
             if (!mSaveGameOnRemove)
+            {
+                return false;
+            }
+            if (IsLanMatch)
             {
                 return false;
             }
@@ -1077,6 +1233,7 @@ namespace Sexy
 
         public void SubmitTotalStats()
         {
+            if (LanParty.OnBoard) return;
             int aMode = mApp.mGameMode;
             if (!mStatsSubmitted && !mLogicMgr.mDuelMode &&
                 (aMode == GameMode.GAMEMODE_ADVENTURE || aMode == GameMode.GAMEMODE_ADVENTURE_NIGHTS ||
@@ -1166,6 +1323,7 @@ namespace Sexy
             // Port addition: the PC Peg Size mode the shot is played in (it changes the fireball's radius), and
             // the snapshot is the port's own.
             mReplayPCSized = PegInfo.mPCSized;
+            mReplayPCPhysics = PegInfo.mPCPhysics;
             mReplayFromPC = false;
             mReplayWriters.Add(GetSyncPoint());
             if (mReplayWriters.Count > 1)
@@ -1185,6 +1343,10 @@ namespace Sexy
 
         public void ShowReplayDialog()
         {
+            if (LanDuel.Playing || LanParty.OnBoard)
+            {
+                return;
+            }
 #if !PEGGLE_IPHONE
             mFFwdPressed = false;
 #endif
@@ -1196,8 +1358,13 @@ namespace Sexy
                 PositionReplayDialog();
                 if (!mIsReplay)
                 {
+#if PEGGLE_CONSOLE
+                    // Console: Done stays in the replay recess; Instant Replay and Save slide up off it.
+                    mReplayDialog.StartConsoleReveal();
+#else
                     mReplayDialog.DoScroll(-1);
                     mReplayDialog.mY = mHeight + 10;
+#endif
                 }
                 mWidgetManager.AddWidget(mReplayDialog);
                 CheckShowReplayTip();
@@ -1207,6 +1374,11 @@ namespace Sexy
         /// <summary>Restores replay snapshot theIndex (-1 = latest); restart re-takes the shot instead of watching it.</summary>
         public void ShowReplay(int theIndex, bool restart)
         {
+            // No instant replay in a LAN duel (it would rewind this board alone).
+            if (LanDuel.Playing || LanParty.OnBoard)
+            {
+                return;
+            }
             if (theIndex < 0)
             {
                 theIndex = mReplayWriters.Count - 1;
@@ -1279,6 +1451,11 @@ namespace Sexy
 
         public void Pause(bool pause)
         {
+            // A LAN duel never pauses (its menu opens over the running game, as the PS3's online one).
+            if (LanDuel.OnBoard || LanParty.OnBoard)
+            {
+                return;
+            }
             if (pause)
             {
                 mMenuButton.mMouseVisible = false;
@@ -1455,7 +1632,20 @@ namespace Sexy
 
         public void ResizeEndLevelDialog()
         {
-            mEndLevelDialog.Resize(mX + BOARD_END_LEVEL_DIALOG_X, BOARD_END_LEVEL_DIALOG_Y, BOARD_END_LEVEL_DIALOG_W, SCREEN_HEIGHT);
+#if PEGGLE_CONSOLE
+            mEndLevelDialog.PlaceConsole();
+#else
+            mEndLevelDialog.Resize(GetEndLevelDialogX(), BOARD_END_LEVEL_DIALOG_Y, BOARD_END_LEVEL_DIALOG_W, SCREEN_HEIGHT);
+#endif
+        }
+
+        private int GetEndLevelDialogX()
+        {
+#if PEGGLE_CONSOLE
+            return Constants.CONSOLE_PC_ORIGIN_X + (800 - mEndLevelDialog.mWidth) / 2;
+#else
+            return mX + BOARD_END_LEVEL_DIALOG_X;
+#endif
         }
 
         /// <summary>Shows the stage intro dialog for the current level (first attempt only).</summary>
@@ -1477,7 +1667,11 @@ namespace Sexy
             }
             StageDialog aDialog = new StageDialog(this);
             aDialog.mContentInsets.mBottom /= 2;
+#if PEGGLE_CONSOLE
+            aDialog.PlaceConsole();
+#else
             aDialog.Resize(BOARD_STAGE_DIALOG_X + mX, BOARD_STAGE_DIALOG_Y, BOARD_STAGE_DIALOG_W, BOARD_STAGE_DIALOG_H);
+#endif
             if (scrollIn)
             {
                 aDialog.DoScroll(1);
@@ -1591,6 +1785,13 @@ namespace Sexy
                 }
                 gLastCharacter[i] = aChars[i];
             }
+            // A LAN duel: both players' own picks (Console/LanDuel.cs), once both are in.
+            bool aLan = mGameMode == GameMode.GAMEMODE_DUEL && LanDuel.Active && LanDuel.BothPicked;
+            if (aLan)
+            {
+                aChars[0] = LanDuel.sPicks[0];
+                aChars[1] = LanDuel.sPicks[1];
+            }
             mLogicMgr.SetCharacters(aChars[0], aChars[1]);
             CharacterInfo anInfo1 = mCharacterMgr.GetCharacterInfoSafe(aChars[0]);
             CharacterInfo anInfo2 = mCharacterMgr.GetCharacterInfoSafe(aChars[1]);
@@ -1610,6 +1811,14 @@ namespace Sexy
                 {
                     mLogicMgr.mIsComputer[1] = true;
                     mLogicMgr.mComputerSkill[1] = SkillToAIDepth(aPlayer.mComputerSkill);
+                }
+                if (LanDuel.Active)
+                {
+                    // A LAN duel (from the start, before the picks are in): the host is player one, the guest player
+                    // two; no computer.
+                    mLogicMgr.mPlayerNames[0] = LanDuel.GetName(0);
+                    mLogicMgr.mPlayerNames[1] = LanDuel.GetName(1);
+                    mLogicMgr.mIsComputer[1] = false;
                 }
             }
             if (anInfo1 != null)
@@ -1636,11 +1845,24 @@ namespace Sexy
 
         public void DoSlotMachineDialog(Ball theBall, PhysObj theHole)
         {
+            // A hidden Peg Party mirror has no screen for the Lucky Spin: it holds (as the shooter's board does while
+            // their wheel turns) until their wheel's start comes, then spins that wheel to its stop at once
+            // (LanParty.UpdateMirrors, FinishMirrorSpin).
+            if (mMirror)
+            {
+                mSlotMachineDialog.Init(theBall, theHole);
+                mMirrorSpinWait = 1;
+                return;
+            }
             mSoundMgr.PauseMusic(true);
             SlotMachineDialog aDialog = mSlotMachineDialog;
             aDialog.Init(theBall, theHole);
             int aWidth = aDialog.mWidth;
+#if PEGGLE_CONSOLE
+            aDialog.PlaceConsole();
+#else
             aDialog.Resize(Left() + (mWidth - aWidth) / 2, (mHeight - aDialog.mHeight) / 2, aWidth, aDialog.mHeight);
+#endif
             aDialog.DoScroll(1);
             mWidgetManager.AddWidget(mSlotMachineDialog);
         }
@@ -1660,6 +1882,7 @@ namespace Sexy
             // Port addition: PC replays (see IsPCReplay) play in PC Peg Size mode, original iOS ones at the mobile
             // size; the port's own files say which in their trailer (ReadReplayTrailer, below).
             mReplayPCSized = IsPCReplay(theFileName, aVersion);
+            mReplayPCPhysics = mReplayPCSized;
             mReplayFromPC = mReplayPCSized;
             if (aVersion < 0x32)
             {
@@ -1732,6 +1955,12 @@ namespace Sexy
         /// <summary>The snapshots were written by a PC game (kept when the port saves a PC replay again).</summary>
         private const int REPLAY_FLAG_PC_FORMAT = 2;
 
+        /// <summary>The shots were played with PC physics while the look wasn't (an online match without PC Peg Size).</summary>
+        private const int REPLAY_FLAG_PC_PHYSICS = 4;
+
+        /// <summary>Whether the replay snapshots in mReplayWriters were played with PC physics (PegInfo.mPCPhysics).</summary>
+        public bool mReplayPCPhysics;
+
         /// <summary>Whether the replay snapshots in mReplayWriters were recorded with PC Peg Size on.</summary>
         public bool mReplayPCSized;
 
@@ -1742,7 +1971,8 @@ namespace Sexy
         {
             theWriter.WriteLong(REPLAY_TRAILER_MAGIC);
             theWriter.WriteLong(REPLAY_TRAILER_VERSION);
-            theWriter.WriteLong((mReplayPCSized ? REPLAY_FLAG_PC_SIZED : 0) | (mReplayFromPC ? REPLAY_FLAG_PC_FORMAT : 0));
+            theWriter.WriteLong((mReplayPCSized ? REPLAY_FLAG_PC_SIZED : 0) | (mReplayFromPC ? REPLAY_FLAG_PC_FORMAT : 0)
+                | (mReplayPCPhysics ? REPLAY_FLAG_PC_PHYSICS : 0));
         }
 
         private void ReadReplayTrailer(DataReader theReader)
@@ -1757,6 +1987,7 @@ namespace Sexy
             }
             int aFlags = theReader.ReadLong();
             mReplayPCSized = (aFlags & REPLAY_FLAG_PC_SIZED) != 0;
+            mReplayPCPhysics = mReplayPCSized || (aFlags & REPLAY_FLAG_PC_PHYSICS) != 0;
             mReplayFromPC = (aFlags & REPLAY_FLAG_PC_FORMAT) != 0;
         }
 
@@ -1977,6 +2208,7 @@ namespace Sexy
             mFlagBF = false;
             mFlagC0 = false;
             mStatsSubmitted = false;
+            if (!mMirror)
             mApp.KillDialog(DialogId.DIALOG_OPTIONS);
             mWidgetManager?.RemoveWidget(mReplayDialog);
             RemoveSlotMachineDialog();
@@ -1990,7 +2222,7 @@ namespace Sexy
             }
             SyncModeOptions();
             // Port addition: for the Last Played menu theme (a replay only shows a level).
-            if (mGameMode != GameMode.GAMEMODE_NONE && mGameMode != GameMode.GAMEMODE_REPLAY)
+            if (mGameMode != GameMode.GAMEMODE_NONE && mGameMode != GameMode.GAMEMODE_REPLAY && !IsMirror)
             {
                 mApp.NoteLevelPlayed(mLevelName);
             }
@@ -2035,6 +2267,10 @@ namespace Sexy
         /// </summary>
         public void PlayMusic(bool theFromStart)
         {
+            if (IsMirror)
+            {
+                return;
+            }
             mApp.mRestartSameSong = theFromStart;
             // Port addition: get Extreme Fever's Ode to Joy ready now, so it doesn't stall the game
             // while it loads when the last orange peg is hit.
@@ -2107,7 +2343,10 @@ namespace Sexy
             }
             mCharacterMgr.Resync();
             mInterfaceMgr.SyncStageNum();
-            if (mApp.mPlayerInfo != null && !mLogicMgr.mDuelMode)
+            // (LAN Peg Party's border has no cleared/ace ribbons: tester, 2026-12-26.)
+            if (mApp.mPlayerInfo != null && !mLogicMgr.mDuelMode
+                && !LanParty.OnBoard
+                )
             {
                 string aName = SexyUtil.GetFileName(mLevelName, true);
                 if (mApp.mPlayerInfo.GetClearedLevelSet(aName, mApp.mStageMgr).Contains(aName))
@@ -2211,7 +2450,37 @@ namespace Sexy
                     aBackground = "levels/" + GlobalStaticVars.mResPathPrefix + mTrophyInfo.mBackgroundOverride;
                 }
                 bool wasCached = false;
-                Image anImage = PhysObj.GetImageMgr().GetImage(ResourceManager.GetResourceDir() + aBackground, out wasCached, true);
+                Image anImage = null;
+#if PEGGLE_CONSOLE
+                // Port addition (Console edition): the console repainted the Nights backgrounds to the whole 800x600
+                // PC space (levels/1280x720/, centred at (400, 300) like any background not 827x696). Levels with
+                // one use it; the rest keep the HD art, drawn at the PC scale (PhysObj.PushHDArtScale). A custom
+                // pack's level keeps its own art even when it reuses a stock level's name.
+                if (!CustomLevelPacks.IsPackLevelActive)
+                {
+                    string aConsoleBackground = "levels/1280x720/" + SexyUtil.GetFileName(aBackground, true);
+                    anImage = PhysObj.GetImageMgr().GetImage(ResourceManager.GetResourceDir() + aConsoleBackground, out wasCached, true);
+                    if (anImage != null)
+                    {
+                        aBackground = aConsoleBackground;
+                    }
+                }
+                if (anImage == null)
+#endif
+                anImage = PhysObj.GetImageMgr().GetImage(ResourceManager.GetResourceDir() + aBackground, out wasCached, true);
+#if PEGGLE_CONSOLE
+                // A pack level named after a repainted stock level with no art of its own: the HD copy isn't in this
+                // build (the console's is), so it gets the console's.
+                if (anImage == null && CustomLevelPacks.IsPackLevelActive)
+                {
+                    string aConsoleBackground = "levels/1280x720/" + SexyUtil.GetFileName(aBackground, true);
+                    anImage = PhysObj.GetImageMgr().GetImage(ResourceManager.GetResourceDir() + aConsoleBackground, out wasCached, true);
+                    if (anImage != null)
+                    {
+                        aBackground = aConsoleBackground;
+                    }
+                }
+#endif
                 if (anImage != null)
                 {
                     Poly aPoly = new Poly();
@@ -2657,6 +2926,103 @@ namespace Sexy
             {
                 mLogicMgr.MouseWheel(mPadAim);
             }
+            if (mTvAim != 0.0f)
+            {
+                mLogicMgr.MouseWheel(mTvAim);
+            }
+            UpdatePadTouchpadAim();
+        }
+
+        /// <summary>
+        /// Port addition (DualShock 4 / DualSense): the touchpad is the mobile aiming wheel laid across (DialWidget, the
+        /// board's DialObj): a swipe turns the gun by what it moved (right turns it right), the whole pad's width the HD
+        /// wheel's height; a fast one goes on turning after the finger lifts, slowing to 94% an update, as the wheel does.
+        /// </summary>
+        public const float PAD_TOUCHPAD_SWIPE = 370.0f;
+
+        /// <summary>The finger's last x on the touchpad (0..1), or NaN when it isn't on it.</summary>
+        private float mPadTouchX = float.NaN;
+
+        /// <summary>What the finger moved since the last update, in wheel units, still to turn the gun by.</summary>
+        private float mPadTouchMove;
+
+        /// <summary>The swipe's last move, which goes on after the finger lifts (DialWidget.mDelta).</summary>
+        private float mPadTouchFling;
+
+        /// <summary>The touchpad is pressed in: it's the fire button, as A.</summary>
+        private bool mPadTouchClick;
+
+        private bool mPadTouchFireDown;
+
+        private void UpdatePadTouchpad()
+        {
+            bool aRead = PadExtras.GetTouchpad(out bool aDown, out float aX, out bool aClick);
+            aClick = aRead && aClick;
+            if (aClick && !mPadTouchClick)
+            {
+                if (mPauseCount != 0)
+                {
+                    Pause(false);
+                }
+                else if (mLogicMgr.WantTapsAnywhere() || mInputEnabled)
+                {
+                    mPadTouchFireDown = true;
+                    mLogicMgr.MouseDown(0, 0, 1, false, false);
+                }
+            }
+            else if (!aClick && mPadTouchFireDown)
+            {
+                mPadTouchFireDown = false;
+                mLogicMgr.MouseUp(0, 0, 1, false);
+            }
+            mPadTouchClick = aClick;
+            if (!aRead || !aDown)
+            {
+                mPadTouchX = float.NaN;
+                return;
+            }
+            if (!float.IsNaN(mPadTouchX))
+            {
+                float aMove = (aX - mPadTouchX) * PAD_TOUCHPAD_SWIPE;
+                mPadTouchMove += aMove;
+                if (aMove == 0)
+                {
+                    // Held still: no fling when it lifts.
+                    mPadTouchFling = 0;
+                }
+            }
+            else
+            {
+                // Put down: it stops the gun, as a finger on the wheel does.
+                mPadTouchFling = 0;
+            }
+            mPadTouchX = aX;
+        }
+
+        private void UpdatePadTouchpadAim()
+        {
+            if (!mInputEnabled)
+            {
+                mPadTouchMove = mPadTouchFling = 0;
+                return;
+            }
+            float aMove = mPadTouchMove;
+            if (aMove != 0)
+            {
+                mPadTouchMove = 0;
+                mLogicMgr.TouchpadWheel(mPeggleZoom ? aMove * 0.2f : aMove);
+                // As the wheel: a slow drag doesn't fling.
+                mPadTouchFling = Math.Abs(aMove) < 4 ? 0 : aMove;
+            }
+            else if (float.IsNaN(mPadTouchX) && mPadTouchFling != 0)
+            {
+                mLogicMgr.TouchpadWheel(mPeggleZoom ? mPadTouchFling * 0.2f : mPadTouchFling);
+                mPadTouchFling = mPadTouchFling * 0x5e / 100;
+                if (Math.Abs(mPadTouchFling) < 0.5f)
+                {
+                    mPadTouchFling = 0;
+                }
+            }
         }
 
         /// <summary>
@@ -2665,12 +3031,19 @@ namespace Sexy
         /// </summary>
         private void UpdatePCArrowSteps()
         {
-            // Port addition (controller): LB/RB and the D-pad step the same way, with PC Controls or without.
+            // Port addition (controller): LT/RT and the D-pad step the same way, with PC Controls or without.
             int aPadLeft = HeldStep(mPadLeft, ref mPadLeftHeld);
             int aPadRight = HeldStep(mPadRight, ref mPadRightHeld);
             if (aPadRight != aPadLeft)
             {
                 mLogicMgr.MouseWheel(aPadRight - aPadLeft);
+            }
+            // Port addition (TV remote): up/down are the fine aim, up turning left.
+            int aTvUp = HeldStep(mTvUp, ref mTvUpHeld);
+            int aTvDown = HeldStep(mTvDown, ref mTvDownHeld);
+            if (aTvDown != aTvUp)
+            {
+                mLogicMgr.MouseWheel(aTvDown - aTvUp);
             }
             if (!UsePCControls())
             {
@@ -2687,13 +3060,13 @@ namespace Sexy
 
         /// <summary>
         /// Port addition (controller): wheel steps a tick the left stick turns the gun at full tilt (times the Stick Aim
-        /// option, ThunderballApp.GetPadAimScale), and with LT or RT held.
+        /// option, ThunderballApp.GetPadAimScale), and with LB or RB held (the PS3's L1/R1 slow aim).
         /// </summary>
         public const float PAD_AIM_SPEED = 8.0f;
 
         public const float PAD_SLOW_AIM_SPEED = 1.0f;
 
-        /// <summary>Port addition (controller): how far along the aim from the ball Y zooms in, in board units.</summary>
+        /// <summary>Port addition (controller): how far along the aim Select/View zooms in, in board units.</summary>
         public const float PAD_ZOOM_DISTANCE = 200.0f;
 
         /// <summary>Port addition (controller): the wheel steps the left stick turns the gun each tick (Update).</summary>
@@ -2714,9 +3087,9 @@ namespace Sexy
 
         /// <summary>
         /// Port addition (controller): play takes the pad, laid out as Peggle 2 on Xbox: the left stick aims (faster
-        /// the further it's pushed, slowly with LT or RT held), LB/RB and the D-pad turn the gun a wheel step a press,
+        /// the further it's pushed, slowly with LB or RB held, as the PS3's L1/R1), LT/RT and the D-pad turn the gun a wheel step a press,
         /// repeating while held, A is the fire button (it fires, works the flippers, speeds up the intro), X held
-        /// fast-forwards, Y opens or closes the zoom and Start opens the menu (B and Back already did). False with the
+        /// fast-forwards, Select/View toggles zoom, Triangle/Y opens replay and Start opens the menu. False with the
         /// end-of-level, replay or slot machine dialog up, which the pointer works.
         /// </summary>
         public bool GamePadUpdate(GamePadState thePad, GamePadState thePrevPad)
@@ -2727,20 +3100,36 @@ namespace Sexy
                 return false;
             }
             Vector2 aStick = thePad.ThumbSticks.Left;
-            bool aSlow = thePad.Triggers.Left > 0.5f || thePad.Triggers.Right > 0.5f;
+            bool aSlow = thePad.Buttons.LeftShoulder == ButtonState.Pressed || thePad.Buttons.RightShoulder == ButtonState.Pressed;
             mPadAim = aSlow ? aStick.X * PAD_SLOW_AIM_SPEED : aStick.X * Math.Abs(aStick.X) * PAD_AIM_SPEED * mApp.GetPadAimScale();
-            mPadLeft = thePad.DPad.Left == ButtonState.Pressed || thePad.Buttons.LeftShoulder == ButtonState.Pressed;
-            mPadRight = thePad.DPad.Right == ButtonState.Pressed || thePad.Buttons.RightShoulder == ButtonState.Pressed;
+            mPadLeft = thePad.DPad.Left == ButtonState.Pressed || thePad.Triggers.Left > 0.5f;
+            mPadRight = thePad.DPad.Right == ButtonState.Pressed || thePad.Triggers.Right > 0.5f;
             mPadFFwd = thePad.Buttons.X == ButtonState.Pressed;
+            UpdatePadTouchpad();
             if (PadPressed(thePad.Buttons.Start, thePrevPad.Buttons.Start) && mPauseCount == 0)
             {
                 ReleasePad();
                 mApp.DoOptionsDialog();
                 return true;
             }
-            if (PadPressed(thePad.Buttons.Y, thePrevPad.Buttons.Y))
+            if (PadPressed(thePad.Buttons.Back, thePrevPad.Buttons.Back))
             {
                 PadToggleZoom();
+            }
+            // Peg Party (PegglePartyZoomView 0x3b032c / 0x3b0280): Triangle/Y held shows another player's board, the
+            // D-pad's up and down moving the focus between the pods, held or not (the focused pod's vf41 sets whose).
+            if (LanParty.OnBoard)
+            {
+                LanParty.SetViewHeld(true, thePad.Buttons.Y == ButtonState.Pressed);
+                if (PadPressed(thePad.DPad.Up, thePrevPad.DPad.Up) || PadPressed(thePad.DPad.Down, thePrevPad.DPad.Down))
+                {
+                    LanParty.ViewStep(thePad.DPad.Up == ButtonState.Pressed ? -1 : 1);
+                }
+            }
+            if (PadPressed(thePad.Buttons.Y, thePrevPad.Buttons.Y) && PadInstantReplay())
+            {
+                ReleasePad();
+                return true;
             }
             if (PadPressed(thePad.Buttons.A, thePrevPad.Buttons.A))
             {
@@ -2762,6 +3151,118 @@ namespace Sexy
             return true;
         }
 
+        /// <summary>Port addition (controller): an instant replay can be opened now (between shots, with a shot recorded).</summary>
+        public bool CanPadReplay()
+        {
+            return mReplayWriters.Count > 0 && (mLogicMgr.mState | 4) == 5;
+        }
+
+        /// <summary>Port addition (controller): opens the instant replay, as its button; true when the replay came up.</summary>
+        public bool PadInstantReplay()
+        {
+            // Peg Party: Triangle/Y is held to view the other boards (GamePadUpdate), not the replay.
+            if (LanParty.OnBoard)
+            {
+                return false;
+            }
+            if (!CanPadReplay())
+            {
+                return false;
+            }
+            EndPeggleZoom();
+            ClearZoom();
+            ButtonDepress(BOARD_REPLAY_BUTTON);
+            return mReplayDialog.mWidgetManager != null;
+        }
+
+        /// <summary>Port addition (TV remote): wheel steps a tick left/right turn the gun.</summary>
+        public const float TV_AIM_SPEED = 5.0f;
+
+        private float mTvAim;
+
+        private bool mTvUp;
+
+        private bool mTvDown;
+
+        private int mTvUpHeld;
+
+        private int mTvDownHeld;
+
+        private bool mTvFFwd;
+
+        private bool mTvFireDown;
+
+        /// <summary>
+        /// Port addition (TV remote, Android TV): play takes the remote. Left/right turn the gun (as held arrow keys),
+        /// up/down fine-aim a wheel step a press, repeating while held (up turning it left, as the PC's up arrow), OK is
+        /// the fire button (it fires, works the flippers, speeds up the intro), CH+ held fast-forwards and CH- opens the
+        /// instant replay (as the pad's X and Y). Back is the system back button (the pause menu). False with the
+        /// end-of-level, replay or slot machine dialog up.
+        /// </summary>
+        public bool TvRemoteUpdate(int thePressed)
+        {
+            if (!WantsPad())
+            {
+                ReleaseTv();
+                return false;
+            }
+            mTvAim = ((TvRemote.IsHeld(TvRemote.Key.Right) ? 1 : 0) - (TvRemote.IsHeld(TvRemote.Key.Left) ? 1 : 0)) * TV_AIM_SPEED;
+            mTvUp = TvRemote.IsHeld(TvRemote.Key.Up);
+            mTvDown = TvRemote.IsHeld(TvRemote.Key.Down);
+            // Peg Party: CH- (the remote's Triangle/Y) held shows another player's board, as the pad's Y; while it's
+            // held, up and down move between the pods (the pad's D-pad) instead of fine-aiming.
+            if (LanParty.OnBoard)
+            {
+                bool aViewing = TvRemote.IsHeld(TvRemote.Key.ChDown);
+                LanParty.SetViewHeldTv(aViewing);
+                if (aViewing)
+                {
+                    if (TvRemote.WasPressed(thePressed, TvRemote.Key.Up) || TvRemote.WasPressed(thePressed, TvRemote.Key.Down))
+                    {
+                        LanParty.ViewStep(TvRemote.WasPressed(thePressed, TvRemote.Key.Up) ? -1 : 1);
+                    }
+                    mTvUp = mTvDown = false;
+                }
+            }
+            mTvFFwd = TvRemote.IsHeld(TvRemote.Key.ChUp);
+            if (TvRemote.WasPressed(thePressed, TvRemote.Key.ChDown) && PadInstantReplay())
+            {
+                ReleaseTv();
+                return true;
+            }
+            if (TvRemote.WasPressed(thePressed, TvRemote.Key.Ok))
+            {
+                if (mPauseCount != 0)
+                {
+                    Pause(false);
+                }
+                else if (mLogicMgr.WantTapsAnywhere() || mInputEnabled)
+                {
+                    mTvFireDown = true;
+                    mLogicMgr.MouseDown(0, 0, 1, false, false);
+                }
+            }
+            else if (mTvFireDown && !TvRemote.IsHeld(TvRemote.Key.Ok))
+            {
+                mTvFireDown = false;
+                mLogicMgr.MouseUp(0, 0, 1, false);
+            }
+            return true;
+        }
+
+        /// <summary>Port addition (TV remote): lets go of everything the remote holds (it went to a dialog or the menus).</summary>
+        public void ReleaseTv()
+        {
+            mTvAim = 0.0f;
+            mTvUp = mTvDown = mTvFFwd = false;
+            LanParty.SetViewHeldTv(false);
+            if (mTvFireDown)
+            {
+                mTvFireDown = false;
+                mLogicMgr.MouseUp(0, 0, 1, false);
+            }
+        }
+
         /// <summary>
         /// Port addition (controller/keyboard): false with the end-of-level, replay or slot machine dialog up; the menu
         /// selection (MenuNav) works those.
@@ -2777,6 +3278,14 @@ namespace Sexy
         {
             mPadAim = 0.0f;
             mPadLeft = mPadRight = mPadFFwd = false;
+            mPadTouchX = float.NaN;
+            mPadTouchMove = mPadTouchFling = 0;
+            mPadTouchClick = false;
+            if (mPadTouchFireDown)
+            {
+                mPadTouchFireDown = false;
+                mLogicMgr.MouseUp(0, 0, 1, false);
+            }
             if (mPadFireDown)
             {
                 mPadFireDown = false;
@@ -2789,7 +3298,7 @@ namespace Sexy
             return theNow == ButtonState.Pressed && thePrev == ButtonState.Released;
         }
 
-        /// <summary>Port addition (controller): Y zooms in a way along the aim from the ball, or back out.</summary>
+        /// <summary>Port addition (controller): Select/View zooms along the aim from the ball, or back out.</summary>
         private void PadToggleZoom()
         {
             Ball aBall = mGun.mBall;
@@ -2851,14 +3360,19 @@ namespace Sexy
         /// </summary>
         private int GetFireButtonX()
         {
-            return mSwapFireButton && mZoomFrame == 0 ? BOARD_MENU_BUTTON_X : BOARD_FIRE_BUTTON_X;
+#if PEGGLE_CONSOLE
+            return 0;
+#else
+            int aX = mSwapFireButton && mZoomFrame == 0 ? BOARD_MENU_BUTTON_X : BOARD_FIRE_BUTTON_X;
+            return PartyLayout ? PartyButtonX(aX) : aX;
+#endif
         }
 #endif
 
-        /// <summary>Port addition: whether the PC Controls option is on (never on phones/tablets).</summary>
+        /// <summary>Port addition: whether PC Controls are on (the input in use isn't a finger: ThunderballApp.mPCControls).</summary>
         public bool UsePCControls()
         {
-            return mApp.mPCControls && !Main.IsMobile;
+            return mApp.mPCControls;
         }
 
         /// <summary>
@@ -2889,6 +3403,38 @@ namespace Sexy
         /// Port addition (PC Controls): aims at the mouse with no left button down, including while the right
         /// button fast-forwards (unlike a finger, the mouse isn't held on the fast-forward button then).
         /// </summary>
+        /// <summary>
+        /// Port addition (LAN Peg Party): the launcher keeps following the mouse while a dialog over the board (the
+        /// rounds screen) has it; the pointer in board coordinates, aimed at only (nothing fires).
+        /// </summary>
+        public void FollowPointerUnderDialog()
+        {
+            if (!UsePCControls() || mWidgetManager == null || !mWidgetManager.mMouseIn || mPauseCount != 0)
+            {
+                return;
+            }
+            int x = mWidgetManager.mLastMouseX - mX, y = mWidgetManager.mLastMouseY - mY;
+            if (x == mPointerFollowX && y == mPointerFollowY)
+            {
+                return;
+            }
+            mPointerFollowX = x;
+            mPointerFollowY = y;
+            PCAimAt(x, y);
+        }
+
+        private int mPointerFollowX = int.MinValue, mPointerFollowY;
+
+        /// <summary>
+        /// Port addition (LAN Peg Party): aims at the pointer again even if it hasn't moved, after the next round's
+        /// restore put the launcher back at its saved angle (a still mouse otherwise left it there: tester, 2026-12-27).
+        /// </summary>
+        public void ReaimAtPointer()
+        {
+            mPointerFollowX = int.MinValue;
+            FollowPointerUnderDialog();
+        }
+
         private void PCHover(int x, int y)
         {
             if (!UsePCControls() || !mInputEnabled || mPauseCount != 0 || IsOverPCControl(x, y))
@@ -2920,6 +3466,14 @@ namespace Sexy
 
         public override void MouseDown(int x, int y, int theBtnNum, int theClickCount)
         {
+            // Port addition (Peg Party): a press on a player's pod is for the board viewer (hold to see theirs), not
+            // an aim or a shot.
+            if (LanParty.PodAt(x + mX, y + mY) >= 0)
+            {
+                mPodPress = true;
+                return;
+            }
+            mPodPress = false;
             if (theBtnNum == 2)
             {
                 // Port addition: the middle button (theBtnNum 2) only toggles the zoom, with PC Controls.
@@ -2943,6 +3497,10 @@ namespace Sexy
 
         public override void MouseDrag(int x, int y)
         {
+            if (mPodPress)
+            {
+                return;
+            }
             // Port addition (PC Controls): moving with only the right button held still aims, and so does any
             // drag while zoomed in (at the cursor, not by the drag distance as on touch).
             if (UsePCControls() && (!mWidgetManager.IsLeftButtonDown() || mPeggleZoom))
@@ -2965,6 +3523,12 @@ namespace Sexy
             {
                 return;
             }
+            // (The release of a press on a pod, wherever it is.)
+            if (mPodPress && theBtnNum == 0)
+            {
+                mPodPress = false;
+                return;
+            }
             _Touch aTouch = default(_Touch);
             aTouch.location = new CGPoint(x, y);
             aTouch.previousLocation = aTouch.location;
@@ -2975,6 +3539,9 @@ namespace Sexy
         private int mLastTouchX;
 
         private int mLastTouchY;
+
+        /// <summary>Port addition: the button went down on a Peg Party pod (its drag and release aren't the board's).</summary>
+        private bool mPodPress;
 
 #if PEGGLE_IPHONE
         // The wheel and fire button belong to the DialWidget; the board only handles aiming drags,
@@ -3113,6 +3680,12 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (mConsoleFirePressed)
+            {
+                return;
+            }
+#endif
             if (!mDialObj.mRect.Contains(aX, aY) || mZoomFrame != 0)
             {
                 if (!mPeggleZoom)
@@ -3175,6 +3748,12 @@ namespace Sexy
                 mDialObj.mDown = true;
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (ConsoleTouchFireBegan(aX, aY))
+            {
+                return;
+            }
+#endif
             if (mReplayRect.Contains(aX, aY) && mReplayButtonState != 2)
             {
                 mReplayPressed = true;
@@ -3238,6 +3817,12 @@ namespace Sexy
             {
                 SetSlowMo(false, 0xfa);
             }
+#if PEGGLE_CONSOLE
+            if (ConsoleTouchFireEnded())
+            {
+                return;
+            }
+#endif
             if (mReplayRect.Contains(aX, aY))
             {
                 ButtonDepress(BOARD_REPLAY_BUTTON);
@@ -3362,7 +3947,7 @@ namespace Sexy
                     break;
                 case 4:
                     mRightClickSpeedup = !mRightClickSpeedup;
-                    aText = mRightClickSpeedup ? "RightClick Speedup Enabled" : "RightClick Speedup Disabled";
+                    aText = mRightClickSpeedup ? SexyAppBase.Loc("RightClick Speedup Enabled") : SexyAppBase.Loc("RightClick Speedup Disabled");
                     break;
                 case 5:
                     LoadEasterEggLevel("seattle", 0);
@@ -3415,25 +4000,62 @@ namespace Sexy
         /// </summary>
         public override void KeyUp(KeyCode theKey)
         {
-            if (mShowingGameTip || mPauseCount != 0)
+            if (theKey == KeyCode.Tab)
             {
-                return;
+                LanParty.SetViewHeld(false, false);
             }
-            if (theKey == KeyCode.Return)
+            // Let go of Enter's fire button even when paused, or a later Enter would find it still held.
+            if (theKey == KeyCode.Return && mKeyFireDown)
             {
-                MouseUp(mWidgetManager.mLastMouseX, mWidgetManager.mLastMouseY, 1);
+                mKeyFireDown = false;
+                mLogicMgr.MouseUp(0, 0, 1, false);
             }
         }
 
+        /// <summary>Port addition: Enter holds the fire button (see KeyDown), which its release lets go.</summary>
+        private bool mKeyFireDown;
+
         public override void KeyDown(KeyCode theKey)
         {
+            // Peg Party: Tab held views the other boards (PS3 Triangle), Up/Down choosing whose while it is.
+            if (LanParty.OnBoard && theKey == KeyCode.Tab)
+            {
+                LanParty.SetViewHeld(false, true);
+                return;
+            }
+            if (LanParty.ViewOpen && (theKey == KeyCode.Up || theKey == KeyCode.Down))
+            {
+                LanParty.ViewStep(theKey == KeyCode.Up ? -1 : 1);
+                return;
+            }
             if (mShowingGameTip || mLogicMgr.KeyDown(theKey) || mPauseCount != 0)
             {
                 return;
             }
             if (theKey == KeyCode.Return)
             {
-                MouseDown(mWidgetManager.mLastMouseX, mWidgetManager.mLastMouseY, 1);
+                // Port: Enter is the fire button, as the pad's A is (it fires, works the flippers, speeds up the
+                // intro), from the current aim. It used to click at the mouse, which first turned the gun there.
+                if (mKeyFireDown)
+                {
+                    // A release missed (the key went up elsewhere): let go first.
+                    mKeyFireDown = false;
+                    mLogicMgr.MouseUp(0, 0, 1, false);
+                }
+                if (mLogicMgr.WantTapsAnywhere() || mInputEnabled)
+                {
+                    mKeyFireDown = true;
+                    // MouseDown stores its (0, 0) as the aim point; keep the mouse's for the mouse aiming that follows.
+                    int aMouseX = mLogicMgr.mMouseX;
+                    int aMouseY = mLogicMgr.mMouseY;
+                    float aFracX = mLogicMgr.mMouseFracX;
+                    float aFracY = mLogicMgr.mMouseFracY;
+                    mLogicMgr.MouseDown(0, 0, 1, false, false);
+                    mLogicMgr.mMouseX = aMouseX;
+                    mLogicMgr.mMouseY = aMouseY;
+                    mLogicMgr.mMouseFracX = aFracX;
+                    mLogicMgr.mMouseFracY = aFracY;
+                }
             }
             else if (UsePCControls())
             {
@@ -3445,7 +4067,9 @@ namespace Sexy
             }
             else if (theKey == KeyCode.Right)
             {
-                mLogicMgr.DoJimmy(false);
+                // Port fix: the iPad build's Right showed corner Jimmy (a leftover debug key, unreachable there with no
+                // keyboard); it turns the gun a step the other way, as Left does.
+                mLogicMgr.MouseWheel(1.0f);
             }
         }
 
@@ -3508,6 +4132,25 @@ namespace Sexy
             }
         }
 
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port addition (Console, PC Board Zoom): the board's tree is shown at PC's scale: the PC's 800x600 (at
+        /// CONSOLE_PC_ORIGIN) zoomed to fill the screen's height (668 / 600), centred in the view (at 4:3 it just fills
+        /// the width too). The frame, gutters and the board's own widgets go with it; the menus over it don't.
+        /// </summary>
+        public override float GetScreenZoom(out float theFromX, out float theFromY, out float theToX, out float theToY)
+        {
+            theFromX = Constants.CONSOLE_PC_ORIGIN_X + 400.0f;
+            theFromY = Constants.CONSOLE_PC_ORIGIN_Y + 300.0f;
+            TRect aView = ConsoleAspect.GetVisibleRect();
+            theToX = aView.mX + aView.mWidth / 2.0f;
+            theToY = mApp.mHeight / 2.0f;
+            // PC Zoom never applies in Peg Party (the side pods and the zoom
+            // popup sit over the board's margins); other modes keep the setting.
+            return mApp.mPCBoardZoom && !LanParty.OnBoard ? mApp.mHeight / 600.0f : 1;
+        }
+
+#endif
         /// <summary>Pushes the Peggle-zoom transform (when zoomed); false if not zoomed.</summary>
         public bool DoZoom(Graphics g)
         {
@@ -3515,8 +4158,17 @@ namespace Sexy
             {
                 // Port: the High Quality Pegs option keeps the zoom's large peg images.
                 PegInfo.mFullSized = PegInfo.mHighQualityPegs;
-                mLeftScorePod.SetVisible(true);
-                mRightScorePod.SetVisible(true);
+#if !PEGGLE_CONSOLE
+                // (The Console edition shows scores in its frame's windows; its pods stay hidden. So does HD's Peg
+                // Party, in the Console's party frame: Board.PartyHD.cs.)
+#if PEGGLE_IPHONE
+                bool aMarquees = true;
+#else
+                bool aMarquees = !PartyLayout;
+#endif
+                mLeftScorePod.SetVisible(aMarquees);
+                mRightScorePod.SetVisible(aMarquees);
+#endif
                 return false;
             }
             float aZoom = mZoom;
@@ -3539,6 +4191,18 @@ namespace Sexy
             {
                 return;
             }
+            // Port addition: a Peg Party mirror draws with the player's loaded interface images (AdoptSharedGroup).
+            if (mMirror) mInterfaceMgr.AdoptSharedGroup();
+#if PEGGLE_CONSOLE
+            // Scenery follows the level; the selected character independently supplies the frame.
+            if (mMirror) { }
+            else if (LanParty.OnBoard) LanParty.DrawBackdrop(g, this);
+            else ConsoleGutter.Draw(g, mInterfaceMgr.GetConsoleStageMaster());
+            // Peg Party's round results: the board slides out right while the camera goes down to the lounge.
+            int aPartySlide = mMirror ? 0 : LanParty.BoardSlide;
+            if (!mMirror && LanParty.BoardHidden) return;
+            g.Translate(aPartySlide, 0);
+#endif
             if (mShakeCount == 0)
             {
                 mShakeSmall = false;
@@ -3566,6 +4230,8 @@ namespace Sexy
             aClip.mWidth = (int)((double)(aClip.mWidth * aH) / 600.0);
             aClip.mHeight = (int)((double)(aClip.mHeight * aH) / 600.0);
             Graphics gBoard = g.Create();
+#if !PEGGLE_CONSOLE
+            // The mobile results replace the playfield. Console results are a framed dialog over the board.
             if (mEndLevelDialog.mWidgetManager != null && mEndLevelDialog.mVisible)
             {
                 SexyUtil.DrawDialogFill(g, new TRect(BOARD_CHAR_DIALOG_FILL_X, BOARD_CHAR_DIALOG_FILL_Y, BOARD_CHAR_DIALOG_FILL_W, BOARD_CHAR_DIALOG_FILL_H), 0x120952, 0x170b64);
@@ -3578,10 +4244,13 @@ namespace Sexy
                 mInterfaceMgr.DrawBack(g);
                 mInterfaceMgr.DrawFront(g);
 #if PEGGLE_IPHONE
-                mInterfaceMgr.DrawSidebars(g);
+                if (!mMirror) mInterfaceMgr.DrawSidebars(g);
 #endif
                 return;
             }
+#endif
+#if !PEGGLE_CONSOLE
+            // Mobile tutorials replace the playfield; Console instructions are separate windows over the board.
             if (mLogicMgr.mState == LogicMgr.STATE_INIT_LEVEL || mLogicMgr.mState == LogicMgr.STATE_CHARACTER_DIALOG)
             {
                 if (mApp.GetDialog(DialogId.DIALOG_GAME_TIP) != null || mApp.GetDialog(DialogId.DIALOG_STAGE) != null)
@@ -3603,11 +4272,12 @@ namespace Sexy
                     mInterfaceMgr.DrawBack(g);
                     mInterfaceMgr.DrawFront(g);
 #if PEGGLE_IPHONE
-                    mInterfaceMgr.DrawSidebars(g);
+                    if (!mMirror) mInterfaceMgr.DrawSidebars(g);
 #endif
                     return;
                 }
             }
+#endif
             DrawBoard(g, gBoard, aClip);
         }
 
@@ -3657,7 +4327,19 @@ namespace Sexy
                 }
                 gClip.SetColorizeImages(false);
             }
+#if !PEGGLE_CONSOLE
             mLogicMgr.DrawBack(g);
+#endif
+            // Peg Party's shot clock sits on the board's background, under the pegs (tester, 2026-12-26), but over the
+            // level's particles (user, 2026-12-29): in Party the level's emitters are drawn before it, not in their layers.
+            bool aEmittersFirst = LanParty.OnBoard;
+            if (aEmittersFirst)
+            {
+                DrawLayerEmitters(gClip, mMainLayer, 0);
+                DrawLayerEmitters(gClip, mBaseLayer, 0);
+                DrawLayerEmitters(gClip, mBaseLayer2, BOARD_CLIP_EXTRA_H);
+            }
+            LanParty.DrawShotClockBack(g, this);
             mEffectMgr.Draw(gBoard, -1);
             g.Is3D();
             DrawShadow(g);
@@ -3672,6 +4354,7 @@ namespace Sexy
             }
             foreach (PhysObj anObj in mMainLayer)
             {
+                if (aEmittersFirst && anObj is Emitter) continue;
                 anObj.Draw(gClip);
             }
             mEffectMgr.Draw(gBoard, 0);
@@ -3697,6 +4380,7 @@ namespace Sexy
             mLogicMgr.DrawFore(gClip);
             foreach (PhysObj anObj in mBaseLayer)
             {
+                if (aEmittersFirst && anObj is Emitter) continue;
                 anObj.Draw(gClip);
             }
             foreach (PhysObj anObj in mLightLayer)
@@ -3709,7 +4393,7 @@ namespace Sexy
             {
                 mCharacterMgr.Draw(g, this);
             }
-            else
+            else if (mWidgetManager != null)
             {
                 DeferOverlay(2);
             }
@@ -3723,7 +4407,7 @@ namespace Sexy
             mInterfaceMgr.DrawBack(g);
             mInterfaceMgr.DrawFront(g);
 #if PEGGLE_IPHONE
-            mInterfaceMgr.DrawSidebars(g);
+            if (!mMirror) mInterfaceMgr.DrawSidebars(g);
 #endif
             mCharacterMgr.DrawFront(gBoard, g, this);
             if (!guideDrawn && (mInputEnabled || mLogicMgr.mIsComputer[mLogicMgr.mCurPlayer]))
@@ -3733,11 +4417,16 @@ namespace Sexy
             }
             foreach (PhysObj anObj in mBaseLayer2)
             {
+                if (aEmittersFirst && anObj is Emitter) continue;
                 gClip.mClipRect.mHeight += BOARD_CLIP_EXTRA_H;
                 anObj.Draw(gClip);
                 gClip.mClipRect.mHeight -= BOARD_CLIP_EXTRA_H;
             }
             mFloatingTextMgr.Draw(gBoard, 0);
+#if PEGGLE_CONSOLE
+            // PS3 Board::Draw 0x2180bc draws corner labels over the pegs.
+            mLogicMgr.DrawBack(g);
+#endif
             mFloatingTextMgr.Draw(gBoard, 1);
             mAIMgr.Draw(gBoard);
             mLogicMgr.Draw(g);
@@ -3770,7 +4459,15 @@ namespace Sexy
                     gBoard.SetDrawMode(0);
                 }
             }
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            // PC Nights Board::Draw (0x40c530): 37x43 ribbons over the frame ornaments.
+            // On PC each sits centred on its frame corner's emblem. The console border is drawn 2 px right and down
+            // (InterfaceMgr.DrawConsoleFrame) and is symmetric about x 401.5, its ornaments centred near 38.5 and
+            // 764.5 (measured over the eleven masters' art), so the ribbons centre there, 2 px lower (tester, 2026-12-26).
+            // (Not with touch: the fast-forward and replay buttons take their places, Board.Touch.Console.cs.)
+            if (mFlagBF && !ConsoleTouch) g.DrawImage(Res.IMAGE_TINYBLUERIBBON, 746, 6);
+            if (mFlagC0 && !ConsoleTouch) g.DrawImage(Res.IMAGE_TINYACEDRIBBON, 20, 6);
+#elif PEGGLE_IPHONE
             // The ribbons hang on the side away from the dial: one or both, right to left.
             bool aLeftHanded = mApp.IsLeftHanded();
             int aRibbonX;
@@ -3805,12 +4502,45 @@ namespace Sexy
                 Graphics.PopTransform();
             }
             g.Translate(-mShakeX, -mShakeY);
-            DeferOverlay(0);
+#if PEGGLE_CONSOLE
+            g.Translate(mMirror ? 0 : -LanParty.BoardSlide, 0);
+#endif
+            if (mWidgetManager != null)
+            {
+#if PEGGLE_IPHONE
+                // Port addition (Peg Party): the overlay (the fast-forward, the side bars) in place, under the party
+                // HUD's dimming and pods; deferred it would come after every widget.
+                if (LanParty.OnBoard && !mMirror)
+                {
+                    DrawOverlay(g.Create());
+                }
+                else
+#endif
+                DeferOverlay(0);
+            }
+        }
+
+        /// <summary>Port addition (Peg Party): a layer's level emitters, drawn ahead of the shot clock.</summary>
+        private static void DrawLayerEmitters(Graphics theClip, List<PhysObj> theLayer, int theExtraH)
+        {
+            theClip.mClipRect.mHeight += theExtraH;
+            foreach (PhysObj anObj in theLayer)
+            {
+                if (anObj is Emitter)
+                {
+                    anObj.Draw(theClip);
+                }
+            }
+            theClip.mClipRect.mHeight -= theExtraH;
         }
 
         public override void DrawOverlay(Graphics g)
         {
-#if !PEGGLE_IPHONE
+            // Peg Party's pods (the round's coin). A LAN duel's shot clock is drawn after the overlay's effects (user,
+            // 2026-12-29: particles covered it).
+            LanParty.DrawBoardOverlay(g, this);
+#if PEGGLE_CONSOLE
+#elif !PEGGLE_IPHONE
             // (The iPhone fire button is drawn by the DialWidget.)
             bool flip = false;
             if (mLogicMgr.mState != LogicMgr.STATE_AIMING)
@@ -3855,22 +4585,43 @@ namespace Sexy
             }
             mEffectMgr.Draw(gBoard, 3);
             mFloatingTextMgr.Draw(gBoard, 3);
+            {
+                Graphics aClockG = g.Create();
+                aClockG.Translate(-mShakeX, -mShakeY);
+                LanDuel.DrawBoardOverlay(aClockG, this);
+            }
             bool frameDrawn = false;
             if (mZoomFrame > 0 && g.Is3D())
             {
                 frameDrawn = true;
+#if PEGGLE_CONSOLE
+                TRect aZoomFrameRect = GetConsoleZoomFrameRect();
+#endif
                 float aScale = (0x14 - mZoomFrame) * 0.1f / 20.0f + 1.0f;
                 bool pushed = false;
                 if (aScale > 1.0f)
                 {
                     pushed = true;
                     XnaTransform2D aTrans = new XnaTransform2D();
+#if PEGGLE_CONSOLE
+                    // Port (dynamic aspect): about the window's centre, as the frame now covers the window.
+                    int frameCenterX = aZoomFrameRect.mX + aZoomFrameRect.mWidth / 2;
+                    int frameCenterY = aZoomFrameRect.mY + aZoomFrameRect.mHeight / 2;
+                    aTrans.Translate(-frameCenterX, -frameCenterY);
+                    aTrans.Scale(aScale, aScale);
+                    aTrans.Translate(frameCenterX, frameCenterY);
+#else
                     aTrans.Translate(-mWidth / 2, -mHeight / 2);
                     aTrans.Scale(aScale, aScale);
                     aTrans.Translate(mWidth / 2, mHeight / 2);
+#endif
                     Graphics.PushTransform(ref aTrans, true);
                 }
+#if PEGGLE_CONSOLE
+                DrawConsoleZoomFrame(g, aZoomFrameRect);
+#else
                 SexyUtil.DrawScreenFrame(g);
+#endif
 #if PEGGLE_IPHONE
                 if (!mFeverCam)
                 {
@@ -3889,7 +4640,7 @@ namespace Sexy
                 {
                     g.DrawImage(Res.IMAGE_FEVERCAM, 0, 0);
                 }
-#else
+#elif !PEGGLE_CONSOLE
                 if (mFeverCam)
                 {
                     g.DrawImage(Res.IMAGE_FEVERCAM, 0, 0);
@@ -3905,7 +4656,11 @@ namespace Sexy
                 EndPeggleZoom();
             }
 #if PEGGLE_IPHONE
-            mInterfaceMgr.DrawSidebars(g);
+            // (A Peg Party mirror's view shows the board alone.)
+            if (!mMirror)
+            {
+                mInterfaceMgr.DrawSidebars(g);
+            }
 #endif
             if (mPauseFade != 0)
             {
@@ -3931,7 +4686,10 @@ namespace Sexy
                 }
             }
             g.Translate(-mShakeX, -mShakeY);
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+            if ((mLogicMgr.mState == LogicMgr.STATE_AIMING || (mLogicMgr.mDimLowObjects && mZoomFrame == 0)) && !mPeggleZoom)
+            {
+#elif PEGGLE_IPHONE
             if (mLogicMgr.mState == LogicMgr.STATE_AIMING || (mLogicMgr.mDimLowObjects && mZoomFrame == 0))
             {
                 g.DrawImage(mFFwdPressed ? Res.IMAGE_IP_FFWD_GLOW_BUTTON : Res.IMAGE_IP_FFWD_BUTTON,
@@ -3967,13 +4725,23 @@ namespace Sexy
             {
                 g.SetFont(Res.FONT_OVERLOAD12OUTLINE);
                 g.SetColor(SexyUtil.MakeColor(0xffff00));
-                g.DrawString(UsePCControls() ? SexyAppBase.Loc("Middle-click to exit Zoom") : SexyAppBase.Loc("Double-tap to exit Zoom"), BOARD_ZOOM_HINT_X, BOARD_ZOOM_HINT_Y);
+                // Port: worded for the input in use (a pad's Select/Back toggles the zoom).
+                InputText.Draw(g, InputText.Pick(SexyAppBase.Loc("Double-tap to exit Zoom"), SexyAppBase.Loc("Double-click to exit Zoom"),
+                    SexyAppBase.Loc("Middle-click to exit Zoom"), SexyAppBase.Loc("Press {Back} to exit Zoom")), BOARD_ZOOM_HINT_X, BOARD_ZOOM_HINT_Y);
             }
         }
 
         /// <summary>Tracks the first ball (or the zoom tap) and eases the Peggle zoom in and out.</summary>
         public void UpdateZoom()
         {
+#if PEGGLE_CONSOLE
+            if (mFeverCam && !mApp.mFeverCameraEnabled)
+            {
+                mZoom = 0f;
+                mZoomFrame = 0;
+                return;
+            }
+#endif
             if (!mPeggleZoom)
             {
                 if (mBalls.Count != 0)
@@ -4379,6 +5147,139 @@ namespace Sexy
             }
         }
 
+        /// <summary>Peg Party: this board follows another player's (LanParty's mirrors): never shown as a widget, silent.</summary>
+        public bool mMirror;
+
+        public bool IsMirror => mMirror;
+
+        /// <summary>A mirror's Lucky Spin waiting for the shooter's wheel (updates waited, from 1); 0 when none.</summary>
+        public int mMirrorSpinWait;
+
+        /// <summary>A mirror's Lucky Spin: theAngle/theCoast the shooter's wheel's start (null: its own roll, from Init).</summary>
+        public void FinishMirrorSpin(float? theAngle, int theCoast)
+        {
+            SlotMachineDialog aSpin = mSlotMachineDialog;
+            mMirrorSpinWait = 0;
+            if (theAngle.HasValue)
+            {
+                aSpin.mAngle = theAngle.Value;
+                aSpin.mCoastTime = theCoast;
+            }
+            aSpin.mStartDelay = 0;
+            for (int i = 0; i < 100000 && aSpin.mDoneCount < 1; i++)
+            {
+                aSpin.UpdatePointer(false);
+            }
+            if (aSpin.mBall != null && aSpin.mHole != null)
+            {
+                mLogicMgr.FinishSlotMachine(aSpin.mBall, aSpin.mHole);
+            }
+        }
+
+        /// <summary>A mirror's Lucky Spin running at the shooter's pace (from their wheel's start): true while it turns.</summary>
+        public bool mMirrorSpinning;
+
+        /// <summary>A mirror's Lucky Spin: theAngle/theCoast the shooter's wheel's start; then the wheel turns a step an
+        /// update (MirrorSpinTick), as on the shooter's screen, so the mirror doesn't run ahead of them.</summary>
+        public void StartMirrorSpin(float? theAngle, int theCoast)
+        {
+            SlotMachineDialog aSpin = mSlotMachineDialog;
+            mMirrorSpinWait = 0;
+            if (theAngle.HasValue)
+            {
+                aSpin.mAngle = theAngle.Value;
+                aSpin.mCoastTime = theCoast;
+            }
+            mMirrorSpinning = true;
+        }
+
+        /// <summary>SlotMachineDialog.Update's wheel without its widget: the pointer until it stops, the result's blink
+        /// to 0x8c, then the result. Returns true while the wheel holds the board.</summary>
+        public bool MirrorSpinTick()
+        {
+            if (!mMirrorSpinning) return false;
+            SlotMachineDialog aSpin = mSlotMachineDialog;
+            for (int i = 0; i < aSpin.mLights.Length; i++) if (aSpin.mLights[i] != 0) aSpin.mLights[i]--;
+            if (aSpin.mDoneCount < 1) { aSpin.UpdatePointer(true); return true; }
+            if (++aSpin.mDoneCount > 0x8c)
+            {
+                mMirrorSpinning = false;
+                if (aSpin.mBall != null && aSpin.mHole != null) mLogicMgr.FinishSlotMachine(aSpin.mBall, aSpin.mHole);
+                return false;
+            }
+            aSpin.CalcCurLight();
+            return true;
+        }
+
+        /// <summary>Set while a mirror is being made (its constructor's Clear mustn't empty the shared level art).</summary>
+        public static bool sMirrorCtor;
+
+        /// <summary>Set while a mirror updates or draws (LanParty.RunMirror).</summary>
+        public static bool sMirrorRunning;
+
+        /// <summary>
+        /// A mirror's tick: Update's loop without a widget manager, input, the pad or the dialogs (the shooter's
+        /// fast-forward as theFFwd). LanParty runs it with the generator, the app's board and the master art swapped.
+        /// </summary>
+        public void UpdateMirror(bool theFFwd)
+        {
+#if PEGGLE_CONSOLE
+            mCharacterMgr.PrepareConsole(this);
+#endif
+            mInputEnabled = true;
+            int aSteps = 1;
+            if (theFFwd)
+            {
+                if (mLogicMgr.mState == LogicMgr.STATE_SHOOTING)
+                {
+                    if (mRightClickSpeedup)
+                    {
+                        SetSlowMo(false, 0xfa);
+                        aSteps = 4;
+                    }
+                }
+                else
+                {
+                    SetSlowMo(false, 0xfa);
+                    aSteps = 8;
+                }
+            }
+            if (mLogicMgr.mState != LogicMgr.STATE_AIMING)
+            {
+                EndPeggleZoom();
+            }
+            if (mPeggleZoom)
+            {
+                SetSlowMo(true, 1000);
+                mSlowMoHold = 100;
+                mSlowMo = true;
+                mZoomIn = true;
+            }
+            if (mExtraUpdates > 0)
+            {
+                aSteps = mExtraUpdates + aSteps;
+                mExtraUpdates = 0;
+            }
+            for (int i = 0; i < aSteps; i++)
+            {
+                UpdateSlowMo();
+                if (!mFlagBA)
+                {
+                    mGameUpdateCnt++;
+                }
+                if (mShakeCount != 0)
+                {
+                    mShakeCount--;
+                }
+                UpdateMgrs();
+                if (mLogicMgr.mState != 10)
+                {
+                    UpdateObjects(i != aSteps - 1);
+                }
+                UpdateZoom();
+            }
+        }
+
         public override void Update()
         {
             base.Update();
@@ -4386,6 +5287,13 @@ namespace Sexy
             {
                 return;
             }
+            // A LAN duel: the other board's shots and turns, this board's aim, the shot clock.
+            LanDuel.UpdateBoard(this);
+            if (LanParty.UpdateBoard(this)) { MarkDirty(); return; }
+#if PEGGLE_CONSOLE
+            ConsoleGutter.Update(mInterfaceMgr.GetConsoleStageMaster());
+            mCharacterMgr.PrepareConsole(this);
+#endif
             if (mDreamTransitionCounter > 0)
             {
                 mDreamTransitionCounter--;
@@ -4427,7 +5335,8 @@ namespace Sexy
                 mCharMoveCount--;
             }
             mInputEnabled = mPauseCount == 0 && mSlotMachineDialog.mWidgetManager == null;
-#if !PEGGLE_IPHONE
+#if !PEGGLE_IPHONE && !PEGGLE_CONSOLE
+            UpdatePartyLayout();
             if (mFireButton.mX != GetFireButtonX())
             {
                 mFireButton.Move(GetFireButtonX(), BOARD_FIRE_BUTTON_Y);
@@ -4445,12 +5354,15 @@ namespace Sexy
                 return;
             }
             // Port addition (PC Controls, controller): holding the right button or X presses the fast-forward button.
-            bool aRight = mInputEnabled && ((UsePCControls() && mWidgetManager.IsRightButtonDown()) || mPadFFwd);
+            bool aRight = mInputEnabled && ((UsePCControls() && mWidgetManager.IsRightButtonDown()) || mPadFFwd || mTvFFwd);
             if (aRight != mRightFFwd)
             {
                 mRightFFwd = aRight;
                 mFFwdPressed = aRight && mLogicMgr.mState != LogicMgr.STATE_LEVEL_DONE;
             }
+            // A LAN duel: only the shooter fast-forwards, and the other board with them.
+            mFFwdPressed = LanDuel.FastForward(this, mFFwdPressed);
+            LanParty.NoteFastForward(this, mFFwdPressed);
             if (!mLogicMgr.mMuteLoops || !mReplayDialog.IsFast())
             {
                 if (mFFwdPressed)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Sexy
@@ -36,6 +36,9 @@ namespace Sexy
     /// <summary>A Peggle master from characters/1024x768/characters.cfg (Sexy::CharacterInfo).</summary>
     public class CharacterInfo
     {
+        /// <summary>Port addition (Peg Party mirrors): a copy sharing the art, with its own current frame.</summary>
+        public CharacterInfo CloneState() => (CharacterInfo)MemberwiseClone();
+
         public List<CharacterImage> mImages = new List<CharacterImage>(); // 0x00
 
         public List<string> mTips = new List<string>();          // 0x0c
@@ -287,14 +290,50 @@ namespace Sexy
             return 0;
         }
 
-        private static string CharacterPath(string theName)
+        private string CharacterPath(string theName)
         {
-            return "characters/" + GlobalStaticVars.mResPathPrefix + theName;
+#if PEGGLE_CONSOLE
+            // The console's board masters are the PC-sized art (in the PC 800x600 space the board draws in).
+            return "characters/" + ConsoleRes.Resolution + "/" + theName;
+#else
+            return "characters/" + (mConsoleArt ? ConsoleRes.Resolution + "/" : GlobalStaticVars.mResPathPrefix) + theName;
+#endif
         }
+
+        /// <summary>The iPad cfg's eye positions are in its 2x art, drawn at 0.63; the console's are the PC art's own.</summary>
+#if PEGGLE_CONSOLE
+        private double EYE_SCALE => 1.0;
+#else
+        private double EYE_SCALE => mConsoleArt ? 1.0 : 0.63;
+
+        /// <summary>Port addition (LAN pods off Console): this one holds the console's PC-sized masters (art keys only).</summary>
+        private bool mConsoleArt;
+
+        /// <summary>Port addition (LAN pods off Console): the masters' art, eyes and positions from the console's cfg
+        /// (characters/1280x720, in Content.Shared), as the Console edition's own CharacterMgr has them.</summary>
+        public static CharacterMgr LoadConsoleArt()
+        {
+            CharacterMgr aMgr = new CharacterMgr { mConsoleArt = true };
+            aMgr.ReadConfig("characters/" + ConsoleRes.Resolution + "/characters.cfg");
+            return aMgr;
+        }
+#endif
 
         public void ReaderCharacterConfig(ConfigParser theParser, CharacterInfo theInfo)
         {
             StringParser val = theParser.GetValParser();
+#if PEGGLE_CONSOLE
+            if (!ConsoleConfigWants(theParser))
+            {
+                return;
+            }
+#else
+            if (mConsoleArt && !(theParser.KeyIs("image") || theParser.KeyIs("eyeimage") || theParser.KeyIs("eyes") || theParser.KeyIs("pos") ||
+                theParser.KeyIs("charoff") || theParser.KeyIs("deleteframe") || theParser.KeyIs("tweenspeed") || theParser.KeyIs("turnline")))
+            {
+                return;
+            }
+#endif
             if (theParser.KeyIs("image"))
             {
                 string name = val.ReadString();
@@ -341,13 +380,13 @@ namespace Sexy
                     theParser.Error("You need to specify an image first.", false, true);
                     return;
                 }
-                frame.mEye1.x = (float)(val.ReadInt() * 0.63);
+                frame.mEye1.x = (float)(val.ReadInt() * EYE_SCALE);
                 val.EnsureNextChar(',');
-                frame.mEye1.y = (float)(val.ReadInt() * 0.63);
+                frame.mEye1.y = (float)(val.ReadInt() * EYE_SCALE);
                 val.EnsureNextChar(',');
-                frame.mEye2.x = (float)(val.ReadInt() * 0.63);
+                frame.mEye2.x = (float)(val.ReadInt() * EYE_SCALE);
                 val.EnsureNextChar(',');
-                frame.mEye2.y = (float)(val.ReadInt() * 0.63);
+                frame.mEye2.y = (float)(val.ReadInt() * EYE_SCALE);
                 if (mFrameCountdown > 0)
                 {
                     int offset = frame.mFrameRect.mHeight * (mNumFrames - mFrameCountdown);
@@ -531,8 +570,20 @@ namespace Sexy
 
         public string GetCharacterDesc(int theCharacter)
         {
-            return GetCharacterInfo(theCharacter)?.mDesc ?? "";
+            string aDesc = GetCharacterInfo(theCharacter)?.mDesc ?? "";
+            // Port: the mobile English Claude line is about touching the screen; with a mouse or a pad the PC's
+            // (and the console's, the same) is shown instead. The other languages already use the PC's.
+            if (aDesc == CLAUDE_TOUCH_DESC && InputText.Current != InputText.Mode.Touch)
+            {
+                return CLAUDE_PC_DESC;
+            }
+            return aDesc;
         }
+
+        private const string CLAUDE_TOUCH_DESC = "Touch the screen to activate the flippers!";
+
+        /// <summary>Claude's description in PC Peggle (and the XBLA/PS3 characters.cfg).</summary>
+        private const string CLAUDE_PC_DESC = "Lets you hit the ball like a game where there's a ball and you hit it with flippers!";
 
         public string GetCharacterTip(int theCharacter, uint theIndex)
         {
@@ -556,9 +607,23 @@ namespace Sexy
             return -1;
         }
 
+        /// <summary>Port addition (Peg Party): a copy for a mirror board, sharing the art, with its own state.</summary>
+        public CharacterMgr CloneForMirror()
+        {
+            CharacterMgr aCopy = (CharacterMgr)MemberwiseClone();
+            aCopy.mPowerupCount = (int[])mPowerupCount.Clone();
+            // (Each master's current frame is per-board state; the frames themselves are shared.)
+            aCopy.mCharacters = mCharacters.ConvertAll(anInfo => anInfo.CloneState());
+            return aCopy;
+        }
+
         public void Load()
         {
+#if PEGGLE_CONSOLE
+            LoadConsole();
+#else
             ReadConfig("characters/" + GlobalStaticVars.mResPathPrefix + "characters.cfg");
+#endif
         }
 
         public int GetCurCharacter()

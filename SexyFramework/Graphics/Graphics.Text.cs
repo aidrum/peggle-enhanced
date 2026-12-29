@@ -93,6 +93,10 @@ namespace Sexy
                 end = theOffset + theLength;
             }
             StringBuilder buf = new StringBuilder();
+            // Port fix: the text of the runs before this one, so each run starts where it would in the whole string.
+            // Sexy advanced by each run's own StringWidth, dropping the spacing and kerning between a run's last
+            // character and the next run's first (a "?" after "^00FF00^new game^oldclr^" touched the "e").
+            StringBuilder shown = new StringBuilder();
             int xOffset = 0;
             for (int i = theOffset; i < end; i++)
             {
@@ -125,13 +129,14 @@ namespace Sexy
                         }
                     }
                     string run = buf.ToString();
+                    xOffset = RunStart(shown, run);
                     if (drawString)
                     {
                         DrawString(run, theX + xOffset, theY);
                         SetColor(new Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, (int)mColor.A));
                     }
                     i += 7;
-                    xOffset += mFont.StringWidth(run);
+                    shown.Append(run);
                     buf.Clear();
                 }
                 else
@@ -140,12 +145,28 @@ namespace Sexy
                 }
             }
             string last = buf.ToString();
+            xOffset = RunStart(shown, last);
             if (drawString)
             {
                 DrawString(last, theX + xOffset, theY);
             }
-            xOffset += mFont.StringWidth(last);
-            return xOffset;
+            shown.Append(last);
+            return mFont.StringWidth(shown.ToString());
+        }
+
+        /// <summary>Where a run starts after theShown: the pen position of its first character in theShown + theRun.</summary>
+        private int RunStart(StringBuilder theShown, string theRun)
+        {
+            if (theShown.Length == 0)
+            {
+                return 0;
+            }
+            string aShown = theShown.ToString();
+            if (theRun.Length == 0)
+            {
+                return mFont.StringWidth(aShown);
+            }
+            return mFont.StringWidth(aShown + theRun[0]) - mFont.CharWidth(theRun[0]);
         }
 
         private int WriteWordWrappedHelper(string theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor, int theMaxChars)

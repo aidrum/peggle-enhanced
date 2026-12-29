@@ -12,3 +12,14 @@ com.popcap.Peggle-iOS5.1.1-(Clutch-2.0.4).ipa
 /tools
 .idea/
 *.tmp
+
+# libopenmpt builds made by distribution/build_libopenmpt.sh (win-x64 and android are committed)
+/natives/libopenmpt/linux-x64/
+/natives/libopenmpt/osx-x64/
+/natives/libopenmpt/osx-arm64/
+/natives/libopenmpt/ios-arm64/
+# dav1d builds made by distribution/build_dav1d.sh (win-x64 and android are committed)
+/natives/dav1d/linux-x64/
+/natives/dav1d/osx-x64/
+/natives/dav1d/osx-arm64/
+/natives/dav1d/ios-arm64/

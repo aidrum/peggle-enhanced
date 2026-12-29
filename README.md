@@ -80,7 +80,7 @@ Peggle Enhanced supports Nights custom level packs! To install them, place the .
 
 - **Does it support controllers?**
 
-  Yes. In a level the left stick aims (hold LT/RT for slow aim), LB/RB or the D-pad nudge the aim, A fires, X fast-forwards, Y zooms and Start pauses. In menus the left stick moves a pointer, A clicks and B goes back. Stick aim speed can be changed in Extra Options. Any controller your device supports should work; on iPhone, iPad and Mac that means Xbox, PlayStation, Switch Pro or MFi controllers.
+  Yes. In a level the left stick aims (hold LB/RB, L1/R1 on PlayStation, for slow aim), LT/RT or the D-pad nudge the aim, A fires, X fast-forwards, Y zooms and Start pauses. In menus the left stick moves a pointer, A clicks and B goes back. Stick aim speed can be changed in Extra Options. Any controller your device supports should work; on iPhone, iPad and Mac that means Xbox, PlayStation, Switch Pro or MFi controllers.
 
 - **Why do some textures look different from the original iOS version?**
 

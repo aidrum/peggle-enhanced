@@ -98,7 +98,9 @@ namespace Sexy
             int aMinLevel = ThunderballApp.mGameLevelPack == 1 ? 1 : 2;
             // Port: bonus levels don't depend on Adventure progress, except in their own Adventure
             // (Extreme, WoW), whose first stage teaches the pegs as Peggle's and Nights' do.
-            if (aStage == 0 && aPlayer.GetmMaxLevel() < aMinLevel && (!mBoard.IsBonusLevel() || ThunderballApp.mBonusAdventure != null))
+            // Port: not in a LAN match. Every board runs this at the turn the shooter sends, so it must not depend on
+            // this profile's progress: a newer profile made no new green/purple peg until the next shot's sync point.
+            if (!LanDuel.Active && !LanParty.Active && aStage == 0 && aPlayer.GetmMaxLevel() < aMinLevel && (!mBoard.IsBonusLevel() || ThunderballApp.mBonusAdventure != null))
             {
                 return;
             }
@@ -182,7 +184,9 @@ namespace Sexy
             PlayerInfo aPlayer = mBoard.mApp.mPlayerInfo;
             int aStage = aPlayer.GetmMaxStage() - aPlayer.mFirstAdventureStage;
             int aMinLevel = ThunderballApp.mGameLevelPack != 1 ? 3 : 2;
-            if (aStage == 0 && aPlayer.GetmMaxLevel() < aMinLevel && (!mBoard.IsBonusLevel() || ThunderballApp.mBonusAdventure != null))
+            // Port: not in a LAN match. Every board runs this at the turn the shooter sends, so it must not depend on
+            // this profile's progress: a newer profile made no new green/purple peg until the next shot's sync point.
+            if (!LanDuel.Active && !LanParty.Active && aStage == 0 && aPlayer.GetmMaxLevel() < aMinLevel && (!mBoard.IsBonusLevel() || ThunderballApp.mBonusAdventure != null))
             {
                 return;
             }
@@ -226,6 +230,8 @@ namespace Sexy
 
         public void InitLevel(bool newGame, bool pickRandomPlayer, bool keepObjects)
         {
+            // Port addition: the pad's light bar goes back to white (out of the last level's Extreme Fever rainbow).
+            PadExtras.ResetLightBar();
             int aCurPlayer = mCurPlayer;
             if (aCurPlayer != 0 && aCurPlayer != 1)
             {

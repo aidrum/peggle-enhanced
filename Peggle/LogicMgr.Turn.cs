@@ -76,6 +76,11 @@ namespace Sexy
             {
                 return;
             }
+            // 0x1c8434 returns on a Peg Party board (Board +0xd4 != -1): the shot clock's coin says it.
+            if (LanParty.OnBoard)
+            {
+                return;
+            }
             float aX = mBoard.mGun.mCenterX;
             float aY = mBoard.mGun.mCenterY + (float)LOGICMGR_BEGIN_TURN_TEXT_Y;
             bool lastBall = mBallsLeft[mCurPlayer] == 1;
@@ -103,8 +108,17 @@ namespace Sexy
             {
                 aText = CFormat.StrFormat(SexyAppBase.Loc("%S's Last Ball!"), mPlayerNames[mCurPlayer]);
             }
+#if PEGGLE_CONSOLE
+            // PS3 BeginTurnText (0x1c8434): stays over the launcher, with duel turns
+            // offset to their player's side. FloatingText uses board coordinates and centres text.
+            if (mDuelMode) aX += mCurPlayer == 0 ? -190 : 190;
+            int textWidth = Res.FONT_OVERLOAD24GRAD2.StringWidth(aText);
+            if (textWidth > 380) aX += mCurPlayer == 0 ? textWidth - 380 : 380 - textWidth;
+#endif
             FloatingText aFloat = AddStandardText(aText, aX, aY, 0xc);
+#if !PEGGLE_CONSOLE
             AvoidSides(aFloat);
+#endif
             int aDuration = 0x15e;
             if (mStats[0].mShots > 0)
             {
@@ -117,7 +131,7 @@ namespace Sexy
             float aH = SexyUtil.gPhysicalDisplayHeight;
             if (!mDuelMode)
             {
-#if !PEGGLE_IPHONE
+#if !PEGGLE_IPHONE && !PEGGLE_CONSOLE
                 int aLeft = SCREEN_WIDTH / 2 - Res.FONT_OVERLOAD24GRAD2.StringWidth(aText) / 2;
                 aFloat.MoveTo((float)aLeft, (float)((double)LOGICMGR_BEGIN_TURN_TEXT_MOVETO_Y * 600.0 / (double)aH), 0x1e);
 #endif
@@ -127,7 +141,9 @@ namespace Sexy
             else
             {
                 aFloat.HoldPos(0xf);
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+                // Native console turn text holds its board-space anchor through the scale animation.
+#elif PEGGLE_IPHONE
                 aFloat.MoveTo(aFloat.mX, (float)((double)LOGICMGR_BEGIN_TURN_TEXT_MOVETO_Y * 600.0 / (double)aH), 0x1e);
 #else
                 aFloat.MoveTo((float)((double)LOGICMGR_BEGIN_TURN_TEXT_MOVETO_X * 600.0 / (double)aH),
@@ -243,11 +259,21 @@ namespace Sexy
                 }
                 break;
             case 5:
-                aText = SexyAppBase.Loc("Super Guide Tip: ^00FF00^Fine-tune^oldclr^ your shot with the ^00FF00^wheel.^oldclr^");
+                // Port: the on-screen wheel by touch (or a mouse standing in for it); PC Controls' mouse wheel and
+                // arrow keys; a pad's shoulder buttons.
+                aText = InputText.Plain(InputText.Pick(
+                    SexyAppBase.Loc("Super Guide Tip: ^00FF00^Fine-tune^oldclr^ your shot with the ^00FF00^wheel.^oldclr^"),
+                    SexyAppBase.Loc("Super Guide Tip: ^00FF00^Fine-tune^oldclr^ your shot with the ^00FF00^wheel.^oldclr^"),
+                    SexyAppBase.Loc("Super Guide Tip: ^00FF00^Fine-tune^oldclr^ your shot with the ^00FF00^mouse wheel^oldclr^ or the ^00FF00^arrow keys.^oldclr^"),
+                    SexyAppBase.Loc("Super Guide Tip: ^00FF00^Fine-tune^oldclr^ your shot with ^00FF00^{TriggerL1}^oldclr^ or ^00FF00^{TriggerR1}.^oldclr^")));
                 break;
             case 8:
                 {
-                    aText = SexyAppBase.Loc("Use your ^00ff00^finger^oldclr^ to help aim!\nThe shooter moves to ^00FF00^exactly^oldclr^ where you tap.");
+                    // Port: worded for the input in use (the PC's for the mouse, the console's for a pad).
+                    aText = InputText.Pick(
+                        SexyAppBase.Loc("Use your ^00ff00^finger^oldclr^ to help aim!\nThe shooter moves to ^00FF00^exactly^oldclr^ where you tap."),
+                        SexyAppBase.Loc("Use the ^00ff00^mouse cursor^oldclr^ to help aim!\nThe ball heads to ^00FF00^exactly^oldclr^ where you click."),
+                        SexyAppBase.Loc("Use the ^00ff00^shot guide^oldclr^ to help aim!\nThe ball heads to ^00FF00^exactly^oldclr^ where it points."));
                     anArrowType = 3;
                     aDuration = 0x5dc;
                     // The arrow underlines the first coloured word: its start/end x and the baseline.
@@ -304,6 +330,9 @@ namespace Sexy
 
         public void BeginTurn(bool nextPlayer)
         {
+            // A LAN duel: the turn's authority sends its state; the other board waits for it here.
+            if (LanParty.TurnGate(this, nextPlayer ? LanDuel.TURN_NEXT : LanDuel.TURN_FIRST)) return;
+            if (LanDuel.TurnGate(this, nextPlayer ? LanDuel.TURN_NEXT : LanDuel.TURN_FIRST)) return;
             mBoard.mCharacterMgr.SetYinYangEye(false);
             if (mMuteLoops)
             {
@@ -343,15 +372,23 @@ namespace Sexy
                     {
                         mCurPlayer = 1 - mCurPlayer;
                     }
+                    // Port: a duel on one device shares the one launcher, which stays where the last shot left it
+                    // (one pad, two pads or the mouse); a LAN duel keeps each player's own aim.
+                    if (!LanDuel.OnBoard)
+                    {
+                        anAngle = mWheelMoveRad;
+                    }
                 }
                 SetGunAngle(anAngle);
                 mBoard.mGun.SetAngle(anAngle, false);
                 mBoard.mInterfaceMgr.SetNumBalls(mBallsLeft[mCurPlayer]);
             }
+            int anOldCharacter = mBoard.mCharacterMgr.GetCurCharacter();
             mBoard.mCharacterMgr.SetCurCharacter(mCharacters[mCurPlayer]);
             if (mDuelMode && nextPlayer)
             {
-                mBoard.mInterfaceMgr.UpdateInterfaceColor();
+                // Port: the old character's frame fades out (as on PC) instead of swapping at once.
+                mBoard.mInterfaceMgr.FadeInterfaceColor(anOldCharacter);
             }
             DoBeginTurnText();
             mFlag404 = true;
@@ -409,6 +446,9 @@ namespace Sexy
 
         public void DoLevelDone()
         {
+            if (LanParty.TurnGate(this, LanDuel.TURN_DONE)) return;
+            if (LanDuel.TurnGate(this, LanDuel.TURN_DONE)) return;
+            LanDuel.OnLevelDone(this);
             string aLevel = SexyUtil.GetFileName(mBoard.mLevelName, true);
             if (aLevel.Length == 0)
             {
@@ -645,7 +685,13 @@ namespace Sexy
             }
             if (mFlag155 && !mMuteLoops)
             {
-                string aText = SexyAppBase.Loc("Tap to Continue");
+                // Port: the PC's wording for the mouse, the console's ("Press A to Continue") for a pad.
+                string aText = InputText.Plain(InputText.Pick(SexyAppBase.Loc("Tap to Continue"), SexyAppBase.Loc("Click to Continue"),
+#if PEGGLE_CONSOLE
+                    ConsoleStrings.Get("Press A to Continue")));
+#else
+                    SexyAppBase.Loc("Press {Cross} to Continue")));
+#endif
                 FloatingText aFloat = AddStandardText(aText, 325.0f, (float)(14400.0 / (double)SexyUtil.gPhysicalDisplayHeight + 440.0), 8);
                 aFloat.mLayer = 2;
                 aFloat.mFadeIn = 0x1e;
@@ -690,6 +736,7 @@ namespace Sexy
             mLastStyleShotTime = -1000;
             SetState(STATE_SHOOTING);
             mPegHits.Clear();
+            mPodPegHits.Clear();
             mBoard.BeginShot();
             mStats[mCurPlayer].mShots++;
             foreach (PhysObj anObj in mGoalPegs)
@@ -719,6 +766,9 @@ namespace Sexy
             {
                 mBoard.GetReplayPoint();
             }
+            // A LAN duel: the shot's start goes to the other board.
+            LanDuel.OnBeginShot(this);
+            LanParty.OnBeginShot(this);
         }
 
         /// <summary>The green "multiball" peg: spawns a second ball bouncing away from the hitting ball.</summary>

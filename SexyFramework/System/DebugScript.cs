@@ -29,6 +29,9 @@ namespace Sexy
 
         public static int Frame { get; private set; }
 
+        /// <summary>Debug aid: how many updates a scripted run makes per frame (a pending screenshot still holds them).</summary>
+        public static int sSpeed = 1;
+
         private static string sPendingShot;
 
         /// <summary>The pad a pad step set (Main feeds it to the game in place of the real one); null before any.</summary>
@@ -36,6 +39,12 @@ namespace Sexy
 
         /// <summary>A shot is waiting for the next draw; Main holds updates until then, so shots on consecutive frames all get taken.</summary>
         public static bool ShotPending => sPendingShot != null;
+
+        /// <summary>Debug aid: asks for a screenshot of the next drawn frame (thePath, a .png), as a script's shot step does.</summary>
+        public static void RequestShot(string thePath)
+        {
+            sPendingShot = thePath;
+        }
 
         private static int[] sDrag;
 
@@ -125,6 +134,14 @@ namespace Sexy
                     // move:F:x,y - hover without pressing.
                     string[] xy = s.mArg.Split(',');
                     theApp.mWidgetManager.MouseMove(int.Parse(xy[0]), int.Parse(xy[1]));
+                    break;
+                }
+                case "wheel":
+                {
+                    // wheel:F:x,y,delta - the wheel turned over x,y (positive is away from the user: up).
+                    string[] xyd = s.mArg.Split(',');
+                    theApp.mWidgetManager.MouseMove(int.Parse(xyd[0]), int.Parse(xyd[1]));
+                    theApp.mWidgetManager.MouseWheel(int.Parse(xyd[2]));
                     break;
                 }
                 case "drag":

@@ -1,0 +1,33 @@
+Define CharMapFrom ( ' ' );
+Define CharMapTo ( ' ' );
+SetCharMap CharMapFrom CharMapTo;
+
+Define CharList0
+ ( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' );
+
+Define WidthList0
+ (  23,  14,  23,  25,  20,  23,  21,  25,  24,  21 );
+
+Define RectList0
+ ( (  0, 0, 31, 54), ( 32, 0, 22, 54), ( 55, 0, 31, 54), ( 87, 0, 32, 54)
+   (120, 0, 28, 54), (149, 0, 31, 54), (181, 0, 30, 54), (212, 0, 33, 54)
+   (246, 0, 32, 54), (279, 0, 30, 54) );
+
+Define OffsetList0
+ ( (-4, 0), (-4, 0), (-4, 0), (-3, 0), (-4, 0), (-4, 0), (-4, 0), (-4, 0)
+   (-4, 0), (-4, 0) );
+
+CreateLayer               Main;
+LayerSetImage             Main 'Overload32_layer0';
+LayerSetBaseOrder         Main 0;
+LayerSetAscent            Main 42;
+LayerSetHeight            Main 54;
+LayerSetCharWidths        Main CharList0 WidthList0;
+LayerSetCharWidths        Main (' ') (11);
+LayerSetImageMap          Main CharList0 RectList0;
+LayerSetCharOffsets       Main CharList0 OffsetList0;
+LayerSetAscentPadding     Main 10;
+LayerSetPointSize         Main 32;
+LayerSetAlphaCorrection   Main 1;
+
+SetDefaultPointSize       32;

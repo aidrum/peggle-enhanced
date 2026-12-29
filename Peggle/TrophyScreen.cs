@@ -14,7 +14,7 @@ namespace Sexy
     /// scrolling TrophyThumbnailsWidget (one row of five challenges per trophy page) and the
     /// TrophyDetailsDialog that flips open when a challenge is tapped.
     /// </summary>
-    public class TrophyScreen : ThunderDialog, ThumbnailDialogListener, TrophyThumbnailsWidgetListener
+    public partial class TrophyScreen : ThunderDialog, ThumbnailDialogListener, TrophyThumbnailsWidgetListener
     {
         public ThunderballApp mApp;                               // 0x130
 
@@ -34,6 +34,10 @@ namespace Sexy
             mApp.UnloadGameResources();
             mApp.LoadQuickplayResources();
             mThumbnails = new TrophyThumbnailsWidget(mApp, this);
+#if PEGGLE_CONSOLE
+            InitConsole(newChallenge);
+            return;
+#endif
             mScrollWidget = new ThunderScrollWidget();
             mScrollWidget.AddWidget(mThumbnails);
             AddWidget(mScrollWidget);
@@ -51,12 +55,19 @@ namespace Sexy
             RemoveAllWidgets(true, false);
             mDetailsDialog?.Dispose();
             mDetailsDialog = null;
+#if PEGGLE_CONSOLE
+            mThumbnails.Dispose();
+#endif
             base.Dispose();
         }
 
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
             int aTop = TROPHY_SCR_SCROLL_OFFSET_TOP + mContentInsets.mTop;
             int aBottom = mYesButton.mY - TROPHY_SCR_SCROLL_OFFSET_BOTTOM;
             int aWidth = TrophyThumbnailsWidget.GetPreferredWidth();
@@ -67,6 +78,10 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
             base.Draw(g);
             TRect aRect = mScrollWidget.GetRect();
             aRect.Inflate(TROPHY_SCR_SCROLL_ALPHA_EXTRA_PIX, TROPHY_SCR_SCROLL_ALPHA_EXTRA_PIX);
@@ -83,7 +98,7 @@ namespace Sexy
 
         public void DoPlay()
         {
-            mDetailsDialog.SetVisible(false);
+            mDetailsDialog?.SetVisible(false);
             TrophyInfo aTrophy = mThumbnails.mTrophies[mThumbnails.mSelected].mTrophy;
             mApp.mChallengeId = aTrophy.mId;
             mApp.mTrophyScreenScrollY = mThumbnails.mY;
@@ -109,6 +124,10 @@ namespace Sexy
 
         public void SelectionChanged()
         {
+#if PEGGLE_CONSOLE
+            SelectConsoleChallenge(mThumbnails.mSelected);
+            return;
+#endif
             if (mDetailsDialog.mWidgetManager != null)
             {
                 return;
@@ -153,6 +172,10 @@ namespace Sexy
 
         public override void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            ConsoleButtonDepress(theId);
+            return;
+#endif
             if (theId == 1000)
             {
                 mWidgetManager?.RemoveWidget(mDetailsDialog);
@@ -196,6 +219,35 @@ namespace Sexy
 
         public List<TrophyDisplayInfo> mTrophies = new List<TrophyDisplayInfo>(); // 0x84
 
+        /// <summary>Port: the rows shown (the current game's pages): each one's first index in mTrophies and its count
+        /// (the original's rows were pages 0-7 or 8-19, five each).</summary>
+        public List<int> mRowFirst = new List<int>();
+
+        public List<int> mRowCount = new List<int>();
+
+        /// <summary>Port: the row an index of mTrophies is in (-1 if it is not shown).</summary>
+        public int GetRowOf(int theIndex)
+        {
+            for (int i = 0; i < mRowFirst.Count; i++)
+            {
+                if (theIndex >= mRowFirst[i] && theIndex < mRowFirst[i] + mRowCount[i])
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>Port: the index of mTrophies at a row and column (-1 if there is none).</summary>
+        public int GetIndexAt(int theRow, int theCol)
+        {
+            if (theRow < 0 || theRow >= mRowFirst.Count || theCol < 0 || theCol >= mRowCount[theRow])
+            {
+                return -1;
+            }
+            return mRowFirst[theRow] + theCol;
+        }
+
         public MemoryImage mSelectedThumbnail;                    // 0x90
 
         public bool mThumbnailDirty;                              // 0x94
@@ -212,12 +264,17 @@ namespace Sexy
 
         public void LoadDisplayInfo()
         {
-            int aNumTrophies = mApp.mTrophyMgr.GetNumTrophies();
-            for (int i = 0; i < aNumTrophies; i++)
+            int aPack = ThunderballApp.mGameLevelPack == 1 ? 1 : 0;
+            foreach (TrophyPage aPage in mApp.mTrophyMgr.mPages)
             {
+              if (aPage.mLevelPack == aPack)
+              {
+                mRowFirst.Add(mTrophies.Count);
+                mRowCount.Add(Math.Min(aPage.mTrophies.Count, 5));
+              }
+              foreach (TrophyInfo aTrophy in aPage.mTrophies)
+              {
                 TrophyDisplayInfo anInfo = new TrophyDisplayInfo();
-                TrophyPage aPage = mApp.mTrophyMgr.GetTrophyPage(i / 5);
-                TrophyInfo aTrophy = aPage.mTrophies[i % 5];
                 if (aTrophy != null)
                 {
                     anInfo.mNew = aTrophy.mFlag24;
@@ -239,6 +296,7 @@ namespace Sexy
                 anInfo.mTrophy = aTrophy;
                 anInfo.mPage = aPage;
                 mTrophies.Add(anInfo);
+              }
             }
         }
 
@@ -261,8 +319,11 @@ namespace Sexy
                 aCol = 4;
             }
             int aRow = y / (TROPHY_SCR_ROW_GAP_W + ROW_HEIGHT);
-            int aPage = ThunderballApp.mGameLevelPack == 1 ? aRow + 8 : aRow;
-            int anIndex = aPage * 5 + aCol;
+            int anIndex = GetIndexAt(aRow, aCol);
+            if (anIndex < 0)
+            {
+                return;
+            }
             if (mSelected != anIndex)
             {
                 mThumbnailDirty = true;
@@ -280,13 +341,14 @@ namespace Sexy
         public override void Draw(Graphics g)
         {
             mApp.LoadQuickplayResources();
-            int aPages = TrophyMgr.GetNumPagesCurGame();
+            int aPages = mRowFirst.Count;
             Font aCaptionFont = Res.FONT_CAPTION;
             Widget aParent = (Widget)mParent;
             TRect aVisible = new TRect(0, -mY, mWidth, aParent.mHeight);
             for (int aRow = 0; aRow < aPages; aRow++)
             {
-                int aPage = ThunderballApp.mGameLevelPack == 1 ? aRow + 8 : aRow;
+                int aFirst = mRowFirst[aRow];
+                int aCount = mRowCount[aRow];
                 int aRowY = aRow * (TROPHY_SCR_ROW_GAP_W + ROW_HEIGHT);
                 TRect aRowRect = new TRect(0, aRowY, ROW_WIDTH, ROW_HEIGHT);
                 if (!aRowRect.Intersects(aVisible))
@@ -299,12 +361,12 @@ namespace Sexy
                 g.SetColorizeImages(false);
                 g.SetColor(SexyUtil.MakeColor(0xffffff));
                 g.SetFont(aCaptionFont);
-                WriteCenteredLine(g, TROPHY_SCR_CAPTION_H + aRowY - TROPHY_SCR_CAPTION_GAP_H, mTrophies[aPage * 5].mPage.mName);
+                WriteCenteredLine(g, TROPHY_SCR_CAPTION_H + aRowY - TROPHY_SCR_CAPTION_GAP_H, mTrophies[aFirst].mPage.mName);
                 int x = TROPHY_SCR_THUMB_INSET_W;
                 int y = aRowY + TROPHY_SCR_CAPTION_H;
-                for (int aCol = 0; aCol < 5; aCol++)
+                for (int aCol = 0; aCol < aCount; aCol++)
                 {
-                    TrophyDisplayInfo anInfo = mTrophies[aPage * 5 + aCol];
+                    TrophyDisplayInfo anInfo = mTrophies[aFirst + aCol];
                     TrophyInfo aTrophy = anInfo.mTrophy;
                     if (!anInfo.mIsRandom)
                     {
@@ -331,7 +393,7 @@ namespace Sexy
                 }
                 x = TROPHY_SCR_THUMB_INSET_W;
                 g.SetColor(SexyUtil.MakeColor(0x808080));
-                for (int aCol = 0; aCol < 5; aCol++)
+                for (int aCol = 0; aCol < aCount; aCol++)
                 {
                     g.DrawRect(x, y, TROPHY_SCR_THUMB_W - 1, TROPHY_SCR_THUMB_H - 1);
                     x += TROPHY_SCR_THUMB_GAP_W + TROPHY_SCR_THUMB_W;
@@ -383,12 +445,8 @@ namespace Sexy
 
         public TRect GetSelectedRect()
         {
-            int aRow = mSelected / 5;
-            int aCol = mSelected % 5;
-            if (aRow > 7)
-            {
-                aRow -= 8;
-            }
+            int aRow = Math.Max(GetRowOf(mSelected), 0);
+            int aCol = mSelected - mRowFirst[aRow];
             return new TRect(aCol * (TROPHY_SCR_THUMB_GAP_W + TROPHY_SCR_THUMB_W) + TROPHY_SCR_THUMB_INSET_W,
                 TROPHY_SCR_CAPTION_H + aRow * (TROPHY_SCR_ROW_GAP_W + ROW_HEIGHT), TROPHY_SCR_THUMB_W, TROPHY_SCR_THUMB_H);
         }
@@ -405,8 +463,7 @@ namespace Sexy
         {
             int aRow = theCell / 5;
             int aCol = theCell % 5;
-            int aPage = ThunderballApp.mGameLevelPack == 1 ? aRow + 8 : aRow;
-            if (aPage * 5 + aCol >= mTrophies.Count)
+            if (GetIndexAt(aRow, aCol) < 0)
             {
                 return default(TRect);
             }

@@ -22,6 +22,9 @@ namespace Sexy
 
         public abstract bool SetBasePan(uint theSfxID, int theBasePan);
 
+        /// <summary>Port addition: while set, GetSoundInstance gives nothing (a hidden board's update or draw).</summary>
+        public static bool sSuppressed;
+
         public abstract SoundInstance GetSoundInstance(uint theSfxID);
 
         public abstract void ReleaseSounds();

@@ -8,7 +8,7 @@ namespace Sexy
     /// adventure it starts with a tutorial page (wheel/fire, then double-tap zoom) that scrolls up
     /// to the story page when Next is pressed.
     /// </summary>
-    public class StageDialog : ThunderDialog
+    public partial class StageDialog : ThunderDialog
     {
         public ThunderballApp mApp;                               // 0x128
 
@@ -50,10 +50,19 @@ namespace Sexy
             {
                 mPage = 0;
             }
+#if PEGGLE_CONSOLE
+            CreateConsole();
+#endif
         }
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                return GetConsoleHeight();
+            }
+#endif
             return STAGE_DIALOG_H;
         }
 
@@ -72,6 +81,13 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                DrawConsole(g);
+                return;
+            }
+#endif
             base.Draw(g);
             int aStage = mApp.mCurStage - mApp.mPlayerInfo.mFirstAdventureStage;
             LevelInfo aLevel = mApp.GetCurLevelInfo();
@@ -95,7 +111,12 @@ namespace Sexy
                 }
                 else
                 {
-                    aText = SexyAppBase.Loc("^FC920A^PRECISION!^oldclr^\n\n^64D8FD^DOUBLE TAP^oldclr^ the screen to ^FFE078^ZOOM IN!^oldclr^");
+                    // Port: worded for the input in use.
+                    aText = InputText.Plain(InputText.Pick(
+                        SexyAppBase.Loc("^FC920A^PRECISION!^oldclr^\n\n^64D8FD^DOUBLE TAP^oldclr^ the screen to ^FFE078^ZOOM IN!^oldclr^"),
+                        SexyAppBase.Loc("^FC920A^PRECISION!^oldclr^\n\n^64D8FD^DOUBLE-CLICK^oldclr^ the screen to ^FFE078^ZOOM IN!^oldclr^"),
+                        SexyAppBase.Loc("^FC920A^PRECISION!^oldclr^\n\n^64D8FD^MIDDLE-CLICK^oldclr^ to ^FFE078^ZOOM IN!^oldclr^"),
+                        SexyAppBase.Loc("^FC920A^PRECISION!^oldclr^\n\n^64D8FD^PRESS {Back}^oldclr^ to ^FFE078^ZOOM IN!^oldclr^")));
                     anIcon = Res.IMAGE_DLG_INSTRUCTIONS_ZOOM;
                 }
                 int w = STAGE_DIALOG_ICON_CLIP_W;

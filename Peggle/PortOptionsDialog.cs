@@ -12,7 +12,7 @@ namespace Sexy
     /// launcher icons, each a picture with a radio button below. A button left of DONE, in its row, turns
     /// the pages.
     /// </summary>
-    public class PortOptionsDialog : ThunderDialog, CheckboxListener, SliderListener, INavHandler
+    public partial class PortOptionsDialog : ThunderDialog, CheckboxListener, SliderListener, INavHandler
     {
         /// <summary>Ids 0-5 are the Menu Theme radio buttons, in MenuTheme order.</summary>
         public const int PortOptions_MenuTheme = 0;
@@ -23,13 +23,38 @@ namespace Sexy
 
         public const int PortOptions_RandomMusic = 12;
 
-        public const int PortOptions_PCControls = 13;
+        public const int PortOptions_Fullscreen = 13;
 
         public const int PortOptions_PadAimSpeed = 14;
 
         public const int PortOptions_CheckForUpdates = 15;
 
         public const int PortOptions_PCPegSize = 16;
+
+        public const int PortOptions_PCMusic = 36;
+
+        /// <summary>Port addition (DualShock 4 / DualSense): Lightbar Brightness, beside Stick Aim.</summary>
+        public const int PortOptions_LightBar = 37;
+
+#if PEGGLE_CONSOLE
+        private const int PortOptions_FeverCamera = 17;
+
+        /// <summary>Port addition (Console): PC Board Zoom, in PC Controls' place (always on there).</summary>
+        private const int PortOptions_PCBoardZoom = 18;
+        private ThunderCheckbox mFeverCameraCheckbox;
+
+        /// <summary>Port addition (Console): Controller Glyphs, opening its picker (ConsolePadGlyphsDialog).</summary>
+        private const int PortOptions_PadGlyphs = 19;
+        private BigMenuButton mPadGlyphsButton;
+
+        /// <summary>Port addition (Console): Disable Blur (ConsoleBackdrop.Disabled).</summary>
+        private const int PortOptions_DisableBlur = 35;
+        private ThunderCheckbox mDisableBlurCheckbox;
+
+        /// <summary>Port addition (Console): Intro Video, the Xbox 360's PopCap logo video at startup (ConsoleIntroVideo).</summary>
+        private const int PortOptions_IntroVideo = 38;
+        private ThunderCheckbox mIntroVideoCheckbox;
+#endif
 
         /// <summary>Ids 20-21 are the Nights Menu radio buttons: Mobile, then PC.</summary>
         public const int PortOptions_NightsMenu = 20;
@@ -110,7 +135,11 @@ namespace Sexy
 
         private static readonly string[] MENU_THEME_LABELS = { "Time-based", "Last Played", "Peggle", "Peggle Nights", "Peggle Extreme", "Peggle WoW" };
 
+#if PEGGLE_CONSOLE
+        private static readonly string[] NIGHTS_MENU_LABELS = { "Console", "PC" };
+#else
         private static readonly string[] NIGHTS_MENU_LABELS = { "Mobile", "PC" };
+#endif
 
         private static readonly string[] MAIN_MENU_MUSIC_LABELS = { "Ambience", "Music" };
 
@@ -136,13 +165,32 @@ namespace Sexy
 
         public ThunderCheckbox mRandomMusicCheckbox;
 
-        /// <summary>PC Controls; desktop only (null on Android).</summary>
-        public ThunderCheckbox mPCControlsCheckbox;
+        /// <summary>PC Music (ThunderballApp.mPCMusic), under Random Music; null where the PC songs can't play.</summary>
+        public ThunderCheckbox mPCMusicCheckbox;
+
+        /// <summary>Fullscreen (as Alt+Enter), in the place of PC Controls (now set by the input in use: user,
+        /// 2026-12-28), which the Options dialog's Left Handed (always shown now) had shared with it; desktop only (null
+        /// on phones and tablets, and on Console, which has PC Board Zoom there).</summary>
+        public ThunderCheckbox mFullscreenCheckbox;
+
+        /// <summary>Port addition (Console): PC Board Zoom, in PC Controls' place.</summary>
+        public ThunderCheckbox mPCBoardZoomCheckbox;
 
         /// <summary>Port addition (controller): the left stick's aiming speed (ThunderballApp.mPadAimSpeed).</summary>
+#if PEGGLE_CONSOLE
+        private BigMenuSlider mPadAimSlider;
+#else
         public ThunderSlider mPadAimSlider;
+#endif
 
         public string mPadAimLabel;
+
+        /// <summary>Port addition: the light bar's brightness (ThunderballApp.mLightBarBrightness), shown only while a pad with one is connected.</summary>
+#if PEGGLE_CONSOLE
+        private BigMenuSlider mLightBarSlider;
+#else
+        public ThunderSlider mLightBarSlider;
+#endif
 
         public ThunderCheckbox[] mAppIconChecks;
 
@@ -207,20 +255,64 @@ namespace Sexy
             mPCPegSizeCheckbox = SexyUtil.MakeCheckbox2(PortOptions_PCPegSize, this, SexyAppBase.Loc("PC Peg Size"), 0);
             mPCPegSizeCheckbox.mChecked = PegInfo.mPCSizedOption;
             AddWidget(mPCPegSizeCheckbox);
+#if PEGGLE_CONSOLE
+            mFeverCameraCheckbox = SexyUtil.MakeCheckbox2(PortOptions_FeverCamera, this, SexyAppBase.Loc("Fever Camera"), 0);
+            mFeverCameraCheckbox.mChecked = mApp.mFeverCameraEnabled;
+            AddWidget(mFeverCameraCheckbox);
+#endif
             mRandomMusicCheckbox = SexyUtil.MakeCheckbox2(PortOptions_RandomMusic, this, SexyAppBase.Loc("Random Music"), 0);
             mRandomMusicCheckbox.mChecked = mApp.mRandomMusic;
             AddWidget(mRandomMusicCheckbox);
+            if (mApp.CanPlayPCMusic())
+            {
+                mPCMusicCheckbox = SexyUtil.MakeCheckbox2(PortOptions_PCMusic, this, SexyAppBase.Loc("PC Music"), 0);
+                mPCMusicCheckbox.mChecked = mApp.mPCMusic;
+                AddWidget(mPCMusicCheckbox);
+            }
+#if PEGGLE_CONSOLE
+            mPCBoardZoomCheckbox = SexyUtil.MakeCheckbox2(PortOptions_PCBoardZoom, this, SexyAppBase.Loc("PC Board Zoom"), 0);
+            mPCBoardZoomCheckbox.mChecked = mApp.mPCBoardZoom;
+            AddWidget(mPCBoardZoomCheckbox);
+#else
             if (!Main.IsMobile)
             {
-                mPCControlsCheckbox = SexyUtil.MakeCheckbox2(PortOptions_PCControls, this, SexyAppBase.Loc("PC Controls"), 0);
-                mPCControlsCheckbox.mChecked = mApp.mPCControls;
-                AddWidget(mPCControlsCheckbox);
+                mFullscreenCheckbox = SexyUtil.MakeCheckbox2(PortOptions_Fullscreen, this, SexyAppBase.Loc("Fullscreen"), 0);
+                mFullscreenCheckbox.mChecked = Main.graphics.IsFullScreen;
+                AddWidget(mFullscreenCheckbox);
             }
+#endif
             mPadAimLabel = SexyAppBase.Loc("Stick Aim");
+#if PEGGLE_CONSOLE
+            mPadAimSlider = new BigMenuSlider(PortOptions_PadAimSpeed, this, "");
+#else
             mPadAimSlider = new ThunderSlider("", PortOptions_PadAimSpeed, this);
+#endif
             mPadAimSlider.SetValue(mApp.mPadAimSpeed / 100.0);
             UpdatePadAimLabel();
             AddWidget(mPadAimSlider);
+#if PEGGLE_CONSOLE
+            mLightBarSlider = new BigMenuSlider(PortOptions_LightBar, this, "");
+#else
+            mLightBarSlider = new ThunderSlider("", PortOptions_LightBar, this);
+#endif
+            mLightBarSlider.SetValue(mApp.mLightBarBrightness / 100.0);
+            UpdateLightBarLabel();
+            AddWidget(mLightBarSlider);
+#if PEGGLE_CONSOLE
+            mPadGlyphsButton = BigMenuButton.MakeDialogButton(PortOptions_PadGlyphs, this, "");
+            UpdatePadGlyphsLabel();
+            AddWidget(mPadGlyphsButton);
+            mDisableBlurCheckbox = SexyUtil.MakeCheckbox2(PortOptions_DisableBlur, this, SexyAppBase.Loc("Disable Blur"), 0);
+            mDisableBlurCheckbox.mChecked = ConsoleBackdrop.Disabled;
+            AddWidget(mDisableBlurCheckbox);
+            // (Only offered where the decoder loads: without it the video is never played.)
+            if (ConsoleIntroVideo.CanPlay)
+            {
+                mIntroVideoCheckbox = SexyUtil.MakeCheckbox2(PortOptions_IntroVideo, this, SexyAppBase.Loc("Intro Video"), 0);
+                mIntroVideoCheckbox.mChecked = mApp.mIntroVideo;
+                AddWidget(mIntroVideoCheckbox);
+            }
+#endif
             if (HasIconPage())
             {
                 mAppIconLabel = SexyAppBase.Loc("App Icon");
@@ -244,8 +336,15 @@ namespace Sexy
                     AddWidget(mAppIconChecks[i]);
                 }
             }
+#if PEGGLE_CONSOLE
+            mPageButton = BigMenuButton.MakeDialogButton(PortOptions_Page, this, "");
+#else
             mPageButton = SexyUtil.MakeButton(PortOptions_Page, this, "");
+#endif
             AddWidget(mPageButton);
+#if PEGGLE_CONSOLE
+            mDoneButton = BigMenuButton.MakeDialogButton(1000, this, "DONE");
+#else
             // DONE as on the Options dialog: the blue image at the orange button's size.
             Image blue = Res.IMAGE_MM_BUTTON_BLUE;
             int w = Res.IMAGE_BUTTON_ORANGE.mWidth;
@@ -259,6 +358,7 @@ namespace Sexy
             mDoneButton.mNormalRect = new TRect(0, 0, w, h / 2);
             mDoneButton.mOverRect = new TRect(0, 0, w, h / 2);
             mDoneButton.mDownRect = new TRect(0, h / 2, w, h / 2);
+#endif
             AddWidget(mDoneButton);
             ShowPage(PAGE_GENERAL);
         }
@@ -272,6 +372,10 @@ namespace Sexy
         /// <summary>Whether there's an App Icon page: where the launcher icon can be switched (Android), or to preview it.</summary>
         private static bool HasIconPage()
         {
+#if PEGGLE_CONSOLE
+            // The Console edition has one launcher icon and no App Icon page (its build leaves the iPad appicons out).
+            return false;
+#endif
             return Main.SetAppIconHandler != null || sDebugAppIcons;
         }
 
@@ -303,11 +407,26 @@ namespace Sexy
             bool theme = thePage == PAGE_THEME;
             mLazyLoadingCheckbox.SetVisible(general);
             mCheckForUpdatesCheckbox.SetVisible(general);
+#if PEGGLE_CONSOLE
+            // Console keeps PC-sized pegs, with the optional shared HD texture set.
+            mHighQualityPegsCheckbox.SetVisible(general);
+            mPCPegSizeCheckbox.SetVisible(false);
+            // No Fever Camera switch: the zoom on the last peg is always on (user, 2026-12-12).
+            mFeverCameraCheckbox.SetVisible(false);
+            mPadGlyphsButton.SetVisible(general);
+            mDisableBlurCheckbox.SetVisible(general);
+#else
             mHighQualityPegsCheckbox.SetVisible(general);
             mPCPegSizeCheckbox.SetVisible(general);
+#endif
             mRandomMusicCheckbox.SetVisible(general);
-            mPCControlsCheckbox?.SetVisible(general);
+            mPCMusicCheckbox?.SetVisible(general);
+            mFullscreenCheckbox?.SetVisible(general);
+#if PEGGLE_CONSOLE
+            mPCBoardZoomCheckbox?.SetVisible(general);
+#endif
             mPadAimSlider.SetVisible(general);
+            UpdateLightBarVisible();
             if (mAppIconChecks != null)
             {
                 foreach (ThunderCheckbox aCheck in mAppIconChecks)
@@ -321,12 +440,20 @@ namespace Sexy
             }
             foreach (ThunderCheckbox aCheck in mNightsMenuChecks)
             {
+#if PEGGLE_CONSOLE
+                // Console has the one Nights menu: no Nights Menu option.
+                aCheck.SetVisible(false);
+#else
                 aCheck.SetVisible(theme);
+#endif
             }
             foreach (ThunderCheckbox aCheck in mMainMenuMusicChecks)
             {
                 aCheck.SetVisible(theme);
             }
+#if PEGGLE_CONSOLE
+            mIntroVideoCheckbox?.SetVisible(general);
+#endif
             int aNext = NextPage(thePage);
             mPageButton.mLabel = aNext == PAGE_THEME ? SexyAppBase.Loc("Theme Settings") :
                 aNext == PAGE_ICONS ? SexyAppBase.Loc("App Icon") : SexyAppBase.Loc("General Settings");
@@ -335,7 +462,11 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            return 600;
+#else
             return SCREEN_HEIGHT;
+#endif
         }
 
         private int GetLabelHeight()
@@ -346,6 +477,10 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
 #if PEGGLE_IPHONE
             int aGutter = SexyUtil.gGutterWidth;
 #else
@@ -377,21 +512,33 @@ namespace Sexy
             {
                 mMainMenuMusicChecks[i].Layout(LAY_STACK_BELOW, mMainMenuMusicChecks[i - 1], 0, 5, 0, 0);
             }
-            // The first page's options: Check for Updates, then Low Memory Mode (its restart note below it, see
-            // Draw) in the left column, row for row with the right one's.
-            mCheckForUpdatesCheckbox.Resize(left, top, OPTIONS_CHECKBOX_W, first.mHeight);
-            mLazyLoadingCheckbox.Layout(LAY_STACK_BELOW, mCheckForUpdatesCheckbox, 0, 5, 0, 0);
+            // The first page's options: Check for Updates, PC Peg Size, then Low Memory Mode (its restart note below
+            // it, see Draw) in the left column, row for row with the right one's.
+            int aGeneralTop = top;
+#if PEGGLE_IPHONE
+            // (iPhone: a row higher, in the headings' room (this page has none), so the sliders fit above the page
+            // button with Fullscreen's row and Lightbar Brightness.)
+            aGeneralTop = top - (first.mHeight + 5);
+#endif
+            mCheckForUpdatesCheckbox.Resize(left, aGeneralTop, OPTIONS_CHECKBOX_W, first.mHeight);
+            mPCPegSizeCheckbox.Layout(LAY_STACK_BELOW, mCheckForUpdatesCheckbox, 0, 5, 0, 0);
+            mLazyLoadingCheckbox.Layout(LAY_STACK_BELOW, mPCPegSizeCheckbox, 0, 5, 0, 0);
             mHighQualityPegsCheckbox.Layout(LAY_BESIDE | (int)LayoutFlags.LAY_SameHeight, mCheckForUpdatesCheckbox, 5, 0, 0, 0);
+#if PEGGLE_CONSOLE
+            mFeverCameraCheckbox.Resize(mHighQualityPegsCheckbox.GetRect());
+#endif
             mRandomMusicCheckbox.Layout(LAY_STACK_BELOW, mHighQualityPegsCheckbox, 0, 5, 0, 0);
-            mPCControlsCheckbox?.Layout(LAY_STACK_BELOW, mRandomMusicCheckbox, 0, 5, 0, 0);
-            // PC Peg Size goes under Low Memory Mode's restart note.
-            mPCPegSizeCheckbox.Layout(LAY_STACK_BELOW, mLazyLoadingCheckbox, 0, 5 + Res.FONT_SMALL.GetHeight() + 2, 0, 0);
+            mPCMusicCheckbox?.Layout(LAY_STACK_BELOW, mRandomMusicCheckbox, 0, 5, 0, 0);
+            mFullscreenCheckbox?.Layout(LAY_STACK_BELOW, (Widget)mPCMusicCheckbox ?? mRandomMusicCheckbox, 0, 5, 0, 0);
             // Stick Aim is a row of its own under both columns' checkboxes (whichever ends lower),
             // placed and sized as the Options dialog's volume sliders (its plate reaches left of it, under the label).
-            ThunderCheckbox aLast = mPCControlsCheckbox ?? mRandomMusicCheckbox;
-            int aBottom = Math.Max(aLast.mY + aLast.mHeight, mPCPegSizeCheckbox.mY + mPCPegSizeCheckbox.mHeight);
+            ThunderCheckbox aLast = mFullscreenCheckbox ?? mPCMusicCheckbox ?? mRandomMusicCheckbox;
+            int aBottom = Math.Max(aLast.mY + aLast.mHeight, mLazyLoadingCheckbox.mY + mLazyLoadingCheckbox.mHeight + Res.FONT_SMALL.GetHeight() + 2);
             mPadAimSlider.Resize(OPTIONS_SFX_SLIDER_X + aGutter, aBottom + 5 - THUNDER_BUTTON_SLIDER_Y,
                 OPTIONS_SFX_SLIDER_OFFSET_W + Res.IMAGE_DLG_SLIDERHILIGHT.mWidth, OPTIONS_SFX_SLIDER_H);
+            // The slider's plate spans the dialog, so Lightbar Brightness can't share Stick Aim's row: it goes under it,
+            // spaced as the Options dialog's volume sliders.
+            mLightBarSlider.Layout(LAY_STACK_BELOW, mPadAimSlider, 0, OPTIONS_MUSIC_SLIDER_PAD_H, 0, 0);
             if (mAppIconChecks != null)
             {
                 LayoutAppIcons(left, top, pageY - 10, (int)(first.mHeight * APP_ICON_CHECK_SCALE));
@@ -401,6 +548,7 @@ namespace Sexy
             mDoneButton.Resize(OPTIONS_DONE_BT_X + aGutter * 2, doneY, mDoneButton.mNormalRect.mWidth, doneH);
             mPageButton.Resize(left, pageY, OPTIONS_CHECKBOX_W, pageH);
         }
+
 
         /// <summary>Where the App Icon page's pictures go (LayoutAppIcons), and the heading's top.</summary>
         private readonly TRect[] mAppIconPictures = new TRect[APP_ICON_PICTURES];
@@ -412,7 +560,11 @@ namespace Sexy
         /// <summary>The App Icon page's width: both columns.</summary>
         private static int GetAppIconRowWidth()
         {
+#if PEGGLE_CONSOLE
+            return 730;
+#else
             return OPTIONS_CHECKBOX_W * 2 + 5;
+#endif
         }
 
         /// <summary>
@@ -479,6 +631,9 @@ namespace Sexy
         public override void Draw(Graphics g)
         {
             base.Draw(g);
+#if PEGGLE_CONSOLE
+            DeferOverlay(1);
+#endif
             if (mPage == PAGE_ICONS)
             {
                 DrawAppIcons(g);
@@ -487,7 +642,9 @@ namespace Sexy
             if (mPage == PAGE_THEME)
             {
                 DrawColumnLabel(g, mMenuThemeLabel, mMenuThemeChecks[0]);
+#if !PEGGLE_CONSOLE
                 DrawColumnLabel(g, mNightsMenuLabel, mNightsMenuChecks[0]);
+#endif
                 DrawColumnLabel(g, mMainMenuMusicLabel, mMainMenuMusicChecks[0]);
                 return;
             }
@@ -496,6 +653,14 @@ namespace Sexy
             Font font = g.GetFont();
             ThunderCheckbox lazy = mLazyLoadingCheckbox;
             g.DrawString(mRestartLabel, lazy.mX + (lazy.mWidth - font.StringWidth(mRestartLabel)) / 2, lazy.mY + lazy.mHeight + font.GetAscent() + 2);
+#if PEGGLE_CONSOLE
+            // Port addition (user, 2026-12-28): the version, as the iPhone/iPad Options dialog shows it, centred over
+            // the first rows in the thin plain font (the certificate's name font), in the restart note's colour.
+            g.SetFont(Res.FONT_PLAIN);
+            Font aVersionFont = g.GetFont();
+            string aVersion = "Peggle Enhanced v" + SexyUtil.GetPortVersionString();
+            g.DrawString(aVersion, (mWidth - aVersionFont.StringWidth(aVersion)) / 2, mCheckForUpdatesCheckbox.mY - 14);
+#endif
         }
 
         /// <summary>The App Icon page: its heading, and each icon's picture centred over its radio button.</summary>
@@ -523,9 +688,14 @@ namespace Sexy
         /// <summary>A column's heading, centred over its first option.</summary>
         private void DrawColumnLabel(Graphics g, string theLabel, ThunderCheckbox theFirst)
         {
+#if PEGGLE_CONSOLE
+            g.SetFont(Res.FONT_OVERLOAD16OUTLINE);
+            g.SetColor(SexyUtil.MakeColor(0xffffff));
+#else
             g.SetFont(Res.FONT_BUTTON);
             g.SetColor(SexyUtil.MakeColor(0xffffff));
             SexyUtil.SetButtonFontColor(0xd, 1.0f);
+#endif
             Font font = g.GetFont();
             int y = theFirst.mY - GetLabelHeight() + font.GetAscent();
             g.DrawString(theLabel, theFirst.mX + (theFirst.mWidth - font.StringWidth(theLabel)) / 2, y);
@@ -590,10 +760,39 @@ namespace Sexy
             {
                 mApp.SetRandomMusic(@checked);
             }
-            else if (theId == PortOptions_PCControls)
+            else if (theId == PortOptions_PCMusic)
             {
-                mApp.SetPCControls(@checked);
+                mApp.SetPCMusic(@checked);
             }
+            else if (theId == PortOptions_Fullscreen)
+            {
+                if (@checked != Main.graphics.IsFullScreen)
+                {
+                    SexyAppBase.XnaGame.ToggleFullscreen();
+                }
+            }
+#if PEGGLE_CONSOLE
+            else if (theId == PortOptions_PCBoardZoom)
+            {
+                mApp.mPCBoardZoom = @checked;
+                mApp.RegistryWriteBoolean("PCBoardZoom", @checked);
+            }
+            else if (theId == PortOptions_IntroVideo)
+            {
+                mApp.mIntroVideo = @checked;
+                mApp.RegistryWriteBoolean("IntroVideo", @checked);
+            }
+            else if (theId == PortOptions_FeverCamera)
+            {
+                mApp.mFeverCameraEnabled = @checked;
+                mApp.RegistryWriteBoolean("FeverCamera", @checked);
+            }
+            else if (theId == PortOptions_DisableBlur)
+            {
+                ConsoleBackdrop.Disabled = @checked;
+                mApp.RegistryWriteBoolean("DisableBlur", @checked);
+            }
+#endif
         }
 
         /// <summary>Port addition (controller): the Stick Aim slider, shown as a factor on the standard speed.</summary>
@@ -604,7 +803,46 @@ namespace Sexy
                 mApp.SetPadAimSpeed((int)Math.Round(theVal * 100.0));
                 UpdatePadAimLabel();
             }
+            else if (theId == PortOptions_LightBar)
+            {
+                mApp.SetLightBarBrightness((int)Math.Round(theVal * 100.0));
+                UpdateLightBarLabel();
+            }
         }
+
+#if PEGGLE_CONSOLE
+        /// <summary>The Controller Glyphs button's label: the choice (Auto, or a controller).</summary>
+        public void UpdatePadGlyphsLabel()
+        {
+            mPadGlyphsButton.mLabel = SexyAppBase.Loc("Glyphs") + ": " + SexyAppBase.Loc(ConsolePadGlyphsDialog.GetLabel(MenuNav.StyleOverride));
+            MarkDirty();
+        }
+#endif
+
+        private void UpdateLightBarLabel()
+        {
+            mLightBarSlider.mLabel = string.Format("{0} {1}%", SexyAppBase.Loc("Lightbar Brightness"), mApp.mLightBarBrightness);
+            MarkDirty();
+        }
+
+        /// <summary>Lightbar Brightness shows with Stick Aim (the General page), while a pad with a light bar is connected.</summary>
+        private void UpdateLightBarVisible()
+        {
+            bool aVisible = mPadAimSlider.mVisible && PadExtras.HasLightBar();
+            if (mLightBarSlider.mVisible != aVisible)
+            {
+                mLightBarSlider.SetVisible(aVisible);
+                MarkDirty();
+            }
+        }
+
+#if !PEGGLE_CONSOLE
+        public override void Update()
+        {
+            base.Update();
+            UpdateLightBarVisible();
+        }
+#endif
 
         private void UpdatePadAimLabel()
         {
@@ -676,6 +914,13 @@ namespace Sexy
                 ShowPage(NextPage(mPage));
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (theId == PortOptions_PadGlyphs)
+            {
+                mApp.DoConsoleSubOptions(new ConsolePadGlyphsDialog());
+                return;
+            }
+#endif
             base.ButtonDepress(theId);
         }
 
@@ -687,17 +932,95 @@ namespace Sexy
             switch (theAction)
             {
                 case NavAction.Back:
+#if PEGGLE_CONSOLE
+                    ButtonDepress(mDoneButton.mId);
+#else
                     MenuNav.Press(mDoneButton);
+#endif
                     return true;
                 case NavAction.PageLeft:
                 case NavAction.PageRight:
-                    if (MenuNav.IsTarget(mPageButton))
+                    if (!IsScrolling())
                     {
-                        MenuNav.Activate(mPageButton);
+                        // Both shoulders used to click the same forward-only footer.
+                        TurnPage(theAction == NavAction.PageRight);
                     }
                     return true;
+                case NavAction.Left:
+                case NavAction.Right:
+                    return MenuNav.TvActive && !IsScrolling() && TvEdgePage(theAction == NavAction.Right);
             }
             return false;
+        }
+
+        private int PreviousPage(int thePage)
+        {
+            return thePage == PAGE_GENERAL ? (mAppIconChecks != null ? PAGE_ICONS : PAGE_THEME)
+                : thePage == PAGE_THEME ? PAGE_GENERAL : PAGE_THEME;
+        }
+
+        private void TurnPage(bool theNext)
+        {
+            ShowPage(theNext ? NextPage(mPage) : PreviousPage(mPage));
+            if (mPageButton.mClickSound >= 0) mApp.PlaySample(mPageButton.mClickSound);
+        }
+
+        /// <summary>
+        /// Port addition (TV remote, which has no shoulder buttons): right from the page's rightmost option turns to the
+        /// next page, landing on its leftmost one (left the other way round). A slider still takes left/right first.
+        /// </summary>
+        private bool TvEdgePage(bool theRight)
+        {
+            NavTarget aSel = MenuNav.Selected;
+            if (aSel.IsNone || aSel.mCell >= 0 || aSel.mWidget.mParent != this)
+            {
+                return false;
+            }
+            Widget aFrom = aSel.mWidget;
+            if (aFrom.NavAdjust(theRight ? NavAction.Right : NavAction.Left))
+            {
+                return true;
+            }
+            foreach (NavTarget aTarget in MenuNav.GetTargets(this))
+            {
+                Widget w = aTarget.mWidget;
+                if (w == aFrom)
+                {
+                    continue;
+                }
+                int aCenter = w.mX + w.mWidth / 2;
+                if (theRight ? aCenter > aFrom.mX + aFrom.mWidth : aCenter < aFrom.mX)
+                {
+                    return false;
+                }
+            }
+            int aFromY = aFrom.mY + aFrom.mHeight / 2;
+            TurnPage(theRight);
+            Widget aBest = null;
+            foreach (Widget w in mWidgets)
+            {
+                if (!w.mVisible || w.mNavIgnore || !w.IsNavigable() || w == mPageButton || w == mDoneButton)
+                {
+                    continue;
+                }
+                if (aBest == null)
+                {
+                    aBest = w;
+                    continue;
+                }
+                int anEdge = theRight ? w.mX : -(w.mX + w.mWidth);
+                int aBestEdge = theRight ? aBest.mX : -(aBest.mX + aBest.mWidth);
+                if (Math.Abs(anEdge - aBestEdge) > 20 ? anEdge < aBestEdge
+                    : Math.Abs(w.mY + w.mHeight / 2 - aFromY) < Math.Abs(aBest.mY + aBest.mHeight / 2 - aFromY))
+                {
+                    aBest = w;
+                }
+            }
+            if (aBest != null)
+            {
+                MenuNav.Select(aBest);
+            }
+            return true;
         }
     }
 }

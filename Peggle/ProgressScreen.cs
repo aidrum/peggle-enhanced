@@ -10,7 +10,7 @@ namespace Sexy
     /// masters revealed so far, the four Nights trophies, idle speech bubbles, and the spotlight
     /// sequences that reveal a newly beaten master or a newly won trophy.
     /// </summary>
-    public class ProgressScreen : Widget, ButtonListener, INavHandler
+    public partial class ProgressScreen : Widget, ButtonListener, INavHandler
     {
 #if PEGGLE_IPHONE
         // The iPhone's GetPortraitSpeechInfo offsets (literals there).
@@ -46,7 +46,11 @@ namespace Sexy
 
         public ThunderballApp mApp;                               // 0x7c
 
+#if PEGGLE_CONSOLE
+        public ThunderButton mOkLink;
+#else
         public HyperlinkWidget mOkLink;                           // 0x80
+#endif
 
         public bool mShake;                                       // 0x84
 
@@ -95,7 +99,7 @@ namespace Sexy
 
         private static int sApplauseSound = -2;
 
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
         /// <summary>Port addition: how long (updates) the trophy room's curtains take to close in state 7.</summary>
         private const int ENDING_SIDES_CLOSE_TIME = 50;
 #endif
@@ -129,6 +133,26 @@ namespace Sexy
         };
 
         private static int LAYOUT_SCALE_FACTOR => SexyUtil.mLayoutScaleFactor;
+#elif PEGGLE_CONSOLE
+        // PS3 0x3e30c0: speech point, spotlight centre, particle rectangle and shape, by character.
+        private static readonly int[] PROGRESS_SPEECH_BUBBLE_XS = { 101, 575, 114, 202, 603, 192, 276, 569, 224, 679, 699 };
+        private static readonly int[] PROGRESS_SPEECH_BUBBLE_YS = { 310, 418, 440, 136, 133, 287, 304, 288, 428, 296, 436 };
+        private static readonly int[] PROGRESS_PORTRAIT_MIDXS = { 104, 575, 110, 202, 599, 194, 277, 565, 222, 677, 698 };
+        private static readonly int[] PROGRESS_PORTRAIT_MIDYS = { 310, 418, 444, 140, 136, 287, 300, 290, 428, 296, 440 };
+        private static readonly int[] PROGRESS_PORTRAIT_WS = { 54, 60, 40, 50, 55, 34, 48, 40, 51, 56, 40 };
+        private static readonly int[] PROGRESS_PORTRAIT_HS = { 80, 65, 74, 86, 100, 65, 58, 71, 57, 80, 71 };
+        private static readonly bool[] PROGRESS_PORTRAIT_CIRCULAR = { false, false, true, false, false, true, false, true, false, false, true };
+        // PS3 0x3e4204 centres/particles and 0x3e38bc draw/hover rectangles.
+        private static readonly int[][] PROGRESS_TROPHY_DATA =
+        {
+            new[] { 404, 294, 140, 65, 404, 340, 330, 224, 332, 224 },
+            new[] { 490, 94, 60, 125, 490, 89, 458, 25, 458, 25 },
+            // Enhanced retains three upper trophies, including Ace. The console reused the left
+            // shelf for two awards; move Zen to its own middle slot until the room art is replaced.
+            new[] { 400, 67, 116, 125, 400, 67, 342, 5, 342, 5 },
+            new[] { 309, 106, 50, 120, 309, 106, 282, 46, 282, 46 }
+        };
+        private const int LAYOUT_SCALE_FACTOR = 1;
 #else
         private static readonly int[] PROGRESS_SPEECH_BUBBLE_XS = { 90, 765, 98, 231, 804, 216, 340, 752, 260, 910, 942 };
         private static readonly int[] PROGRESS_SPEECH_BUBBLE_YS = { 451, 590, 643, 203, 199, 418, 436, 425, 619, 431, 647 };
@@ -188,6 +212,11 @@ namespace Sexy
             mStateDuration = 100;
             mShake = false;
 
+#if PEGGLE_CONSOLE
+            // As the other editions label it: Back only on the way back to the Adventure screen.
+            mOkLink = BigMenuButton.MakeDialogButton(0, this,
+                mCloseTo == CLOSE_TO_ADVENTURE_SCREEN ? "Back" : "Continue");
+#else
             mOkLink = new HyperlinkWidget(0, this);
             mOkLink.SetFont(SexyUtil.GetFontById(8));
             mOkLink.mColor = SexyUtil.MakeColor(0xffff88);
@@ -198,6 +227,7 @@ namespace Sexy
             mOkLink.mUnderlineOffset = mOkLink.mFont.GetDescent() - mOkLink.mUnderlineSize;
             int aWidth = mOkLink.mFont.StringWidth(mOkLink.mLabel) + 8;
             mOkLink.Resize(PROGRESS_OK_BT_X - aWidth / 2, PROGRESS_OK_BT_Y, aWidth, PROGRESS_OK_BT_PAD_H + mOkLink.mFont.GetHeight());
+#endif
             AddWidget(mOkLink);
             mOkLink.SetVisible(false);
 
@@ -231,6 +261,9 @@ namespace Sexy
             {
                 SetState(STATE_IDLE);
             }
+#if PEGGLE_CONSOLE
+            mOkLink.Resize(Constants.CONSOLE_PC_ORIGIN_X + 290, Constants.CONSOLE_PC_ORIGIN_Y + 535, 220, 50);
+#endif
         }
 
         public int GetCloseTo()
@@ -300,7 +333,7 @@ namespace Sexy
                 theMidY = PROGRESS_PORTRAIT_MIDYS[aChar];
                 theW = PROGRESS_PORTRAIT_WS[aChar];
                 theH = PROGRESS_PORTRAIT_HS[aChar];
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
                 theCircular = PROGRESS_PORTRAIT_CIRCULAR[aChar];
 #endif
             }
@@ -319,6 +352,10 @@ namespace Sexy
 
         public static float GetPortraitExtraScaling(int theStage)
         {
+#if PEGGLE_CONSOLE
+            int aChar = SexyUtil.GetCharacterForStage(theStage, 1);
+            return aChar == 4 ? 0.5f : (aChar >= 0 && aChar < 11 && ((1 << aChar) & 0x34b) != 0) ? 0.4f : 0;
+#endif
             switch (SexyUtil.GetCharacterForStage(theStage, 1))
             {
             case 0:
@@ -342,6 +379,10 @@ namespace Sexy
         public static void GetPortraitSpeechInfo(int theStage, out int theX, out int theY, out int thePlacement)
         {
             GetPortraitCenterLoc(theStage, out theX, out theY, out _, out _, out _, out _, out _);
+#if PEGGLE_CONSOLE
+            GetConsoleSpeechOffset(theStage, ref theX, ref theY, out thePlacement);
+            return;
+#endif
             float dx;
             float dy;
             switch (SexyUtil.GetCharacterForStage(theStage, 1))
@@ -635,14 +676,23 @@ namespace Sexy
             }
             GetPortraitSpeechInfo(theStage, out int x, out int y, out int aPlacement);
             SpeechBubble aBubble = new SpeechBubble();
+#if PEGGLE_CONSOLE
+            aBubble.SetFontPadding(-10, -20);
+            aBubble.SetTextMaxWidth(250);
+#else
             aBubble.SetFontPadding(NIGHTS_TROPHY_ROOM_SPEECH_BUBBLE_PAD_X, NIGHTS_TROPHY_ROOM_SPEECH_BUBBLE_PAD_Y);
             aBubble.SetTextMaxWidth(PROGRESS_SPEECH_TEXT_MAX_W);
+#endif
             aBubble.SetFontJustification(0);
             aBubble.SetText(theText, SexyUtil.GetFontById(0x19), SexyUtil.MakeColor(0x494a8f, 0xff));
             aBubble.Move(x, y, aPlacement, 0, 0);
             aBubble.Show(theDelay);
             aBubble.SetExpireTime(theExpireTime);
+#if PEGGLE_CONSOLE
+            aBubble.SetMinTextHeight(20);
+#else
             aBubble.SetMinTextHeight(PROGRESS_SPEECH_TEXT_MIN_H);
+#endif
             foreach (SpeechBubble anOther in mBubbles)
             {
                 if (anOther != null && !anOther.IsHidden())
@@ -702,7 +752,15 @@ namespace Sexy
                         GetTrophyDrawLoc(i, out _, out _, out int aHoverX, out int aHoverY, out int aW, out int aH);
                         TRect aRect = new TRect(aHoverX, aHoverY, aW, aH);
                         WidgetManager aWM = mWidgetManager;
-                        if (aPlayer == null || aPlayer.mTrophyWinsDisplayed[i] == 0 || !aRect.Contains(aWM.mLastMouseX, aWM.mLastMouseY))
+                        if (aPlayer == null || aPlayer.mTrophyWinsDisplayed[i] == 0 || !aRect.Contains(aWM.mLastMouseX
+#if PEGGLE_CONSOLE
+                            - Constants.CONSOLE_PC_ORIGIN_X
+#endif
+                            , aWM.mLastMouseY
+#if PEGGLE_CONSOLE
+                            - Constants.CONSOLE_PC_ORIGIN_Y
+#endif
+                            ))
                         {
                             mTrophyGlow[i] = Math.Max(mTrophyGlow[i] - 0.02f, 0.0f);
                         }
@@ -832,7 +890,7 @@ namespace Sexy
                 {
                     mOkLink.Move(mOkLink.mX + (int)(30 * SexyUtil.gPhysicalDisplayHeight / 600.0f), mOkLink.mY);
                 }
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
                 // The trophy room's curtains close in to the 4:3 edges first, so no gap shows beside the
                 // CONGRATULATIONS! curtain as it drops.
                 if (mUpdateCnt < ENDING_SIDES_CLOSE_TIME)
@@ -1043,6 +1101,10 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
 #if PEGGLE_IPHONE
             // The trophy room art spreads over the gutters.
             g.PushState();
@@ -1132,6 +1194,10 @@ namespace Sexy
             Image anImage = SexyUtil.GetImageById((int)ResourceId.IMAGE_TR_NIGHTS_PORTRAIT_01_ID + aChar);
             int x = 0;
             int y = 0;
+#if PEGGLE_CONSOLE
+            x = sConsolePortraitX[aChar];
+            y = sConsolePortraitY[aChar];
+#else
             switch (aChar)
             {
             case 0: x = PROGRESS_PORTRAIT_BJORN_X; y = PROGRESS_PORTRAIT_BJORN_Y; break;
@@ -1146,6 +1212,7 @@ namespace Sexy
             case 9: x = PROGRESS_PORTRAIT_HU_X; y = PROGRESS_PORTRAIT_HU_Y; break;
             case 10: x = PROGRESS_PORTRAIT_KULAH_X; y = PROGRESS_PORTRAIT_KULAH_Y; break;
             }
+#endif
             if (theAlpha < 1.0f)
             {
                 g.SetColor(SexyUtil.MakeColor(0xffffff, (int)(theAlpha * 255.0f)));
@@ -1266,7 +1333,7 @@ namespace Sexy
                 DrawEndingCurtains(g);
                 return;
             }
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             DrawCurtain(g);
 #endif
         }
@@ -1280,7 +1347,7 @@ namespace Sexy
         private void DrawEndingCurtains(Graphics g)
         {
             double aCurve = mCurveDC.GetOutVal();
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
             // In the screen's coordinates (the trophy room sits at the gutter).
             Graphics aWide = g.Create();
             aWide.ClearClipRect();
@@ -1291,9 +1358,15 @@ namespace Sexy
             if (!NightsCurtains.ShowSides())
             {
                 // Not shown in the trophy room on this window: they come in from its edges.
+#if PEGGLE_CONSOLE
+                TRect aWindow = ConsoleAspect.GetWindowRect();
+                aLeft = Math.Min(aLeft, aWindow.mX);
+                aRight = Math.Max(aRight, aWindow.mX + aWindow.mWidth);
+#else
                 ThunderDialog.GetWindowMargins(out int aMarginL, out int aMarginR);
                 aLeft = Math.Min(aLeft, -aMarginL);
                 aRight = Math.Max(aRight, mWidth + aMarginR);
+#endif
             }
             NightsCurtains.GetSceneSides(mWidth, mHeight, out int aLeft43, out int aRight43);
             float t = Math.Min(1.0f, (float)mUpdateCnt / ENDING_SIDES_CLOSE_TIME);
@@ -1305,7 +1378,7 @@ namespace Sexy
 #endif
         }
 
-#if PEGGLE_IPHONE
+#if PEGGLE_IPHONE || PEGGLE_CONSOLE
         /// <summary>
         /// Port addition (ultrawide): on a window wider than the game's 16:9 (NightsCurtains.ShowSides), the
         /// curtain (open in the middle) is drawn over the whole room, centred on the screen, to frame it out
@@ -1328,6 +1401,10 @@ namespace Sexy
 
         public override void MouseDown(int x, int y, int theClickCount)
         {
+#if PEGGLE_CONSOLE
+            x -= Constants.CONSOLE_PC_ORIGIN_X;
+            y -= Constants.CONSOLE_PC_ORIGIN_Y;
+#endif
             if (mUpdateCnt > 5)
             {
                 mOkLink.SetVisible(true);
@@ -1393,8 +1470,8 @@ namespace Sexy
                     mApp.ShowMainMenu();
                     break;
                 case CLOSE_TO_MAIN_MENU_TROPHY:
-                    // Port: as on the PC, a newly won trophy closes the curtain on to the credits room
-                    // (the iOS went back to the main menu).
+                    // Port: as on the PC, a newly won trophy closes the curtain on to the credits room (the iOS
+                    // went back to the main menu; so does the PS3, 0x3e9238).
                     SetState(STATE_7);
                     break;
                 }

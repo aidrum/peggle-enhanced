@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/build_console_languages.py: iPhone strings the HD table lacks -->
+<Properties>
+  <String id="183">Il valore dei tondini cresce man mano che quelli arancioni vengono eliminati. Il Festometro a destra indica il moltiplicatore corrente.</String>
+  <String id="202">Tocca l&apos;icona a forma di cinepresa nella parte inferiore destra dello schermo per vedere il replay dell&apos;ultimo tiro.</String>
+  <String id="209">Nel menu delle opzioni sono disponibili le modalità per utenti mancini e daltonici. &nbsp;</String>
+  <String id="705">Punteggio asso: %S</String>
+  <String id="759">Quando esegui un bel tiro, puoi salvarlo utilizzando l'icona ^00FF00^Telecamera^oldclr^ nella parte inferiore destra dello schermo. In questo modo potrai rivederlo e mostrarlo agli amici!</String>
+  <String id="760">Quando esegui un bel tiro, puoi salvarlo utilizzando l'icona ^00FF00^Telecamera^oldclr^ nella parte inferiore destra dello schermo. In questo modo potrai rivederlo e mostrarlo agli amici!&cr;&cr;Non hai salvato nessun replay. Prova a salvarne uno durante la partita!</String>
+  <String id="1021">Il computer ha totalizzato più punti di te.&nbsp;</String>
+</Properties>

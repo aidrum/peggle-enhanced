@@ -195,7 +195,79 @@ namespace Sexy
         /// <summary>Port addition: true for a custom level pack stage.</summary>
         public static bool IsCustomStage(int theStage)
         {
-            return sNumCustomStages > 0 && theStage >= sCustomFirstStage && theStage < sCustomFirstStage + sNumCustomStages;
+            return (sNumCustomStages > 0 && theStage >= sCustomFirstStage && theStage < sCustomFirstStage + sNumCustomStages) ||
+                IsTemporaryStage(theStage);
+        }
+
+        /// <summary>Port addition (LAN Duel): the stages of packs a host sent, after every other stage, for the session.</summary>
+        private static int sTempFirstStage = -1;
+
+        private static int sTempNumStages;
+
+        public static bool IsTemporaryStage(int theStage)
+        {
+            return sTempNumStages > 0 && theStage >= sTempFirstStage && theStage < sTempFirstStage + sTempNumStages;
+        }
+
+        /// <summary>A sent stage's place on the custom levels' page on the host (its stage there), for the stage's colours and master.</summary>
+        private static readonly Dictionary<int, int> sTempPageStage = new Dictionary<int, int>();
+
+        /// <summary>
+        /// A bonus stage's index on its page (0 for the page's first): for a sent stage, where it is on the host's page, so
+        /// both boards take the same colours and gutter master.
+        /// </summary>
+        public static int GetStageInBonusPage(int theStage)
+        {
+            if (sTempPageStage.TryGetValue(theStage, out int anIndex))
+            {
+                return anIndex;
+            }
+            BonusPage aPage = GetBonusPage(theStage);
+            return aPage != null ? theStage - aPage.mFirstStage : theStage;
+        }
+
+        /// <summary>Appends a sent level's stage (CustomLevelPacks.AddTemporaryLevel), its levels in the level map; thePageStage its index on the host's page.</summary>
+        public void AddTemporaryStages(List<StageInfo> theStages, int thePageStage = -1)
+        {
+            if (sTempNumStages == 0)
+            {
+                sTempFirstStage = mStages.Count;
+            }
+            foreach (StageInfo aStage in theStages)
+            {
+                int anIndex = mStages.Count;
+                mStages.Add(aStage);
+                if (thePageStage >= 0)
+                {
+                    sTempPageStage[anIndex] = thePageStage;
+                }
+                foreach (LevelInfo aLevel in aStage.mLevels)
+                {
+                    aLevel.mStage = anIndex;
+                    mLevelMap[aLevel.mName] = aLevel;
+                }
+                sTempNumStages++;
+            }
+        }
+
+        /// <summary>Takes the sent packs' stages away again (the session is over).</summary>
+        public void RemoveTemporaryStages()
+        {
+            if (sTempNumStages == 0)
+            {
+                return;
+            }
+            for (int i = mStages.Count - 1; i >= sTempFirstStage; i--)
+            {
+                foreach (LevelInfo aLevel in mStages[i].mLevels)
+                {
+                    mLevelMap.Remove(aLevel.mName);
+                }
+                mStages.RemoveAt(i);
+            }
+            sTempNumStages = 0;
+            sTempFirstStage = -1;
+            sTempPageStage.Clear();
         }
 
         /// <summary>Port addition: a bonus stage's row in the bonus thumbnail sheet, which leaves out the custom stages.</summary>
@@ -311,6 +383,17 @@ namespace Sexy
                 if (theStage >= aPage.mFirstStage && theStage < aPage.mFirstStage + aPage.mNumStages)
                 {
                     return i;
+                }
+            }
+            if (IsTemporaryStage(theStage))
+            {
+                // A sent pack's stages belong with the custom levels' page (they play as Nights levels).
+                for (int i = 0; i < sBonusPages.Count; i++)
+                {
+                    if (sBonusPages[i].mHostsCustomLevels)
+                    {
+                        return i;
+                    }
                 }
             }
             return -1;
@@ -690,6 +773,13 @@ namespace Sexy
         public void Load(string theFileName)
         {
             ReadConfig(theFileName ?? "levels/stages.cfg");
+#if PEGGLE_CONSOLE
+            // The PS3's credits roll in place of the touch team's (Console/ConsoleCredits.cs).
+            if (theFileName == null)
+            {
+                ConsoleCredits.Apply(mStages);
+            }
+#endif
             // Port addition: the bonus pages, after the Peggle, Nights and Tilt stages.
             bool aLoadBonus = theFileName == null && mStages.Count == BONUS_FIRST_STAGE;
             sBonusPages.Clear();

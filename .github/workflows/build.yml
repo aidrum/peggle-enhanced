@@ -1,4 +1,4 @@
-# Builds every platform for both editions (HD and iPhone), then publishes them as a GitHub release
+# Builds HD, iPhone and Console for every supported platform, then publishes all edition packages as a GitHub release
 # and updates the AltStore / SideStore source on GitHub Pages. See BUILDING.md.
 #
 #   Pushes to main, manual runs (Actions > Build > Run workflow) and version tags publish a release,
@@ -119,11 +119,17 @@ jobs:
       matrix:
         include:
           - edition: HD
+            script: build_hd.sh
             package: com.aidrum.peggle.hd
             apk: PeggleHD-android.apk
           - edition: iPhone
+            script: build.sh
             package: com.aidrum.peggle
             apk: Peggle-android.apk
+          - edition: Console
+            script: build_console.sh
+            package: com.aidrum.peggle.tv
+            apk: PeggleConsole-android.apk
     steps:
       - uses: actions/checkout@v5
 
@@ -167,9 +173,9 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           source distribution/edition.sh
-          dotnet build Peggle.Android -c Release \
-            -p:PeggleEdition=${{ matrix.edition }} \
-            -p:ApplicationVersion=$BUILD_NUMBER -p:ApplicationDisplayVersion="$(port_version)" \
+          # The versionName is only shown to the user: just <Version>, without the build number (the versionCode).
+          bash distribution/android/${{ matrix.script }} \
+            -p:ApplicationVersion=$BUILD_NUMBER -p:ApplicationDisplayVersion="$(VERSION_SUFFIX= port_version)" \
             -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" -p:JavaSdkDirectory="$JAVA_HOME" \
             ${{ steps.key.outputs.args }}
 
@@ -194,7 +200,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # Everything that needs a Mac (iOS and macOS, both editions) in one job, on an Intel runner: GitHub's
+  # Everything that needs a Mac (iOS and macOS, all editions) in one job, on an Intel runner: GitHub's
   # Apple Silicon (arm64) runners are often out of capacity, and a job that isn't given one in 15 minutes
   # is cancelled. One job means one runner to wait for; the macOS apps are cross-compiled for both CPUs.
   apple:
@@ -219,38 +225,43 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install ios
 
+      # The PC Music option's tracker player for iOS (linked in statically) and both macOS CPUs (macos/build_edition.sh
+      # reuses them). libopenmpt's Makefile wants a newer GNU make than macOS's 3.81.
+      - name: Build libopenmpt
+        run: |
+          set -euo pipefail
+          brew install make || echo "::warning::No Homebrew GNU make; using the system make."
+          for RID in ios-arm64 osx-x64 osx-arm64; do
+            bash distribution/build_libopenmpt.sh "$RID"
+          done
+
+      # The Console edition's intro video decoder (dav1d) for iOS (linked in statically) and both macOS CPUs
+      # (macos/build_edition.sh reuses them).
+      - name: Build dav1d
+        run: |
+          set -euo pipefail
+          brew install meson ninja nasm
+          for RID in ios-arm64 osx-x64 osx-arm64; do
+            bash distribution/build_dav1d.sh "$RID"
+          done
+
       # Unsigned: sideloading tools (AltStore, SideStore, Sideloadly, TrollStore) sign the app on install.
       - name: Build the unsigned IPAs
         run: |
           set -euo pipefail
-          source distribution/edition.sh
           mkdir -p dist
-          for EDITION in HD iPhone; do
-            edition_info "$EDITION"
-            dotnet build Peggle.iOS/Peggle.iOS.csproj -c Release -r ios-arm64 \
-              -p:PeggleEdition="$EDITION" \
-              -p:ApplicationVersion=$BUILD_NUMBER -p:ApplicationDisplayVersion="$VERSION" \
-              -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false \
-              -p:BuildIpa=false -p:ValidateXcodeVersion=false
-            # bin/Release/... for HD, bin/iPhone/Release/... for the iPhone edition.
-            if [ "$EDITION" = HD ]; then BIN=Peggle.iOS/bin/Release; else BIN=Peggle.iOS/bin/iPhone/Release; fi
-            APP="$(find "$BIN" -type d -name '*.app' -path '*ios-arm64*' | head -n1)"
-            if [ -z "$APP" ]; then echo "No .app found under $BIN" >&2; exit 1; fi
-            echo "$EDITION: $APP"
-            /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$APP/Info.plist"
-            rm -rf ipa && mkdir -p ipa/Payload
-            cp -R "$APP" ipa/Payload/
-            rm -rf ipa/Payload/*.app/_CodeSignature ipa/Payload/*.app/embedded.mobileprovision
-            (cd ipa && zip -qry "../dist/$EXE-unsigned.ipa" Payload)
+          for SCRIPT in build_hd build build_console; do
+            bash "distribution/ios/$SCRIPT.sh"
           done
+          mv distribution/out/*-unsigned.ipa dist/
           ls -lh dist
 
       - name: Build the macOS apps for Intel and Apple Silicon (ad-hoc signed, zipped)
         run: |
           set -euo pipefail
-          for EDITION in HD iPhone; do
+          for SCRIPT in build_hd build build_console; do
             for RID in osx-x64 osx-arm64; do
-              distribution/build_macos.sh "$EDITION" "$RID"
+              bash "distribution/macos/$SCRIPT.sh" "$RID"
             done
           done
           mv distribution/out/*.zip dist/
@@ -273,7 +284,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [HD, iPhone]
+        include:
+          - edition: HD
+            script: build_hd.sh
+          - edition: iPhone
+            script: build.sh
+          - edition: Console
+            script: build_console.sh
     env:
       # Runs appimagetool (itself an AppImage) without FUSE.
       APPIMAGE_EXTRACT_AND_RUN: '1'
@@ -290,8 +307,13 @@ jobs:
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
+      # The Console edition's intro video decoder (dav1d, built by linux/build_edition.sh).
+      - name: Install meson, ninja and nasm
+        if: matrix.edition == 'Console'
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build nasm
+
       - name: Build .tar.gz and AppImage
-        run: distribution/build_linux.sh ${{ matrix.edition }}
+        run: bash distribution/linux/${{ matrix.script }}
 
       - uses: actions/upload-artifact@v5
         with:
@@ -314,11 +336,17 @@ jobs:
       matrix:
         include:
           - edition: HD
-            script: publish_windows_hd.bat
+            script: publish_hd.bat
             name: PeggleHD
+            exe: PeggleHD
           - edition: iPhone
-            script: publish_windows.bat
+            script: publish.bat
             name: Peggle
+            exe: Peggle
+          - edition: Console
+            script: publish_console.bat
+            name: PeggleConsole
+            exe: Peggle
     steps:
       - uses: actions/checkout@v5
 
@@ -329,13 +357,13 @@ jobs:
       # The repo's own NativeAOT publish (finds Visual Studio's C++ tools through vswhere).
       - name: Publish (NativeAOT, win-x64)
         shell: cmd
-        run: call distribution\${{ matrix.script }}
+        run: call distribution\windows\${{ matrix.script }}
 
       - name: Zip
         shell: pwsh
         run: |
           $dir = "Peggle.Desktop\bin\Publish\${{ matrix.name }}"
-          if (-not (Test-Path "$dir\${{ matrix.name }}.exe")) { throw "No ${{ matrix.name }}.exe in $dir" }
+          if (-not (Test-Path "$dir\${{ matrix.exe }}.exe")) { throw "No ${{ matrix.exe }}.exe in $dir" }
           Remove-Item "$dir\*.pdb" -ErrorAction SilentlyContinue
           Compress-Archive -Path $dir -DestinationPath "${{ matrix.name }}-windows-x64.zip"
           Get-Item "${{ matrix.name }}-windows-x64.zip" | Select-Object Name, Length

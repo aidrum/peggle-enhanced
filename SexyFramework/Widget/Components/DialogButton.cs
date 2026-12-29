@@ -14,6 +14,12 @@ namespace Sexy
             SetColors(GlobalMembersDialogButton.gDialogButtonColors, 7);
         }
 
+        /// <summary>Lets a presentation stretch its button slices instead of tiling their gradients.</summary>
+        protected virtual void DrawButtonBox(Graphics g, TRect theSource, TRect theDestination, Image theImage)
+        {
+            g.DrawImageBox(theSource, theDestination, theImage);
+        }
+
         public override void Draw(Graphics g)
         {
             if (mBtnNoDraw)
@@ -36,36 +42,36 @@ namespace Sexy
                 {
                     g.Translate(mTranslateX, mTranslateY);
                 }
-                g.DrawImageBox(new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                DrawButtonBox(g, new TRect(0, 0, mComponentImage.mWidth, mComponentImage.mHeight), new TRect(0, 0, mWidth, mHeight), mComponentImage);
             }
             else
             {
                 if (mDisabled && mDisabledRect.mWidth > 0 && mDisabledRect.mHeight > 0)
                 {
-                    g.DrawImageBox(mDisabledRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                    DrawButtonBox(g, mDisabledRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                 }
                 else if (IsButtonDown())
                 {
-                    g.DrawImageBox(mDownRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                    DrawButtonBox(g, mDownRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                 }
                 else if (mOverAlpha > 0.0)
                 {
                     if (mOverAlpha < 1.0)
                     {
-                        g.DrawImageBox(mNormalRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                        DrawButtonBox(g, mNormalRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                     }
                     g.SetColorizeImages(true);
                     g.SetColor(new Color(255, 255, 255, (int)(mOverAlpha * 255.0)));
-                    g.DrawImageBox(mOverRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                    DrawButtonBox(g, mOverRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                     g.SetColorizeImages(false);
                 }
                 else if (mIsOver)
                 {
-                    g.DrawImageBox(mOverRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                    DrawButtonBox(g, mOverRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                 }
                 else
                 {
-                    g.DrawImageBox(mNormalRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
+                    DrawButtonBox(g, mNormalRect, new TRect(0, 0, mWidth, mHeight), mComponentImage);
                 }
                 if (flag)
                 {

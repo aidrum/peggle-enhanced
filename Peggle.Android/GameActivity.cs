@@ -21,6 +21,75 @@ namespace Peggle.Android
     {
         private Sexy.Main mGame;
 
+        /// <summary>The DualShock 4 / DualSense touchpad (pointer capture) and light bar.</summary>
+        private PadExtrasAndroid mPadExtras;
+
+        private global::Android.Net.Wifi.WifiManager.MulticastLock mMulticastLock;
+
+        /// <summary>
+        /// Port addition (LAN Duel): Android's Wi-Fi drops broadcast packets unless a multicast lock is held, so the
+        /// duel host's beacon (Sexy.Net.LanDiscovery) only gets through while a browser holds one.
+        /// </summary>
+        private void SetUpLanMulticast()
+        {
+            Sexy.Net.LanDiscovery.sAcquireMulticast = () =>
+            {
+                try
+                {
+                    if (mMulticastLock == null)
+                    {
+                        var aWifi = (global::Android.Net.Wifi.WifiManager)ApplicationContext.GetSystemService(WifiService);
+                        mMulticastLock = aWifi?.CreateMulticastLock("PeggleLanDuel");
+                        mMulticastLock?.SetReferenceCounted(false);
+                    }
+                    mMulticastLock?.Acquire();
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("LAN multicast lock: " + e.Message);
+                }
+            };
+            Sexy.Net.LanDiscovery.sReleaseMulticast = () =>
+            {
+                try
+                {
+                    if (mMulticastLock != null && mMulticastLock.IsHeld)
+                    {
+                        mMulticastLock.Release();
+                    }
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("LAN multicast lock: " + e.Message);
+                }
+            };
+        }
+
+        /// <summary>
+        /// Port addition: an unhandled exception (on any thread, or a faulted task nobody awaited) is appended to
+        /// crash.log in the app's data folder (Android/data/&lt;package&gt;/files) and to logcat ("PeggleCrash"),
+        /// so a crash on a device without a debugger can be read back.
+        /// </summary>
+        private static void SetUpCrashLog(string theDir)
+        {
+            string aPath = System.IO.Path.Combine(theDir, "crash.log");
+            void Write(string theKind, object theError)
+            {
+                string aText = "==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + theKind + "\n" + theError + "\n";
+                try
+                {
+                    global::Android.Util.Log.Error("PeggleCrash", aText);
+                    System.IO.File.AppendAllText(aPath, aText);
+                }
+                catch (Exception)
+                {
+                }
+            }
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Write("unhandled", e.ExceptionObject);
+            AndroidEnvironment.UnhandledExceptionRaiser += (s, e) => Write("android", e.Exception);
+            TaskScheduler.UnobservedTaskException += (s, e) => Write("task", e.Exception);
+        }
+
         protected override void OnCreate(Bundle bundle)
         {
             base.OnCreate(bundle);
@@ -36,6 +105,7 @@ namespace Peggle.Android
                 Window.Attributes.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
             }
             Window.Attributes = Window.Attributes;
+            SetUpLanMulticast();
 
             // The game data is read straight from the APK's assets; resolved paths are then the asset
             // paths ("Content/...").
@@ -61,6 +131,7 @@ namespace Peggle.Android
             // internal storage if shared storage is unavailable.
             string saveDir = GetExternalFilesDir(null)?.AbsolutePath ?? FilesDir.AbsolutePath;
             Directory.CreateDirectory(saveDir);
+            SetUpCrashLog(saveDir);
             SetUpLevelPackFolder(saveDir);
 
             // Text fields open the system keyboard prompt, as iOS showed its keyboard.
@@ -98,9 +169,18 @@ namespace Peggle.Android
                     Toast.MakeText(this, "No app can open " + theUrl, ToastLength.Long).Show();
                 }
             });
-            // The App Icon page (Extra Options) switches the launcher between the manifest's icon aliases.
+#if !PEGGLE_CONSOLE
+            // The App Icon page (Extra Options) switches the launcher between the manifest's icon aliases. (The Console
+            // edition has one icon, TV/AndroidManifest.Console.xml, and no App Icon page.)
             Sexy.Main.SetAppIconHandler = SetAppIcon;
             Sexy.Main.GetAppIconHandler = GetAppIcon;
+#endif
+            // Android TV / Google TV: the remote drives the game from the start (MenuNav.SetTvDevice).
+            mIsTv = IsTelevision();
+            if (mIsTv)
+            {
+                MenuNav.SetTvDevice();
+            }
             // Port addition (launch target): an app that starts the game can say where it should open, with the
             // string extra "peggle_target" (ThunderballApp.sLaunchTarget). Without it nothing changes.
             ThunderballApp.sLaunchTarget = Intent?.GetStringExtra("peggle_target");
@@ -109,6 +189,10 @@ namespace Peggle.Android
             View view = (View)mGame.Services.GetService(typeof(View));
             SetContentView(view);
             HideSystemUi();
+            mPadExtras = new PadExtrasAndroid(this, view);
+            // The pad's family (glyphs, button names) from the device that sent the last pad input; MonoGame's name for
+            // it doesn't tell a DualShock from an Xbox pad here.
+            PadIdentity.PlatformPad = () => mLastPad;
             // The back button goes to the game (pause menu / quit prompt) instead of closing the activity.
             if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu)
             {
@@ -149,6 +233,127 @@ namespace Peggle.Android
             CustomLevelPacks.sFolders.Add(aFolder);
         }
 
+        /// <summary>The app runs on a TV (Android TV / Google TV: the TV UI mode, or the leanback feature).</summary>
+        private bool mIsTv;
+
+        private bool IsTelevision()
+        {
+            bool aTv = false;
+            try
+            {
+                global::Android.Content.Res.UiMode aMode = Resources.Configuration.UiMode & global::Android.Content.Res.UiMode.TypeMask;
+                aTv = aMode == global::Android.Content.Res.UiMode.TypeTelevision;
+            }
+            catch (Java.Lang.Exception)
+            {
+            }
+            try
+            {
+                aTv = aTv || PackageManager.HasSystemFeature("android.software.leanback")
+                    || PackageManager.HasSystemFeature("android.hardware.type.television");
+            }
+            catch (Java.Lang.Exception)
+            {
+            }
+            return aTv;
+        }
+
+        /// <summary>The gamepad that sent the last input (its name and USB ids), for PadIdentity.</summary>
+        private volatile PadIdentity.PadInfo mLastPad;
+
+        private int mLastPadId = -1;
+
+        /// <summary>
+        /// A gamepad. On a TV it must have a stick (joystick X and Y axes): remotes there may call themselves gamepads
+        /// and joysticks too, for their D-pad and OK.
+        /// </summary>
+        private bool IsGamepad(InputDevice theDevice)
+        {
+            if (theDevice == null)
+            {
+                return false;
+            }
+            InputSourceType aSources = theDevice.Sources;
+            bool aJoystick = (aSources & InputSourceType.Joystick) == InputSourceType.Joystick;
+            bool aGamepad = (aSources & InputSourceType.Gamepad) == InputSourceType.Gamepad;
+            if (mIsTv)
+            {
+                return (aJoystick || aGamepad) && theDevice.GetMotionRange(Axis.X, InputSourceType.Joystick) != null
+                    && theDevice.GetMotionRange(Axis.Y, InputSourceType.Joystick) != null;
+            }
+            return aJoystick || aGamepad;
+        }
+
+        private void NotePad(InputDevice theDevice)
+        {
+            if (theDevice == null || theDevice.Id == mLastPadId)
+            {
+                return;
+            }
+            mLastPadId = theDevice.Id;
+            mLastPad = new PadIdentity.PadInfo { mName = theDevice.Name, mVendor = theDevice.VendorId, mProduct = theDevice.ProductId };
+        }
+
+        /// <summary>
+        /// Port addition (Android TV / Google TV): a remote's arrows, OK (D-pad centre or Enter), CH+ and CH- go to the
+        /// game as the remote (TvRemote), not as keys; Back stays the back button and Menu the TV's. A remote is a key device that isn't a
+        /// gamepad. On a TV that's all of them: HDMI-CEC remotes come through the virtual keyboard, which calls itself
+        /// a typing one. Elsewhere a typing keyboard's arrows stay keys, as on a PC.
+        /// </summary>
+        private TvRemote.Key? RemoteKey(KeyEvent theEvent)
+        {
+            InputDevice aDevice = theEvent.Device;
+            if (IsGamepad(aDevice) || (!mIsTv && aDevice != null && aDevice.KeyboardType == InputKeyboardType.Alphabetic))
+            {
+                return null;
+            }
+            switch (theEvent.KeyCode)
+            {
+                case Keycode.DpadUp: return TvRemote.Key.Up;
+                case Keycode.DpadDown: return TvRemote.Key.Down;
+                case Keycode.DpadLeft: return TvRemote.Key.Left;
+                case Keycode.DpadRight: return TvRemote.Key.Right;
+                case Keycode.DpadCenter:
+                case Keycode.Enter:
+                case Keycode.NumpadEnter: return TvRemote.Key.Ok;
+                case Keycode.ChannelUp: return TvRemote.Key.ChUp;
+                case Keycode.ChannelDown: return TvRemote.Key.ChDown;
+            }
+            return null;
+        }
+
+        public override bool DispatchKeyEvent(KeyEvent e)
+        {
+            bool aGamepad = IsGamepad(e.Device);
+            TvRemote.Key? aRemote = aGamepad ? null : RemoteKey(e);
+            if (aGamepad)
+            {
+                NotePad(e.Device);
+            }
+            else if (aRemote is TvRemote.Key aKey)
+            {
+                if (e.Action == KeyEventActions.Down)
+                {
+                    TvRemote.Post(aKey, true, e.RepeatCount > 0);
+                }
+                else if (e.Action == KeyEventActions.Up)
+                {
+                    TvRemote.Post(aKey, false);
+                }
+                return true;
+            }
+            return base.DispatchKeyEvent(e);
+        }
+
+        public override bool DispatchGenericMotionEvent(MotionEvent e)
+        {
+            if (IsGamepad(e.Device) && (e.Source & InputSourceType.Joystick) == InputSourceType.Joystick)
+            {
+                NotePad(e.Device);
+            }
+            return base.DispatchGenericMotionEvent(e);
+        }
+
 #pragma warning disable CA1422, CS0672
         public override void OnBackPressed()
         {
@@ -170,6 +375,8 @@ namespace Peggle.Android
             if (hasFocus)
             {
                 HideSystemUi();
+                // Pointer capture ends with the window's focus; take it again.
+                mPadExtras?.UpdateCapture();
             }
         }
 

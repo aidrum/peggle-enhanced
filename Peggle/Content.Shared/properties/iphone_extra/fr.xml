@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/build_console_languages.py: iPhone strings the HD table lacks -->
+<Properties>
+  <String id="183">La valeur des taquets augmente à chaque taquet orange éliminé. Le Fiévromètre situé sur la droite indique le multiplicateur de score obtenu.</String>
+  <String id="202">Touche l&apos;icône Caméra située en bas à droite de l&apos;écran pour revoir ton dernier coup.</String>
+  <String id="209">Un mode pour gauchers et un mode pour daltoniens sont disponibles à partir du menu Options. &nbsp;</String>
+  <String id="705">Score pro : %S</String>
+  <String id="759">Tu peux sauvegarder tes meilleurs coups en utilisant l'icône ^00FF00^Caméra^oldclr^ en bas à droite de l'écran. Tu peux alors le revoir ici ou le partager avec un ami !</String>
+  <String id="760">Tu peux sauvegarder tes meilleurs coups en utilisant l'icône ^00FF00^Caméra^oldclr^ en bas à droite de l'écran. Tu peux alors le revoir ici ou le partager avec un ami !&cr;&cr;Tu n&apos;as enregistré aucun ralenti. Enregistre-les pendant que tu joues !</String>
+  <String id="1021">Tu n&apos;as pas réussi à battre le score de l&apos;ordinateur.&nbsp;</String>
+</Properties>

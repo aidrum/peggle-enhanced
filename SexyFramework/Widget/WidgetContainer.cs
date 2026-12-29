@@ -20,25 +20,31 @@ namespace Sexy
                 }
                 if ((num & 16) != 0 && value.mVisible)
                 {
+                    // Port addition: a zoomed top-level widget (Widget.GetScreenZoom) is hit where it's shown.
+                    int vx = x, vy = y;
+                    if (this is WidgetManager)
+                    {
+                        WidgetManager.ToZoomSpace(value, ref vx, ref vy);
+                    }
                     bool flag2;
-                    Widget widgetAtHelper = value.GetWidgetAtHelper(x - value.mX, y - value.mY, num, out flag2, out theWidgetX, out theWidgetY);
+                    Widget widgetAtHelper = value.GetWidgetAtHelper(vx - value.mX, vy - value.mY, num, out flag2, out theWidgetX, out theWidgetY);
                     if (widgetAtHelper != null || flag2)
                     {
                         found = true;
                         return widgetAtHelper;
                     }
-                    if (value.mMouseVisible && (value.GetInsetRect().Contains(x, y) || value.FullRect.Contains(x, y)))
+                    if (value.mMouseVisible && (value.GetInsetRect().Contains(vx, vy) || value.FullRect.Contains(vx, vy)))
                     {
                         found = true;
-                        if (value.IsPointVisible(x - value.mX, y - value.mY))
+                        if (value.IsPointVisible(vx - value.mX, vy - value.mY))
                         {
                             //if (theWidgetX != 0)
                             //{ //修复首次按下鼠标时坐标为(0, 0)的问题
-                            theWidgetX = x - value.mX;
+                            theWidgetX = vx - value.mX;
                             //}
                             //if (theWidgetY != 0)
                             //{
-                            theWidgetY = y - value.mY;
+                            theWidgetY = vy - value.mY;
                             //}
                             return value;
                         }

@@ -26,7 +26,7 @@ namespace Sexy
     /// high score table, and the follow-up buttons. The Nights trial / store branches are stripped
     /// (the full game is always owned in this port).
     /// </summary>
-    public class EndLevelDialog : ThunderDialog, INavHandler
+    public partial class EndLevelDialog : ThunderDialog, INavHandler
     {
         public const int MODE_LEVEL_COMPLETE = 0;
 
@@ -184,6 +184,9 @@ namespace Sexy
             mContentHeight = -1;
             mGrabTrophy = false;
             mTrophyWon = false;
+#if PEGGLE_CONSOLE
+            CreateConsole();
+#endif
         }
 
         public override void Dispose()
@@ -444,9 +447,21 @@ namespace Sexy
             {
                 mDialogHeader = Loc("Results");
             }
+            if (LanDuel.Active)
+            {
+                // A LAN duel: back to the lobby (where the level, the characters and a rematch are set), or quit it.
+                mShowExtraButton = false;
+                mNoButton.SetVisible(true);
+                mNoButton.mLabel = Loc("Back to Lobby");
+                mYesButton.SetVisible(true);
+                mYesButton.mLabel = Loc("Quit");
+            }
             mShowNoButton = mNoButton.mVisible;
             mShowYesButton = mYesButton.mVisible;
             mExtraButton.SetVisible(mShowExtraButton);
+#if PEGGLE_CONSOLE
+            InitConsole();
+#endif
             mContentHeight = GetContentHeight();
             mScrollWidget.ScrollToMin(false);
         }
@@ -586,6 +601,9 @@ namespace Sexy
         /// <summary>Measures the content by drawing it into a fully clipped context.</summary>
         public int GetContentHeight()
         {
+#if PEGGLE_CONSOLE
+            return GetConsoleContentHeight();
+#endif
             Graphics g = Graphics.GetNew();
             int anOldCnt = mUpdateCnt;
             mUpdateCnt = 0xffff;
@@ -605,6 +623,10 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
             int aButtonW = END_LEVEL_BUTTON_W;
             if (mNoButton != null && !mNoButton.mVisible)
             {
@@ -654,6 +676,10 @@ namespace Sexy
 
         public void DrawContents(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsoleFittedContents(g);
+            return;
+#endif
             mDrawY = 0;
             if (!mShowAdventureWin)
             {
@@ -715,7 +741,11 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            return GetConsoleHeight();
+#else
             return SCREEN_HEIGHT;
+#endif
         }
 
         public override void SetVisible(bool isVisible)
@@ -733,6 +763,9 @@ namespace Sexy
             {
                 mNoButton.SetVisible(isVisible);
             }
+#if PEGGLE_CONSOLE
+            mExtraButton.SetVisible(isVisible && mShowExtraButton);
+#endif
         }
 
         public override void ButtonDepress(int theId)
@@ -745,6 +778,11 @@ namespace Sexy
                 }
             }
             ThunderballApp anApp = mBoard.mApp;
+            if (LanDuel.Active && (theId == 1000 || theId == 1001 || theId == 0 || theId == 1))
+            {
+                LanDuel.FinishDuel(theId == 1000);
+                return;
+            }
             if (theId != 2)
             {
                 anApp.StopMusic();
@@ -1049,6 +1087,9 @@ namespace Sexy
                 UpdateStats();
                 mUpdateCnt++;
             }
+#if PEGGLE_CONSOLE
+            UpdateLiveDuel();
+#endif
             if (mScores != null)
             {
                 MarkDirty();
@@ -1478,6 +1519,9 @@ namespace Sexy
         /// <summary>While docked at the top, redraws the launcher and frame over the panel so they stay in front.</summary>
         public override void DrawOverlay(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            return;
+#endif
             if (mY != 0)
             {
                 return;
@@ -1494,7 +1538,11 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+#else
             DeferOverlay(0);
+#endif
         }
 
         public override void MouseMove(int x, int y)
@@ -1514,13 +1562,26 @@ namespace Sexy
         /// </summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
+#if PEGGLE_CONSOLE
+            // The online duel's footer: A Ready (back to the lobby), B Quit.
+            if (mLiveDuel && (theAction == NavAction.Confirm || theAction == NavAction.Back))
+            {
+                if (theAction == NavAction.Confirm) ConsoleUISounds.Play("options_confirmed");
+                ButtonDepress(theAction == NavAction.Confirm ? 1001 : 1000);
+                return true;
+            }
+#endif
             return theAction == NavAction.Back;
         }
 
         /// <summary>Port addition (menu navigation): the No button (Continue, Next Level, Retry...) is selected first.</summary>
         NavTarget INavHandler.NavDefault()
         {
+#if PEGGLE_CONSOLE
+            return new NavTarget(mShowNoButton ? mNoButton : mYesButton);
+#else
             return new NavTarget(mNoButton);
+#endif
         }
     }
 }

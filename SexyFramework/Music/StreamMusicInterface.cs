@@ -21,6 +21,31 @@ namespace Sexy
 
         private readonly Dictionary<int, object> mSongs = new Dictionary<int, object>();
 
+        /// <summary>Port addition: the order a tracker song starts at (songs sharing a module each have their own).</summary>
+        private readonly Dictionary<int, int> mStartOrders = new Dictionary<int, int>();
+
+        /// <summary>Port addition: a tracker song's gain (1/100 dB; songs sharing a module each have their own).</summary>
+        private readonly Dictionary<int, int> mGains = new Dictionary<int, int>();
+
+#if PEGGLE_CONSOLE
+        private readonly Dictionary<int, float> mSongGains = new Dictionary<int, float>();
+
+        public override void SetSongGain(int theSongId, float theGain)
+        {
+            mSongGains[theSongId] = Math.Clamp(theGain, 0f, 1f);
+            if (mCurrent == theSongId) ApplyVolume();
+        }
+#endif
+
+        private void ApplyVolume()
+        {
+            double gain = 1;
+#if PEGGLE_CONSOLE
+            if (mSongGains.TryGetValue(mCurrent, out float songGain)) gain = songGain;
+#endif
+            mPlayer.SetVolume((float)Math.Clamp(mQueueVolume * gain, 0.0, 1.0));
+        }
+
         private bool mEnabled;
 
         private int mCurrent = -1;
@@ -70,7 +95,53 @@ namespace Sexy
                 return false;
             }
             mPaths[theSongId] = full;
+            mStartOrders.Remove(theSongId);
             return true;
+        }
+
+        public override bool LoadMusic(int theSongId, string theFileName, int theStartOrder, int theGainMillibel = 0)
+        {
+            if (!LoadMusic(theSongId, theFileName))
+            {
+                return false;
+            }
+            mStartOrders[theSongId] = theStartOrder;
+            mGains[theSongId] = theGainMillibel;
+            return true;
+        }
+
+        public override void QueueMusicOrder(int theSongId, int theOrder, int theBoundaryRows)
+        {
+            if (mEnabled && mCurrent == theSongId)
+            {
+                mPlayer.QueueOrderJump(theOrder, theBoundaryRows);
+            }
+        }
+
+        /// <summary>Port addition: another song's open track for the same file (songs sharing a tracker module share it).</summary>
+        private object FindOpenTrack(string thePath)
+        {
+            foreach (KeyValuePair<int, object> aSong in mSongs)
+            {
+                if (aSong.Value != null && mPaths.TryGetValue(aSong.Key, out string aPath) && aPath == thePath)
+                {
+                    return aSong.Value;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Port addition: whether a song other than theSongId still uses theTrack.</summary>
+        private bool IsTrackShared(int theSongId, object theTrack)
+        {
+            foreach (KeyValuePair<int, object> aSong in mSongs)
+            {
+                if (aSong.Key != theSongId && aSong.Value == theTrack)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private object GetSong(int theSongId)
@@ -85,7 +156,7 @@ namespace Sexy
             }
             try
             {
-                song = mPlayer.Open(path);
+                song = FindOpenTrack(path) ?? mPlayer.Open(path);
             }
             catch (Exception e)
             {
@@ -161,7 +232,7 @@ namespace Sexy
             mQueueVolume = theVolume;
             if (mCurrent != -1)
             {
-                mPlayer.SetVolume((float)Math.Clamp(mQueueVolume, 0.0, 1.0));
+                ApplyVolume();
             }
         }
 
@@ -191,8 +262,20 @@ namespace Sexy
             }
             mCurrent = theSongId;
             mCurrentLoop = loop;
-            mPlayer.SetVolume((float)Math.Clamp(mQueueVolume, 0.0, 1.0));
-            mPlayer.Play(song, loop);
+            ApplyVolume();
+            if (mGains.TryGetValue(theSongId, out int aGain))
+            {
+                mPlayer.SetTrackGain(song, aGain);
+            }
+            try
+            {
+                mPlayer.Play(song, loop, mStartOrders.TryGetValue(theSongId, out int anOrder) ? anOrder : -1);
+            }
+            catch (Exception e)
+            {
+                mSongs[theSongId] = null;
+                Debug.Log(DebugType.Warn, "Music playback failed: " + mPaths[theSongId] + " " + e.Message);
+            }
         }
 
         private void Stop()
@@ -242,7 +325,7 @@ namespace Sexy
                 {
                     Stop();
                 }
-                if (song != null)
+                if (song != null && !IsTrackShared(theSongId, song))
                 {
                     mPlayer.Close(song);
                 }
@@ -253,9 +336,10 @@ namespace Sexy
         public override void UnloadAllMusic()
         {
             Stop();
+            HashSet<object> aClosed = new HashSet<object>();
             foreach (object song in mSongs.Values)
             {
-                if (song != null)
+                if (song != null && aClosed.Add(song))
                 {
                     mPlayer.Close(song);
                 }
@@ -266,6 +350,12 @@ namespace Sexy
         public override bool IsPlaying(int theSongId)
         {
             return mCurrent != -1 && mCurrent == theSongId;
+        }
+
+        public override bool HasMusicFailed(int theSongId)
+        {
+            // An unopened song is still pending; a cached null means Open failed.
+            return mSongs.TryGetValue(theSongId, out object song) && (song == null || mPlayer.HasFailed(song));
         }
 
         public override void SetVolume(float theVolume)

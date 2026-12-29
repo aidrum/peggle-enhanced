@@ -7,7 +7,7 @@ namespace Sexy
     /// The How to Play screen (Sexy::HelpScreen, id 42): a full-screen dialog with a page title,
     /// the scrolling HelpWidget, Previous/Next arrow buttons and OK.
     /// </summary>
-    public class HelpScreen : ThunderDialog, INavHandler
+    public partial class HelpScreen : ThunderDialog, INavHandler
     {
         public ThunderballApp mApp;                               // 0x128
 
@@ -30,9 +30,17 @@ namespace Sexy
             mFromBoard = fromBoard;
             mAutoSizeYesButton = true;
             mYesButton.mLabel = SexyAppBase.Loc("OK");
+#if PEGGLE_CONSOLE
+            mNextButton = BigMenuButton.MakeDialogButton(2, this, "Next");
+#else
             mNextButton = SexyUtil.MakeButton(2, this, SexyAppBase.Loc("Next"), Res.IMAGE_DLG_RIGHT_ARROW_BUTTON);
+#endif
             AddWidget(mNextButton);
+#if PEGGLE_CONSOLE
+            mPrevButton = BigMenuButton.MakeDialogButton(1, this, "Previous");
+#else
             mPrevButton = SexyUtil.MakeButton(1, this, SexyAppBase.Loc("Previous"), Res.IMAGE_DLG_LEFT_ARROW_BUTTON);
+#endif
             AddWidget(mPrevButton);
             mHelpWidget = new HelpWidget(theApp);
             mScrollWidget = new ThunderScrollWidget();
@@ -40,6 +48,9 @@ namespace Sexy
             mScrollWidget.AddWidget(mHelpWidget);
             AddWidget(mScrollWidget);
             mHelpWidget.SetCurPage(1);
+#if PEGGLE_CONSOLE
+            InitConsole();
+#endif
             UpdateButtons();
         }
 
@@ -47,17 +58,30 @@ namespace Sexy
         {
             mApp.mResourceManager.DeleteResources("Help");
             RemoveAllWidgets(true, false);
+#if PEGGLE_CONSOLE
+            // Manager-level siblings on Console (InitConsole), not children.
+            mPrevButton.Dispose();
+            mNextButton.Dispose();
+#endif
             base.Dispose();
         }
 
         public void UpdateButtons()
         {
+#if PEGGLE_CONSOLE
+            mNextButton.mVisible = mPrevButton.mVisible = true;
+            return;
+#endif
             mNextButton.mVisible = mHelpWidget.mCurPage != 13;
             mPrevButton.mVisible = mHelpWidget.mCurPage != 1;
         }
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
 #if PEGGLE_IPHONE
             // A plain full-size dialog box (no ThunderDialog header); "How to Play" is drawn below.
             // Port addition (ultrawide): the fill and frame reach the window's edges.
@@ -103,6 +127,10 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
             if (SCROLL_INSET == -1)
             {
                 SCROLL_INSET = HELPSCREEN_SCROLL_INSET_W;
@@ -137,6 +165,15 @@ namespace Sexy
 
         public override void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            if (theId == 1 || theId == 2)
+            {
+                mHelpWidget.SetCurPage((mHelpWidget.mCurPage + (theId == 2 ? 1 : 12) - 1) % 13 + 1);
+                ResizeConsole();
+                mScrollWidget.ScrollToMin(false);
+                return;
+            }
+#endif
             if (theId == 2 || theId == 1)
             {
                 int aPage = mHelpWidget.mCurPage + (theId == 2 ? 1 : -1);
@@ -154,16 +191,27 @@ namespace Sexy
 
         // ---------------------------------------------------------------- port addition: menu navigation
 
-        /// <summary>Port addition (menu navigation): LB/RB (Q/E) are Previous and Next.</summary>
+        /// <summary>Port addition (all editions): D-pad Left/Right changes Help pages.</summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
-            if (theAction == NavAction.PageLeft || theAction == NavAction.PageRight)
+#if PEGGLE_CONSOLE
+            if (theAction == NavAction.Back || theAction == NavAction.Confirm)
             {
-                ThunderButton aButton = theAction == NavAction.PageLeft ? mPrevButton : mNextButton;
-                if (MenuNav.IsTarget(aButton))
+                ButtonDepress(1000);
+                return true;
+            }
+#endif
+            if (theAction == NavAction.Left || theAction == NavAction.Right)
+            {
+                ThunderButton aButton = theAction == NavAction.Left ? mPrevButton : mNextButton;
+#if PEGGLE_CONSOLE
+                ButtonDepress(aButton.mId);
+#else
+                if (aButton.mVisible && !aButton.mDisabled)
                 {
-                    MenuNav.Activate(aButton);
+                    ButtonDepress(aButton.mId);
                 }
+#endif
                 return true;
             }
             return false;
@@ -175,7 +223,7 @@ namespace Sexy
     /// on the replay page) framed icons from IMAGE_HELP_ICONS with their explanations; the Game
     /// Modes page shows pre-rendered mode buttons instead, and pages 9-13 list style shots.
     /// </summary>
-    public class HelpWidget : Widget
+    public partial class HelpWidget : Widget
     {
         public int mCurPage;                                      // 0x78
 
@@ -187,6 +235,9 @@ namespace Sexy
         {
             mApp = theApp;
             mCurPage = -1;
+#if PEGGLE_CONSOLE
+            return;
+#endif
             string[] aLabels =
             {
                 SexyAppBase.Loc("ADVENTURE"), SexyAppBase.Loc("QUICK PLAY"), SexyAppBase.Loc("DUEL"), SexyAppBase.Loc("CHALLENGE")
@@ -253,7 +304,11 @@ namespace Sexy
         {
             switch (thePage)
             {
-            case 1: return SexyAppBase.Loc("Touch where you want the ball to go. The Launcher will automatically aim so that the ball heads to that point.");
+            case 1: return InputText.Plain(InputText.Pick(
+                SexyAppBase.Loc("Touch where you want the ball to go. The Launcher will automatically aim so that the ball heads to that point."),
+                SexyAppBase.Loc("Click where you want the ball to go. The Launcher will automatically aim so that the ball heads to that point."),
+                SexyAppBase.Loc("Point the mouse where you want the ball to go. The Launcher will automatically aim so that the ball heads to that point."),
+                SexyAppBase.Loc("Aim the Launcher with the Left Stick. Hold {TriggerL1} or {TriggerR1} to aim slowly.")));
             case 2: return SexyAppBase.Loc("There are four types of pegs in Peggle.");
             case 3: return SexyAppBase.Loc("The number of points you get for a shot is the total value of all of the pegs multiplied by the number of pegs you hit.");
             case 4: return SexyAppBase.Loc("There are a few different ways to get a Free Ball.");
@@ -273,6 +328,9 @@ namespace Sexy
         /// <summary>Height of the word-wrapped summary text plus one line: where the icon rows start.</summary>
         public static int GetSummaryHeight(int thePage)
         {
+#if PEGGLE_CONSOLE
+            return 60;
+#endif
             Graphics g = Graphics.GetNew();
             g.SetFont(Res.FONT_PLAINOUTLINE);
             int aMaxWidth = 0;
@@ -283,6 +341,10 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            DrawConsoleScaled(g);
+            return;
+#endif
             switch (mCurPage)
             {
             case 1: DrawPage1(g); break;
@@ -358,10 +420,27 @@ namespace Sexy
         public void DrawPage1(Graphics g)
         {
             DrawSummaryText(g, GetSummaryText(1));
-            DrawPanelRect2(g, 0, 1, L("\nTouch the fire button to fire the ball. The ball will head right to where you last aimed."));
-            DrawPanelRect2(g, 1, 1, L("Touch the fast forward button to speed up time. This is helpful when waiting for moving objects."));
-            DrawPanelRect2(g, 2, 1, L("You can also aim using the new scroll wheel on the side of the screen."));
-            DrawPanelRect2(g, 3, 1, L("Need more control?  Double-tap the screen to enable Peggle Zoom for precision aiming."));
+            // Port: worded for the input in use (touch, the mouse on the on-screen controls, PC Controls, a pad).
+            DrawPanelRect2(g, 0, 1, InputText.Plain(InputText.Pick(
+                L("\nTouch the fire button to fire the ball. The ball will head right to where you last aimed."),
+                L("\nClick the fire button to fire the ball. The ball will head right to where you last aimed."),
+                L("\nClick the board to fire the ball. The ball will head right to where you last aimed."),
+                L("\nPress {Cross} to fire the ball. The ball will head right to where you last aimed."))));
+            DrawPanelRect2(g, 1, 1, InputText.Plain(InputText.Pick(
+                L("Touch the fast forward button to speed up time. This is helpful when waiting for moving objects."),
+                L("Click the fast forward button to speed up time. This is helpful when waiting for moving objects."),
+                L("Hold the right mouse button to speed up time. This is helpful when waiting for moving objects."),
+                L("Hold {Square} to speed up time. This is helpful when waiting for moving objects."))));
+            DrawPanelRect2(g, 2, 1, InputText.Plain(InputText.Pick(
+                L("You can also aim using the new scroll wheel on the side of the screen."),
+                L("You can also aim using the new scroll wheel on the side of the screen."),
+                L("You can also fine-tune your aim with the mouse wheel or the Left and Right arrow keys."),
+                L("You can also fine-tune your aim with {TriggerL1}, {TriggerR1} or the D-pad."))));
+            DrawPanelRect2(g, 3, 1, InputText.Plain(InputText.Pick(
+                L("Need more control?  Double-tap the screen to enable Peggle Zoom for precision aiming."),
+                L("Need more control?  Double-click the screen to enable Peggle Zoom for precision aiming."),
+                L("Need more control?  Middle-click to enable Peggle Zoom for precision aiming."),
+                L("Need more control?  Press {Back} to enable Peggle Zoom for precision aiming."))));
         }
 
         public void DrawPage2(Graphics g)
@@ -412,7 +491,10 @@ namespace Sexy
         public void DrawPage7(Graphics g)
         {
             DrawSummaryText(g, GetSummaryText(7));
-            DrawPanelRect2(g, 0, 7, L("Touch the Camera icon on the bottom right of the screen to see a replay of the last shot."));
+            DrawPanelRect2(g, 0, 7, InputText.Plain(InputText.Pick(
+                L("Touch the Camera icon on the bottom right of the screen to see a replay of the last shot."),
+                L("Click the Camera icon on the bottom right of the screen to see a replay of the last shot."),
+                L("Press {Triangle} to see a replay of the last shot."))));
 #if PEGGLE_IPHONE
             DrawPanelRect2(g, 1, 7, L("Hold down the fast forward button to activate fast forward during replays."));
 #endif
@@ -475,6 +557,12 @@ namespace Sexy
 
         public static void DrawSummaryText(Graphics g, string theText)
         {
+#if PEGGLE_CONSOLE
+            g.SetFont(Res.FONT_PLAINOUTLINE);
+            g.SetColor(SexyUtil.MakeColor(0xffffaa));
+            g.WriteWordWrapped(new TRect(110, 0, 580, 48), theText, -1, 0);
+            return;
+#endif
             TRect aRect = new TRect(HELPSCREEN_SUMMARY_TEXT_X, 0, DIALOG_HELP_SUMMARY_RECT_WIDTH, 0);
             g.SetFont(Res.FONT_PLAINOUTLINE);
             g.SetColor(SexyUtil.MakeColor(0xffffaa));
@@ -483,6 +571,10 @@ namespace Sexy
 
         public static void DrawStyleShotText(Graphics g, int theIndex, int thePage, string theName, string thePoints, string theText)
         {
+#if PEGGLE_CONSOLE
+            DrawConsoleStyleShot(g, theIndex, thePage, theName, thePoints, theText);
+            return;
+#endif
             TRect aRect = GetPanelRect2(theIndex, thePage, true);
             g.SetFont(Res.FONT_PLAINOUTLINE);
             g.SetColor(SexyUtil.MakeColor(0xffffaa));
@@ -496,6 +588,9 @@ namespace Sexy
 
         public static TRect GetPanelRect2(int theIndex, int thePage, bool isStyleShot)
         {
+#if PEGGLE_CONSOLE
+            return new TRect(172, 60 + 90 * theIndex, 500, 70);
+#endif
             int aHeight = HELPSCREEN_ICON_H + (isStyleShot ? HELPSCREEN_ICON_STYLSHOT_EXTRA_H : 0);
             return new TRect(HELPSCREEN_PANEL_RECT_X, (HELPSCREEN_ICON_SPACING_W + aHeight) * theIndex + GetSummaryHeight(thePage),
                 HELPSCREEN_PANEL_RECT_W, aHeight);

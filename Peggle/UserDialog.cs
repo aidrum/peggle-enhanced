@@ -7,7 +7,7 @@ namespace Sexy
     /// "Who are you?" profile picker (Sexy::UserDialog): a scrolling list of player names with
     /// Rename / Delete / Create New User buttons and OK/Cancel.
     /// </summary>
-    public class UserDialog : ThunderDialog, ListListener
+    public partial class UserDialog : ThunderDialog, ListListener
     {
         public ThunderballApp mApp;                               // 0x12c
 
@@ -31,9 +31,16 @@ namespace Sexy
             mHasCreateLine = false;
             mUserList = SexyUtil.MakeListWidget(0, this);
             mUserList.mJustify = ThunderListWidget.JUSTIFY_CENTER;
+#if PEGGLE_CONSOLE
+            // The console dialog buttons, as OK and Cancel (their highlight glow and pulse).
+            mRenameButton = BigMenuButton.MakeDialogButton(0, this, "Rename");
+            mDeleteButton = BigMenuButton.MakeDialogButton(1, this, "Delete");
+            mCreateButton = BigMenuButton.MakeDialogButton(2, this, "Create New User");
+#else
             mRenameButton = SexyUtil.MakeButton(0, this, SexyAppBase.Loc("Rename"));
             mDeleteButton = SexyUtil.MakeButton(1, this, SexyAppBase.Loc("Delete"));
             mCreateButton = SexyUtil.MakeButton(2, this, SexyAppBase.Loc("Create New User"));
+#endif
             mYesButton.mLabel = SexyAppBase.Loc("OK");
             mNoButton.mLabel = SexyAppBase.Loc("Cancel");
             if (mHasCreateLine)
@@ -58,6 +65,9 @@ namespace Sexy
             AddWidget(mRenameButton);
             AddWidget(mDeleteButton);
             AddWidget(mCreateButton);
+#if PEGGLE_CONSOLE
+            InitConsole();
+#endif
         }
 
         public override void Dispose()
@@ -69,6 +79,10 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            ResizeConsole();
+            return;
+#endif
             int listWidth = USER_DIALOG_W;
             int btnWidth = USER_DIALOG_BTN_W;
             int btnX = USER_DIALOG_BTN_X;
@@ -87,7 +101,11 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            return 580;
+#else
             return SCREEN_HEIGHT;
+#endif
         }
 
         public override void AddedToManager(WidgetManager theWidgetManager)
@@ -142,6 +160,10 @@ namespace Sexy
         public override void Draw(Graphics g)
         {
             base.Draw(g);
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#endif
             TRect box = mScrollWidget.GetRect();
             box.Inflate(6, 6);
             g.SetColorizeImages(true);

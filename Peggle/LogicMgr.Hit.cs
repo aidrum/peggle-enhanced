@@ -45,11 +45,20 @@ namespace Sexy
                 return;
             }
             theBall.mImpactSpeed = 0;
+            // Port addition: a DualShock 4 / DualSense's light bar flashes the colour of the peg hit (in a LAN duel,
+            // only on the shooter's own pad).
+            if (!LanDuel.IsRemoteShot(this))
+            PadExtras.FlashLightBar(aPeg.mType == PegType.PEG_GOAL ? 0xff6000 : aPeg.mType == PegType.PEG_SCORE ? 0xb020ff
+                : aPeg.mType == PegType.PEG_POWERUP ? 0x20ff20 : 0x0050ff);
             if (theBall.mFireball && !theBall.mIsHatBall)
             {
                 thePeg.SetActive(false);
             }
             mInt17c++;
+            // PS3 PeggleParty vf85: each hit peg goes to the player's pod (the purple and green ones flash it), the
+            // powers' (Flower Power, Space Blast) and extra balls' too.
+            mPodPegHits.Add((byte)aPeg.mType);
+            LanParty.PodPegHit(this, aPeg.mType);
             if (!byPowerup)
             {
                 if (theBall.mId == 0)
@@ -163,13 +172,13 @@ namespace Sexy
                 {
                     DoStyleShot(theBall, 3);
                 }
-                if (mGoalPegs.Count == 0xf || mGoalPegs.Count == 5)
+                if ((mGoalPegs.Count == 0xf || mGoalPegs.Count == 5) && !mBoard.IsMirror)
                 {
                     mBoard.mApp.SetMusicSpeed(0.0f);
                 }
                 int aPrevIntensity = mInt174;
                 mInt174 = CalcMusicIntensity(mGoalPegs.Count);
-                if (aPrevIntensity < mInt174)
+                if (aPrevIntensity < mInt174 && !mBoard.IsMirror)
                 {
                     mBoard.mApp.SetMusicIntensityIncreasePending(mInt174);
                 }

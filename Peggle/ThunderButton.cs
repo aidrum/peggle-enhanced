@@ -8,7 +8,7 @@ namespace Sexy
     /// colour set, click sound, blinking/pulsing highlight, fade alpha, and an optional caption
     /// drawn over the coloured main-menu buttons.
     /// </summary>
-    public class ThunderButton : DialogButton
+    public partial class ThunderButton : DialogButton
     {
         public int mClickSound;                                   // 0x10c
 
@@ -127,6 +127,10 @@ namespace Sexy
 
         public override void MouseEnter()
         {
+#if PEGGLE_CONSOLE
+            if (mDraw) ConsoleUISounds.Select(this, this is BigMenuButton big && !big.mDialogStyle,
+                this is BigMenuButton menu && !menu.mDialogStyle ? menu.mSelectionPitch : null, !MenuNav.Active);
+#endif
         }
 
         public override void MouseDown(int x, int y, int theClickCount)
@@ -147,6 +151,11 @@ namespace Sexy
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            if (MenuNav.IsHighlighted(this) && mDraw)
+                ConsoleUISounds.Select(this, this is BigMenuButton big && !big.mDialogStyle,
+                    this is BigMenuButton menu && !menu.mDialogStyle ? menu.mSelectionPitch : null);
+#endif
             if (mBlinkCount != 0)
             {
                 mBlinkCount--;
@@ -168,8 +177,25 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (DrawConsoleOutlined(g) || DrawConsoleDialogButton(g))
+            {
+                return;
+            }
+#endif
             TRect anOverRect = mOverRect;
             double anOverAlpha = mOverAlpha;
+#if PEGGLE_CONSOLE
+            bool oldOver = mIsOver, oldDown = mIsDown;
+            int oldTextY = mTextOffsetY;
+            if (MenuNav.Active) mIsOver = false;
+            mIsOver |= MenuNav.IsHighlighted(this) || MenuNav.IsPressing(this);
+            mIsDown |= MenuNav.IsPressing(this);
+            if (MenuNav.IsHighlighted(this)) mOverAlpha = 1;
+            if (mFont != null)
+                mTextOffsetY += ConsoleTextLayout.CenteredBaseline(mFont, mHeight)
+                    - (mHeight + mFont.GetAscent() - mFont.GetAscentPadding() - mFont.GetAscent() / 6 - 1) / 2;
+#endif
             if (mOverRect.Equals(mNormalRect))
             {
                 if (mHasOverlay && !Main.IsMobile && !mDownRect.Equals(mNormalRect) && mDownRect.mWidth > 0 && mDownRect.mHeight > 0)
@@ -189,6 +215,11 @@ namespace Sexy
             {
                 mOverRect = anOverRect;
                 mOverAlpha = anOverAlpha;
+#if PEGGLE_CONSOLE
+                mIsOver = oldOver;
+                mIsDown = oldDown;
+                mTextOffsetY = oldTextY;
+#endif
             }
         }
 
@@ -267,6 +298,7 @@ namespace Sexy
                 mIsOver = wasOver;
                 mOverAlpha = overAlpha;
             }
+#if !PEGGLE_CONSOLE
             // Port addition (menu navigation): the selected button is drawn again, added on, pulsing.
             if (MenuNav.IsHighlighted(this) && !(mIsDown && mIsOver))
             {
@@ -283,6 +315,7 @@ namespace Sexy
                 g.SetColorizeImages(true);
                 g.SetColor(new Color(255, 255, 255, (int)(mFadeAlpha * 255.0f)));
             }
+#endif
             if (mHasOverlay && mFadeAlpha == 1.0f)
             {
                 g.SetScale(0.8f, 0.8f, mWidth / 2, mHeight / 2);
@@ -399,6 +432,10 @@ namespace Sexy
     /// <summary>Peggle's checkbox / radio button with a FONT_BUTTON caption (Sexy::ThunderCheckbox).</summary>
     public class ThunderCheckbox : Checkbox
     {
+#if PEGGLE_CONSOLE
+        internal bool mConsoleSwitch;
+        private float mConsoleHover, mConsoleClock;
+#endif
         public Font mFont;                                        // 0xdc
 
         public string mLabel = "";                                // 0xe0
@@ -462,6 +499,15 @@ namespace Sexy
 
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            if (mConsoleSwitch)
+            {
+                ConsoleSwitchRenderer.Draw(g, mWidth, mHeight, mLabel, mChecked,
+                    (!MenuNav.Active && mIsOver) || MenuNav.IsHighlighted(this), (mIsDown && mIsOver) || MenuNav.IsPressing(this), mFadeAlpha,
+                    mConsoleHover, mConsoleClock);
+                return;
+            }
+#endif
             if (mDrawScale == 1)
             {
                 DrawScaled(g, mWidth, mHeight);
@@ -484,6 +530,11 @@ namespace Sexy
 
         private void DrawScaled(Graphics g, int mWidth, int mHeight)
         {
+#if PEGGLE_CONSOLE
+            bool oldOver = mIsOver;
+            double oldAlpha = mOverAlpha;
+            if (MenuNav.Active) { mIsOver = MenuNav.IsHighlighted(this); mOverAlpha = mIsOver ? 1 : 0; }
+#endif
             TRect dest = new TRect(0, 0, mWidth, mHeight);
             if (mStyle == 1)
             {
@@ -516,43 +567,65 @@ namespace Sexy
             {
                 if (mIsOver && over.mHeight >= 1)
                 {
-                    g.DrawImageBox(over, dest, mUncheckedImage);
+                    DrawCheckboxBox(g, over, dest, mUncheckedImage);
                 }
                 else
                 {
-                    g.DrawImageBox(normal, dest, mUncheckedImage);
+                    DrawCheckboxBox(g, normal, dest, mUncheckedImage);
                 }
             }
             else
             {
                 if (mOverAlpha < 1.0)
                 {
-                    g.DrawImageBox(normal, dest, mUncheckedImage);
+                    DrawCheckboxBox(g, normal, dest, mUncheckedImage);
                 }
                 g.SetColor(new Color(255, 255, 255, (int)(mOverAlpha * 255.0 * mFadeAlpha)));
-                g.DrawImageBox(over, dest, mUncheckedImage);
+                DrawCheckboxBox(g, over, dest, mUncheckedImage);
             }
             // Port addition (menu navigation): the selected toggle glows like the buttons; its label stays as it is.
+#if !PEGGLE_CONSOLE
             if (MenuNav.IsHighlighted(this))
             {
                 int aGlow = (int)((0x38 + 0x48 * MenuNav.Pulse) * mFadeAlpha);
                 g.SetDrawMode(Graphics.DrawMode.DRAWMODE_ADDITIVE);
                 g.SetColor(SexyUtil.MakeColor((aGlow << 16) | (aGlow << 8) | aGlow, (int)(mFadeAlpha * 255.0f)));
-                g.DrawImageBox(mIsOver && over.mHeight >= 1 ? over : normal, dest, mUncheckedImage);
+                DrawCheckboxBox(g, mIsOver && over.mHeight >= 1 ? over : normal, dest, mUncheckedImage);
                 g.SetDrawMode(Graphics.DrawMode.DRAWMODE_NORMAL);
             }
+#endif
             g.SetColorizeImages(false);
             g.SetFont(mFont);
             int textWidth = g.GetFont().StringWidth(mLabel);
             int x = mStyle == 1 ? (mWidth - textWidth) / 2 + mTextOffsetX : THUNDER_BUTTON_POS_X + (mWidth - textWidth) / 2;
             int y = mFont.GetAscent() + (mHeight - mFont.GetHeight()) / 2 + mTextOffsetY;
+#if PEGGLE_CONSOLE
+            x = mStyle == 1 ? (mWidth - textWidth) / 2 + mTextOffsetX : 30 + (mWidth - 30 - textWidth) / 2 + mTextOffsetX;
+            y = ConsoleTextLayout.CenteredBaseline(mFont, mHeight) + mTextOffsetY;
+#endif
             g.SetColor(SexyUtil.MakeColor(0xffffff));
             g.DrawString(mLabel, x, y);
+#if PEGGLE_CONSOLE
+            mIsOver = oldOver;
+            mOverAlpha = oldAlpha;
+#endif
+        }
+
+        private static void DrawCheckboxBox(Graphics g, TRect theSource, TRect theDestination, Image theImage)
+        {
+#if PEGGLE_CONSOLE
+            BigMenuButton.DrawStretchedBox(g, theSource, theDestination, theImage);
+#else
+            g.DrawImageBox(theSource, theDestination, theImage);
+#endif
         }
 
         public override void MouseEnter()
         {
             base.MouseEnter();
+#if PEGGLE_CONSOLE
+            ConsoleUISounds.Select(this, pointerEnter: !MenuNav.Active);
+#endif
             if (mOverAlphaFadeInSpeed == 0.0 && mOverAlpha > 0.0)
             {
                 mOverAlpha = 0.0;
@@ -595,6 +668,12 @@ namespace Sexy
         public override void Update()
         {
             base.Update();
+#if PEGGLE_CONSOLE
+            if (MenuNav.IsHighlighted(this)) ConsoleUISounds.Select(this);
+            bool consoleOver = (!MenuNav.Active && mIsOver) || MenuNav.IsHighlighted(this);
+            mConsoleHover = consoleOver ? System.Math.Min(1, mConsoleHover + 0.1f) : System.Math.Max(0, mConsoleHover - 0.05f);
+            mConsoleClock += 0.3f;
+#endif
             if (!mIsDown && !mIsOver && mOverAlpha > 0.0)
             {
                 if (mOverAlphaSpeed > 0.0)

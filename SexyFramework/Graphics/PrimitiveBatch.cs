@@ -22,10 +22,10 @@ namespace Sexy
         public void SetupMatrices()
         {
             ScreenScales s = GlobalStaticVars.gSexyAppBase.mScreenScales;
-            float offsetX1 = (s.mTransX
-                * (float)Constants.BackBufferSize.X / device.PresentationParameters.BackBufferHeight);
-            float offsetY1 = (s.mTransY
-                * (float)Constants.BackBufferSize.Y / device.PresentationParameters.BackBufferWidth);
+            // The window's offset in game pixels. (It was scaled by the height for x and the width for y, which is
+            // the same only when the scale is the axis's fit: not for the Console's 4:3 floor in a taller window.)
+            float offsetX1 = s.mTransX / s.mScaleFactor;
+            float offsetY1 = s.mTransY / s.mScaleFactor;
             float offsetX2 = (device.PresentationParameters.BackBufferWidth / s.mScaleFactor) - Constants.BackBufferSize.Y
                 - offsetX1;
             float offsetY2 = (device.PresentationParameters.BackBufferHeight / s.mScaleFactor) - Constants.BackBufferSize.X
@@ -402,6 +402,7 @@ namespace Sexy
                 {
                     basicEffect.TextureEnabled = true;
                     basicEffect.Texture = texture.Texture;
+                    TextureTrace.Drawn(texture.Texture);
                 }
                 else
                 {

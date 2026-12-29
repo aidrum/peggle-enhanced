@@ -15,6 +15,10 @@ namespace Sexy
     /// screen has them) are this edition's art; the rest is the PC's (nights_loading,
     /// tools/build_wow_assets.py). Coordinates are the PC's 800x600, scaled by H / 600 and centred.
     /// RE notes: D:/peggle-re-nights (decomp, scripts); the WoW screen (WoWLoadingScreen) is based on this one.
+    /// Console (Nights menu theme): the scene fills the 1186x668 screen, spread like iPhone's (PCScene); the moon,
+    /// ball (the PC Nights one) and sun are PC-size art, the bar and "Press Start" plate the console loader's, and the
+    /// NightsPDLC menu art loads behind it on a thread (in place of the PS3 NightsLoader's wait after Start). The
+    /// updates follow the clock, so a slow frame can't put the intro behind its music.
     /// </summary>
     public class NightsLoadingScreen : LoadingScreen
     {
@@ -53,6 +57,7 @@ namespace Sexy
         private int mStateCounter;
 
         private int mStateDuration = 200;
+
 
         private float mPCDisplayPct;                              // 0xa4
 
@@ -96,10 +101,46 @@ namespace Sexy
         /// </summary>
         private const float SCENE_ZOOM = 1.045f;
 
+#if PEGGLE_CONSOLE
+        private static float S => Constants.ScreenHeight / 600.0f * SCENE_ZOOM;
+#else
         private static float S => H / 600.0f * SCENE_ZOOM;
+#endif
+
+        /// <summary>The zoom for this edition's images, which are at H / 600 scale (Console: PC size).</summary>
+        private static float ArtZoom => S * 600.0f / H;
+
+#if PEGGLE_CONSOLE
+        /// <summary>Loads the NightsPDLC images (ConsoleNightsLoader's) on a thread; null when they were loaded.</summary>
+        private System.Threading.Tasks.Task mConsoleNightsWarm;
+
+        private static Image MoonImage => ConsoleRes.GetImage("IMAGE_LOAD_NIGHTSLOGO_MOON");
+
+        /// <summary>The PC Nights ball (LogoBall, PC size; NightsPDLC_Loading, so the warm-up loads it).</summary>
+        private static Image BallImage => ConsoleRes.GetImage("IMAGE_LOAD_NIGHTS_BALL") ?? Res.IMAGE_LOAD_BALL;
+#else
+        private static Image MoonImage => Res.IMAGE_LOAD_NIGHTS_MOON;
+
+        private static Image BallImage => Res.IMAGE_LOAD_NIGHTS_BALL;
+#endif
 
         /// <summary>The x of the PC screen's left edge: the 800-wide scene is centred.</summary>
         private int OX => (mWidth - (int)(800 * S)) / 2;
+#if PEGGLE_CONSOLE
+
+        /// <summary>The bar's PC origin: the 800-wide PC space centred on the screen (the PS3 loader's 0xd0 isn't).</summary>
+        private static int BarOriginX => (Constants.ScreenWidth - 800) / 2;
+
+        /// <summary>The Play button moves with the bar, from the PS3 loader's spot to the centred bar's.</summary>
+        protected override void PlacePlayButton()
+        {
+            base.PlacePlayButton();
+            mPlayButton.Move(mPlayButton.mX + BarOriginX - Constants.CONSOLE_PC_ORIGIN_X, mPlayButton.mY);
+        }
+
+        /// <summary>When update 1 ran (the music's start), for keeping up with the clock.</summary>
+        private System.Diagnostics.Stopwatch mClock;
+#endif
 
         public NightsLoadingScreen(ThunderballApp theApp) : base(theApp)
         {
@@ -121,6 +162,22 @@ namespace Sexy
                 Res.IMAGE_LOAD_SUNHEAD = rm.LoadImage("IMAGE_LOAD_SUNHEAD");
                 mLoadedSunHead = true;
             }
+#if PEGGLE_CONSOLE
+            // The console bar, lights and plate go down by the Nights offset, off "Nights" (as HD's Nights bar).
+            mNightsMode = true;
+            PlacePlayButton();
+            if (!mApp.mConsoleNightsResourcesReady)
+            {
+                // (ConsoleRes is thread-safe; their textures go up on the game thread as the loading thread's do.)
+                mConsoleNightsWarm = System.Threading.Tasks.Task.Run(() =>
+                {
+                    foreach (string anId in ConsoleNightsLoader.GetUnloadedImages())
+                    {
+                        ConsoleRes.GetImage(anId);
+                    }
+                });
+            }
+#endif
         }
 
         public override void Dispose()
@@ -148,6 +205,10 @@ namespace Sexy
                 rm.DeleteImage("IMAGE_LOAD_SUNHEAD");
                 Res.IMAGE_LOAD_SUNHEAD = null;
             }
+#if PEGGLE_CONSOLE
+            // Console loaded the daytime Load group (base.Dispose frees it by this flag).
+            mNightsMode = false;
+#endif
             base.Dispose();
         }
 
@@ -155,9 +216,39 @@ namespace Sexy
 
         private bool InScene => mState >= 3 && mState <= 4;
 
+        /// <summary>
+        /// Port change (user, 2026-12-29): the black behind the PopCap logo fades off the scene over its first 100
+        /// updates (state 3), as Deluxe's loader does, in place of the cut from black.
+        /// </summary>
+        private const int SCENE_BLACK_FADE = 100;
+
         // ---------------------------------------------------------------- Update (PC vf22 0x4bc540)
 
         public override void Update()
+        {
+#if PEGGLE_CONSOLE
+#endif
+            Step();
+#if PEGGLE_CONSOLE
+            // Port (Console): a slow frame (the loading's textures go up on the game thread) mustn't leave the
+            // intro behind its music, so the updates it missed are caught up (at most half a second's a frame),
+            // from the music's start at update 1.
+            if (mUpdateCnt == 1)
+            {
+                mClock = System.Diagnostics.Stopwatch.StartNew();
+            }
+            else if (mClock != null)
+            {
+                long aDue = 1 + (long)(mClock.Elapsed.TotalMilliseconds / 10.0);
+                for (int i = 0; i < 50 && mUpdateCnt < aDue; i++)
+                {
+                    Step();
+                }
+            }
+#endif
+        }
+
+        private void Step()
         {
             WidgetUpdate();
             int aCount = mUpdateCnt;
@@ -202,15 +293,27 @@ namespace Sexy
                 // loops the Nights ambience.
                 mApp.PlayOpeningMusic(2 + ThunderballApp.NIGHTS_SONG_OFFSET, ThunderballApp.NIGHTS_AMBIENCE_SONG);
             }
+#if PEGGLE_CONSOLE
+            UpdateConsolePlayButton();
+            bool aWarm = mConsoleNightsWarm == null || mConsoleNightsWarm.IsCompleted;
+            if (mConsoleNightsWarm != null && mConsoleNightsWarm.IsCompletedSuccessfully)
+            {
+                mApp.mConsoleNightsResourcesReady = true;
+                mConsoleNightsWarm = null;
+            }
+            bool aLoaded = mApp.mLoadingThreadCompleted && aWarm;
+#else
+            bool aLoaded = mApp.mLoadingThreadCompleted;
+#endif
             UpdatePCBall();
             UpdateTrail();
             if (mBallBounceCounter > 0 && ++mBallBounceCounter > 30)
             {
                 mBallBounceCounter = 0;
             }
-            float aTarget = mApp.mLoadingThreadCompleted ? 1.0f : 0.9999f;
+            float aTarget = aLoaded ? 1.0f : 0.9999f;
             float aTimed = (aCount - 250) * 0.001f;
-            if (!mApp.mLoadingThreadCompleted && aTimed > 0.99f)
+            if (!aLoaded && aTimed > 0.99f)
             {
                 aTimed = 0.99f;
             }
@@ -389,8 +492,8 @@ namespace Sexy
         /// <summary>An edition image centred on PC (x, y), zoomed with the scene.</summary>
         private void DrawCentred(Graphics g, Image theImage, float x, float y)
         {
-            float w = theImage.mWidth * SCENE_ZOOM;
-            float h = theImage.mHeight * SCENE_ZOOM;
+            float w = theImage.mWidth * ArtZoom;
+            float h = theImage.mHeight * ArtZoom;
             g.DrawImage(theImage, new TRect((int)(OX + x * S - w / 2), (int)(y * S - h / 2), (int)w, (int)h), new TRect(0, 0, theImage.mWidth, theImage.mHeight));
         }
 
@@ -404,7 +507,7 @@ namespace Sexy
             // The scene reaches the window's margins (iPhone); the loading bar and phrase are the edition's.
             Graphics g = PCScene.Wide(theG);
             g.SetColor(new Color(0, 0, 0));
-            g.FillRect(mScene.mWindowX, 0, mScene.mWindowW, mHeight);
+            g.FillRect(mScene.mWindowX, mScene.mWindowY, mScene.mWindowW, mScene.mWindowH);
             g.SetColor(new Color(255, 255, 255));
             if (mSheet == null || !InScene)
             {
@@ -441,15 +544,14 @@ namespace Sexy
                 // The sun glow (the PC's turns by an angle that stays 0) and head at the mobile loading
                 // screen's spots: the glow's sun sits off its image's centre, at its pivot (0x18a, 0x17f).
                 Image aGlow = Res.IMAGE_LOAD_SUNGLOW_LOAD;
-                g.DrawImage(aGlow, new TRect(PX(-36), PY(aSunY), (int)(aGlow.mWidth * SCENE_ZOOM), (int)(aGlow.mHeight * SCENE_ZOOM)), new TRect(0, 0, aGlow.mWidth, aGlow.mHeight));
+                g.DrawImage(aGlow, new TRect(PX(-36), PY(aSunY), (int)(aGlow.mWidth * ArtZoom), (int)(aGlow.mHeight * ArtZoom)), new TRect(0, 0, aGlow.mWidth, aGlow.mHeight));
                 Image aHead = Res.IMAGE_LOAD_SUNHEAD;
-                g.DrawImage(aHead, new TRect(PX(0x11b), PY(aSunY + 0x133), (int)(aHead.mWidth * SCENE_ZOOM), (int)(aHead.mHeight * SCENE_ZOOM)), new TRect(0, 0, aHead.mWidth, aHead.mHeight));
+                g.DrawImage(aHead, new TRect(PX(0x11b), PY(aSunY + 0x133), (int)(aHead.mWidth * ArtZoom), (int)(aHead.mHeight * ArtZoom)), new TRect(0, 0, aHead.mWidth, aHead.mHeight));
                 g.SetColorizeImages(false);
             }
-            else if (aMoon != 1)
+            else if (aMoon != 1 && MoonImage != null)
             {
-                Image aMoonImage = Res.IMAGE_LOAD_NIGHTS_MOON;
-                DrawCentred(g, aMoonImage, 0x100 + 259 / 2.0f, aMoonY + 0x148 + 260 / 2.0f);
+                DrawCentred(g, MoonImage, 0x100 + 259 / 2.0f, aMoonY + 0x148 + 260 / 2.0f);
             }
             if (mLogoCounter2 > 0 && mLogoCounter2 < 0x76)
             {
@@ -482,10 +584,18 @@ namespace Sexy
             mScene.DrawFront(g, mSheet.mImage, mSheet["HILLBRIGHT"], 0xe, aForestY, FOREST_SIDE_W);
             g.SetColorizeImages(false);
             g.SetColor(new Color(255, 255, 255));
+#if PEGGLE_CONSOLE
+            // The console loader's bar, in PC units (no plate: the console has no Nights one), centred: the PS3 loader
+            // draws it from the PC origin (0xd0), 15 px right of the screen's middle; this scene is centred (OX).
+            theG.Translate(SexyUtil.gGutterWidth + BarOriginX, Constants.CONSOLE_PC_ORIGIN_Y);
+            DrawBarOverlay(theG);
+            theG.Translate(-BarOriginX, -Constants.CONSOLE_PC_ORIGIN_Y);
+#else
             // This edition's loading bar, as on its own Nights screen.
             theG.Translate(SexyUtil.gGutterWidth, 0);
             theG.DrawImage(Res.IMAGE_LOAD_NIGHTS_LOADINGBAR, LOADING_BAR_X, LOADING_NIGHTS_LOAD_LIGHT_OFFSET + LOADING_BAR_Y);
             DrawBarOverlay(theG);
+#endif
 #if PEGGLE_IPHONE
             if (mLoadingDone)
             {
@@ -515,6 +625,7 @@ namespace Sexy
             }
             // The logo's glow goes over "Nights", so it's drawn in DrawOverlay too.
             mGlowLogoY = mGlowStart != 0 ? aLogoY : int.MinValue;
+            // (PC 0x4bfd8f fades the trademark in by the logo after update 1400; no edition draws it (user, 2026-12-10).)
             DrawPhrase(theG);
             DeferOverlay(0);
         }
@@ -562,8 +673,22 @@ namespace Sexy
 
         public override void DrawOverlay(Graphics g)
         {
+            DrawOverlayPC(g);
+            if (mState == 3 && mStateCounter < SCENE_BLACK_FADE)
+            {
+                FillWindowBlack(g, (SCENE_BLACK_FADE - mStateCounter) * 0xff / SCENE_BLACK_FADE);
+            }
+        }
+
+        private void DrawOverlayPC(Graphics g)
+        {
             if (mState == 0)
             {
+                // (After the intro video, the logo's time is black: the video stands in for it.)
+                if (PopCapLogoSkipped)
+                {
+                    return;
+                }
                 int a = 255;
                 if (mUpdateCnt < 50)
                 {
@@ -619,7 +744,7 @@ namespace Sexy
             }
             if (mBallState > 0 && mBallState < 3)
             {
-                DrawCentred(gs, Res.IMAGE_LOAD_NIGHTS_BALL, mBallX, mBallY);
+                DrawCentred(gs, BallImage, mBallX, mBallY);
             }
             mFlies?.Draw(gs, OX, S);
             DrawTrail(gs);

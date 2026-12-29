@@ -730,6 +730,10 @@ namespace Sexy
             mInt1c8 = mStateCount;
             mBoard.mInterfaceMgr.DoFever();
             mDimLowObjects = true;
+            // PS3 PeggleParty vf84: Extreme Fever lights the player's pod.
+            LanParty.PodFever(this);
+            // Port addition: a DualShock 4 / DualSense's light bar runs a rainbow until the level is over.
+            PadExtras.StartLightBarRainbow();
             AddExtremeFeverEffect();
             if (mFeverPending)
             {
@@ -741,7 +745,10 @@ namespace Sexy
                 mBoard.mFeverCam = true;
             }
             mBoard.mSoundMgr.CancelFade();
-            mBoard.mApp.PlayMusic(0, false);
+            if (!mBoard.IsMirror)
+            {
+                mBoard.mApp.PlayMusic(0, false);
+            }
             foreach (PhysObj anObj in mBoard.mPhysObjs)
             {
                 if (anObj.mId == "fever")

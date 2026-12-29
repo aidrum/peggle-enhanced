@@ -240,7 +240,7 @@ namespace Sexy
         /// </summary>
         private int CurvePointsToBuild()
         {
-            return mCurvePointsDefault && PegInfo.mPCSized ? 2 : mCurvePoints;
+            return mCurvePointsDefault && PegInfo.mPCPhysics ? 2 : mCurvePoints;
         }
 
         /// <summary>
@@ -404,7 +404,20 @@ namespace Sexy
             {
                 return null;
             }
-            return Res.GetImageById(PegInfo.mColorblind ? ColorBlindIds[theIndex] : NormalIds[theIndex]);
+            ResourceId anId = PegInfo.mColorblind ? ColorBlindIds[theIndex] : NormalIds[theIndex];
+#if PEGGLE_CONSOLE
+            // The console swaps in PC Nights' bricks; High Quality Pegs keeps HD's, as it keeps HD's large pegs.
+            if (PegInfo.mHighQualityPegs)
+            {
+                string aName = anId.ToString();
+                Image anHD = ConsoleSprites.GetHDImage(aName.Substring(0, aName.Length - "_ID".Length));
+                if (anHD != null)
+                {
+                    return anHD;
+                }
+            }
+#endif
+            return Res.GetImageById(anId);
         }
 
         /// <summary>
@@ -547,8 +560,16 @@ namespace Sexy
             g.SetLinearBlend(linearBlend);
         }
 
+        /// <summary>
+        /// Port addition (PC Peg Size): Brick::vf24 (PeggleNights.exe 0x497740), the shadow pass Board::Draw (0x40c530)
+        /// runs over every object before drawing any, so shadows go under all bricks, never over a neighbour.
+        /// </summary>
         public override void DrawShadow(Graphics g)
         {
+            if (PegInfo.mPCSized && mPegInfo != null)
+            {
+                mPegInfo.DrawBrickShadow(this, g);
+            }
         }
 
         public override void Draw(Graphics g)

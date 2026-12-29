@@ -64,6 +64,15 @@ APPS = [
             f"with ultrawide support. Includes {ADVENTURES}."
         ),
     },
+    {
+        "name": "Peggle",
+        "bundleIdentifier": "com.aidrum.peggle.console",
+        "ipa": "PeggleConsole-unsigned.ipa",
+        "icon": "Peggle.iOS/Icons/HD/Assets.xcassets/AppIcon.appiconset/icon_1024.png",
+        "iconFile": "icon-console.png",
+        "subtitle": "Peggle Enhanced in widescreen.",
+        "description": "The Console edition of Peggle Enhanced includes Peggle, Peggle Nights, and bonus levels.",
+    },
 ]
 
 

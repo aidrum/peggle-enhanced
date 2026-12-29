@@ -367,7 +367,8 @@ namespace Sexy
         {
             get
             {
-                return GraphicsState.mGraphicsDeviceManager.IsFullScreen;
+                // (Windows' full screen is a borderless window: Main.sBorderlessFullscreen.)
+                return GraphicsState.mGraphicsDeviceManager.IsFullScreen || Main.sBorderlessFullscreen;
             }
             set
             {
@@ -581,10 +582,14 @@ namespace Sexy
             return mFont;
         }
 
+        /// <summary>
+        /// Premultiplies a colour's RGB by its alpha; the alpha stays. (Color *= scale scaled the alpha too, to a*a, so
+        /// a partly transparent draw covered less of what was behind it than it added: fades came out too bright.)
+        /// </summary>
         public static void PremultiplyColour(ref Color c)
         {
             float scale = c.A / 255f;
-            c *= scale;
+            c = new Color((int)(c.R * scale + 0.5f), (int)(c.G * scale + 0.5f), (int)(c.B * scale + 0.5f), (int)c.A);
         }
 
         public static void PremultiplyColour(ref SexyColor c)
@@ -795,6 +800,9 @@ namespace Sexy
 
         public void BeginPrimitiveBatch(Image texture)
         {
+            // Switching blend mode can end an offscreen primitive batch. Do that before
+            // ensuring Begin, including when PopState restored a different draw mode.
+            SetDrawMode(mDrawMode);
             if (!Graphics.primitiveBatch.HasBegun)
             {
                 EndFrame();
@@ -811,7 +819,6 @@ namespace Sexy
                 Graphics.primitiveBatch.OffsetX = mTransX;
                 Graphics.primitiveBatch.OffsetY = mTransY;
             }
-            SetDrawMode(mDrawMode);
         }
 
         public void EndDrawImageTransformed()
@@ -847,6 +854,7 @@ namespace Sexy
             Graphics.quadEffect.Projection = projection;
             Graphics.quadEffect.TextureEnabled = true;
             Graphics.quadEffect.Texture = theImage.Texture;
+            TextureTrace.Drawn(theImage.Texture);
             foreach (EffectPass effectPass in Graphics.quadEffect.CurrentTechnique.Passes)
             {
                 effectPass.Apply();
@@ -1078,8 +1086,12 @@ namespace Sexy
         public void DrawImageMirror(Image theImage, TRect theDestRect, TRect theSrcRect, bool mirror)
         {
             BeginPrimitiveBatch(theImage);
+            // Port fix: translated and offset like the other DrawImage/DrawImageMirror overloads (it drew at the
+            // untranslated spot, e.g. DrawImageTransform's mirrored scaled branch, whose unmirrored twin is DrawImage).
+            theDestRect.mX += mTransX;
+            theDestRect.mY += mTransY;
             PrepareMirroredRectsForClipping(ref theSrcRect, ref theDestRect, mirror);
-            Graphics.primitiveBatch.Draw(theImage, theDestRect, theSrcRect, ImageTint, false, true, mirror ? PrimitiveBatchEffects.MirrorHorizontally : PrimitiveBatchEffects.None);
+            Graphics.primitiveBatch.Draw(theImage, theDestRect, theSrcRect, ImageTint, true, true, mirror ? PrimitiveBatchEffects.MirrorHorizontally : PrimitiveBatchEffects.None);
         }
 
         public void DrawImageMirror(Image theImage, int theX, int theY, TRect theSrcRect, bool mirror)
@@ -1265,16 +1277,32 @@ namespace Sexy
             DrawImageCel(theImageAnim, theX, theY, theImageAnim.GetAnimCel(theTime));
         }
 
+        /// <summary>
+        /// Port addition (Console): a scaled-down capture of the screen (the modal blur) is drawn in game coordinates,
+        /// so there clearing the clip means the area captured, not the capture image's own size.
+        /// </summary>
+        public static RenderTarget2D sCaptureTarget;
+
+        public static TRect sCaptureClip;
+
         public void ClearClipRect()
         {
             TRect aClipRect;
-            if (mDestImage != null)
+            if (mDestImage != null && mDestImage == sCaptureTarget)
+            {
+                aClipRect = sCaptureClip;
+            }
+            else if (mDestImage != null)
             {
                 aClipRect = new TRect(0, 0, mDestImage.Bounds.Width, mDestImage.Bounds.Height);
             }
             else
             {
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+                // The window (ultrawide margins drawn into), but not a narrower-than-4:3 window's letterbox bands.
+                aClipRect = GlobalStaticVars.gSexyAppBase.mScreenScales.GetDrawRect(GlobalStaticVars.gSexyAppBase.mWidth,
+                    GlobalStaticVars.gSexyAppBase.mHeight);
+#elif PEGGLE_IPHONE
                 // The whole window: the ultrawide margins draw past the game.
                 ScreenScales s = GlobalStaticVars.gSexyAppBase.mScreenScales;
                 aClipRect = new TRect(0 - (int)(s.mTransX / s.mScaleFactor), 0 - (int)(s.mTransY / s.mScaleFactor),
@@ -1390,18 +1418,20 @@ namespace Sexy
         {
             if (Graphics.mStateStack.Count > 0)
             {
-                Graphics.DrawMode drawMode = mDrawMode;
-                Graphics.DrawMode stateDrawMode = Graphics.mStateStack.Peek().mDrawMode;
-                base.CopyStateFrom(Graphics.mStateStack.Peek());
                 Graphics graphics = Graphics.mStateStack.Peek();
-                bool flag = graphics.mDrawMode != mDrawMode;
+                Graphics.DrawMode stateDrawMode = graphics.mDrawMode;
+                // The device's blend is global: put the saved mode back through SetupDrawMode (which flushes what
+                // was queued offscreen under the old one). Comparing after CopyStateFrom never saw a change, so an
+                // additive draw closed by PopState left the blend additive, and the next render target's normal
+                // draws added onto it (Peg Party's board viewer washed out under the 25k badge's glow).
+                bool flag = stateDrawMode != currentlyActiveDrawMode;
+                if (flag)
+                {
+                    SetupDrawMode(stateDrawMode);
+                }
+                base.CopyStateFrom(graphics);
                 graphics.PrepareForReuse();
                 Graphics.mStateStack.Pop();
-                if (flag && Graphics.spritebatchBegan)
-                {
-                    EndFrame();
-                    BeginFrame();
-                }
             }
         }
 

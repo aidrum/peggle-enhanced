@@ -274,7 +274,18 @@ namespace Sexy
             {
                 if (loadIfMissing)
                 {
+#if PEGGLE_CONSOLE
+                    // Port addition (Console edition): level art is brought to the board's scale as it loads, as every
+                    // edition does with PC art (GetPCImage): the HD files by 600/768, the PC and console ones as they are.
+                    image = SexyUtil.LoadHDImageAtPCScale(theFileName) ?? GlobalStaticVars.gSexyAppBase.GetImage(theFileName, true)
+                        ?? SexyUtil.GetPCImage(theFileName);
+                    if (image != null)
+                    {
+                        image.mBoardScale = true;
+                    }
+#else
                     image = GlobalStaticVars.gSexyAppBase.GetImage(theFileName, true) ?? SexyUtil.GetPCImage(theFileName);
+#endif
                     mImageMap[theFileName] = image;
                 }
                 wasCached = false;
@@ -293,6 +304,12 @@ namespace Sexy
             if (image == null && loadIfMissing)
             {
                 image = SexyUtil.LoadPCImage(thePath);
+#if PEGGLE_CONSOLE
+                if (image != null)
+                {
+                    image.mBoardScale = true;
+                }
+#endif
                 mImageMap[thePath] = image;
             }
             return image;

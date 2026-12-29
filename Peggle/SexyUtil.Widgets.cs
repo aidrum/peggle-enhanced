@@ -257,9 +257,29 @@ namespace Sexy
             return widget;
         }
 
+#if PEGGLE_CONSOLE
+        /// <summary>
+        /// Port (Console, user, 2026-12-28): the text box as the PC draws it round its edit widget (PC Peggle Nights
+        /// 0x42a160: the widget's rect 8 out on each side, the widget 24 tall), here round the line the text is
+        /// drawn on (EditWidget centres it in its height), so the white fits the text instead of HD's padded box.
+        /// theX/theY: the widget's place in the drawing's coordinates.
+        /// </summary>
+        public static TRect ConsoleEditBoxRect(EditWidget theWidget, int theX, int theY)
+        {
+            const int PAD = 8, PC_EDIT_H = 24;
+            int aH = System.Math.Max(PC_EDIT_H, theWidget.mFont?.GetHeight() ?? PC_EDIT_H);
+            int aY = theY + (theWidget.mHeight - aH) / 2;
+            return new TRect(theX - PAD, aY - PAD, theWidget.mWidth + PAD * 2, aH + PAD * 2);
+        }
+
+#endif
         /// <summary>Draws the text-box frame around an EditWidget, in theDialog's coordinates.</summary>
         public static void DrawEditBox(Graphics g, EditWidget theWidget, Widget theDialog)
         {
+#if PEGGLE_CONSOLE
+            g.DrawImageBox(ConsoleEditBoxRect(theWidget, theWidget.mX - theDialog.mX, theWidget.mY - theDialog.mY), Res.IMAGE_DLG_TEXTBOX);
+            return;
+#endif
             int x = theWidget.mX - theDialog.mX - DIALOG_EDIT_BOX_PAD_X;
             int y = theWidget.mY - theDialog.mY - DIALOG_EDIT_BOX_PAD_Y - DIALOG_SAVE_REPLAY_EDIT_EXT_CHAR_OFFSET_FIX + 10;
             g.DrawImageBox(new TRect(x, y, theWidget.mWidth + DIALOG_EDIT_BOX_PAD_W, theWidget.mHeight + DIALOG_EDIT_BOX_PAD_H), Res.IMAGE_DLG_TEXTBOX);

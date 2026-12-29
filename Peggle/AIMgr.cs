@@ -83,6 +83,17 @@ namespace Sexy
 
         public int mFreeBallRadius;                               // 0x84
 
+        // Port change (user, 2026-12-29): the computer opponent thinks as on PC (PeggleNights.exe AIMgr 0x44dda0
+        // BeginThinking2, 0x44f320 UpdateOneFrame, 0x44f940 Update) in all editions, not as on iPhone.
+
+        /// <summary>PC: the chosen ball's launch delay, added to the wait before the shot. PC +0x68.</summary>
+        public int mBestDelay;
+
+        /// <summary>PC: a lightning shot's best balls so far (at most 13); the others stop being simulated. PC +0x78.</summary>
+        public List<AIBall> mTopBalls = new List<AIBall>();
+
+        private const int MAX_TOP_BALLS = 13;
+
         public AIMgr(Board theBoard)
         {
             mBoard = theBoard;
@@ -109,6 +120,8 @@ namespace Sexy
             mMovingObjs.Clear();
             mStaticObjs.Clear();
             mFreeBallObjs.Clear();
+            mTopBalls.Clear();
+            mBestDelay = 0;
             mCollisionMgr.Clear();
         }
 
@@ -274,11 +287,8 @@ namespace Sexy
             mThinking = true;
             if (!aLogicMgr.mZenThinking)
             {
+                // PC: 500 for the stealth helper too (iPhone: 250).
                 mThinkFrames = 500;
-                if (mMode == 2)
-                {
-                    mThinkFrames = 250;
-                }
             }
             else
             {
@@ -410,11 +420,8 @@ namespace Sexy
             float aGunX = aGun.mCenterX;
             float aGunY = aGun.mCenterY;
             float aStartX = aGunX + aGun.mBallOffset + aGun.mOffset + (float)aRadius + (float)Layout.GUN_BALL_PADDING;
-#if PEGGLE_IPHONE
+            // Must match Gun.CalcPoints' launch point (1px off the barrel's axis, as on PC) or Zen Shot misplans.
             float aStartY = aGunY + 1.0f;
-#else
-            float aStartY = aGunY + 2.0f;
-#endif
             int aGoalPegCount = aLogicMgr.mGoalPegs.Count;
             mAngle = aGun.mAngle;
             mFastThink = resume;
@@ -521,13 +528,14 @@ namespace Sexy
                 PhysObj aBucket = mBoard.GetBucket();
                 if (aBucket != null && aBucket.mMover != null)
                 {
-                    anEndTime = aBucket.mMover.mPeriod / 2;
+                    anEndTime = aBucket.mMover.mPeriod;
                 }
                 else
                 {
                     anEndTime = 2000;
                 }
-                aTimeStep = (anEndTime - aStartTime) / 2;
+                // PC: 11 launch times over the bucket's whole period (iPhone: 3 over half, never applied).
+                aTimeStep = Math.Max(1, anEndTime / 10);
                 List<PhysObj> aPegs = new List<PhysObj>(aLogicMgr.mList394.Count);
                 foreach (PhysObj anObj in aLogicMgr.mList394)
                 {
@@ -574,7 +582,6 @@ namespace Sexy
 
             for (int i = 0; i < anAngles.Count; i++)
             {
-                // The time offsets are never applied, so lightning launches identical balls.
                 for (int t = aStartTime; t <= anEndTime; t += aTimeStep)
                 {
                     float anAngle = anAngles[i];
@@ -601,7 +608,14 @@ namespace Sexy
                         aBall.mBombTime = 0;
                     }
                     aBall.SetPos(aX, aY);
-                    aBall.SetVelocity(aSpeed * (float)Math.Cos(anAngle), -(aSpeed * (float)Math.Sin(anAngle)));
+                    // PC: a lightning shot launches each angle at a spread of times over the bucket's half period.
+                    aBall.mLaunchDelay = t;
+                    aBall.mLaunchVX = aSpeed * (float)Math.Cos(anAngle);
+                    aBall.mLaunchVY = -(aSpeed * (float)Math.Sin(anAngle));
+                    if (t == 0)
+                    {
+                        aBall.SetVelocity(aBall.mLaunchVX, aBall.mLaunchVY);
+                    }
                     mBalls.Add(aBall);
                     mMovingObjs.Add(aBall);
                     mCollisionMgr.AddObj(aBall);
@@ -637,12 +651,60 @@ namespace Sexy
             }
             foreach (PhysObj anObj in mMovingObjs.ToArray())
             {
+                if (anObj is AIBall aStopped && aStopped.mDone == 3)
+                {
+                    mCollisionMgr.RemoveObj(anObj);
+                    mMovingObjs.Remove(anObj);
+                    continue;
+                }
                 anObj.Update();
             }
             mCollisionMgr.Update(true);
-            foreach (Ball aBall in mBalls.ToArray())
+            for (int b = 0; b < mBalls.Count; b++)
             {
+                Ball aBall = mBalls[b];
                 AIBall anAIBall = (AIBall)aBall;
+                if (mMode == 0 && mHasLightning && anAIBall.mNumPegHits > 0 && anAIBall.mCheckScore == -1)
+                {
+                    // PC: when a lightning ball first hits, it stays in only if it's among the best so far.
+                    anAIBall.mCheckScore = anAIBall.mScore;
+                    int aPos = -1;
+                    for (int i = mTopBalls.Count - 1; i >= 0 && mTopBalls[i].mCheckScore <= anAIBall.mCheckScore; i--)
+                    {
+                        aPos = i;
+                    }
+                    if (aPos == -1 && mTopBalls.Count != 0)
+                    {
+                        StopBall(anAIBall);
+                        mBalls.RemoveAt(b);
+                        b--;
+                        continue;
+                    }
+                    if (mTopBalls.Count < MAX_TOP_BALLS)
+                    {
+                        // (PC puts it at the front here, not at its place.)
+                        mTopBalls.Insert(0, anAIBall);
+                    }
+                    else
+                    {
+                        AIBall aLast = mTopBalls[mTopBalls.Count - 1];
+                        StopBall(aLast);
+                        int anIdx = mBalls.IndexOf(aLast);
+                        if (anIdx >= 0)
+                        {
+                            mBalls.RemoveAt(anIdx);
+                            if (anIdx < b)
+                            {
+                                b--;
+                            }
+                        }
+                        for (int i = mTopBalls.Count - 1; i > aPos; i--)
+                        {
+                            mTopBalls[i] = mTopBalls[i - 1];
+                        }
+                        mTopBalls[aPos] = anAIBall;
+                    }
+                }
                 if (anAIBall.mDone == 0)
                 {
                     if (!aBall.mInCollideUpdate)
@@ -660,6 +722,12 @@ namespace Sexy
             {
                 NotifyCollision(anInfo.mBall, anInfo.mObj);
             }
+        }
+
+        private void StopBall(AIBall theBall)
+        {
+            mCollisionMgr.RemoveObj(theBall);
+            theBall.mDone = 3;
         }
 
         public void Update()
@@ -748,7 +816,7 @@ namespace Sexy
                 MoveXToY(ref mEyePos.x, mEyeTarget.x, 10);
                 MoveXToY(ref mEyePos.y, mEyeTarget.y, 10);
             }
-            if (mThinkFrames + mDelayFrames <= mThinkCount)
+            if (mThinkFrames + mDelayFrames - mBestDelay / 10 + mBestDelay <= mThinkCount)
             {
                 LogicMgr aLogicMgr = mBoard.mLogicMgr;
                 mBoard.mGun.SetAngle(mAngle, true);
@@ -984,12 +1052,14 @@ namespace Sexy
             {
                 mPartnerBall = null;
                 mBestBall = null;
+                mBestDelay = 0;
                 CalcDefAngle();
             }
             else
             {
                 mAngle = aBest.mAngle;
                 mBestBall = aBest;
+                mBestDelay = aBest.mLaunchDelay;
                 mPartnerBall = aBest.mPartner;
                 if (aBest.mBombTime > 0)
                 {

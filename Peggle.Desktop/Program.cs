@@ -9,9 +9,19 @@ namespace Peggle.Desktop
         [STAThread]
         public static void Main(string[] args)
         {
+            // Debug aid: scripted runs print what kills the game (otherwise it just closes).
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SEXY_DEBUG_SCRIPT")))
+            {
+                AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.WriteLine("[crash] " + e.ExceptionObject);
+            }
             if (args.Length >= 2 && args[0] == "--test-levels")
             {
                 TestLevels(args[1]);
+                return;
+            }
+            if (args.Length >= 1 && args[0] == "--lan-selftest")
+            {
+                Environment.Exit(LanSelfTest() ? 0 : 1);
                 return;
             }
             if (args.Length >= 2 && args[0] == "--dump-level")
@@ -31,7 +41,9 @@ namespace Peggle.Desktop
             using (Sexy.Main game = new Sexy.Main())
             {
                 game.applicationStoragePath = storage;
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+                game.Window.Title = "Peggle";
+#elif PEGGLE_IPHONE
                 game.Window.Title = "Peggle";
 #else
                 game.Window.Title = "Peggle HD";
@@ -41,7 +53,9 @@ namespace Peggle.Desktop
         }
 
         /// <summary>The per-edition folder name used under the OS's application data folder.</summary>
-#if PEGGLE_IPHONE
+#if PEGGLE_CONSOLE
+        private const string SAVE_FOLDER_EDITION = "Console";
+#elif PEGGLE_IPHONE
         private const string SAVE_FOLDER_EDITION = "iPhone";
 #else
         private const string SAVE_FOLDER_EDITION = "HD";
@@ -199,6 +213,85 @@ namespace Peggle.Desktop
                 }
                 Console.WriteLine(obj.GetType().Name + " " + obj.GetXPos().ToString(inv) + " " + obj.GetYPos().ToString(inv) + anExtra);
             }
+        }
+
+        /// <summary>
+        /// Debug aid (LAN Duel): a host and a client in this one process, over loopback: the beacon is heard, the client
+        /// connects, the handshake passes, a duel message crosses each way, and the client's leave reaches the host.
+        /// </summary>
+        private static bool LanSelfTest()
+        {
+            bool Wait(Func<bool> theDone, LanDuelSession[] theSessions, int theMs = 8000)
+            {
+                var aWatch = System.Diagnostics.Stopwatch.StartNew();
+                while (!theDone())
+                {
+                    foreach (LanDuelSession aSession in theSessions)
+                    {
+                        aSession.Update();
+                    }
+                    if (aWatch.ElapsedMilliseconds > theMs)
+                    {
+                        return false;
+                    }
+                    System.Threading.Thread.Sleep(10);
+                }
+                return true;
+            }
+            bool Check(bool theOk, string theStep)
+            {
+                Console.WriteLine((theOk ? "ok   " : "FAIL ") + theStep);
+                return theOk;
+            }
+            using var aBrowser = new Sexy.Net.LanDiscovery.Browser();
+            LanDuelSession aHost = LanDuelSession.Host("HostPlayer");
+            if (!Check(aHost.mState == LanDuelSession.State.Hosting, "host listening on port " + aHost.HostPort + " " + aHost.mError))
+            {
+                return false;
+            }
+            LanDuelSession.FoundHost aFound = null;
+            bool aHeard = Wait(() =>
+            {
+                foreach (var anInfo in aBrowser.GetHosts())
+                {
+                    var aRead = LanDuelSession.ReadBeacon(anInfo);
+                    if (aRead != null && aRead.mInfo.mPort == aHost.HostPort)
+                    {
+                        aFound = aRead;
+                    }
+                }
+                return aFound != null;
+            }, new[] { aHost }, 4000);
+            Check(aHeard, "beacon heard" + (aHeard ? " from " + aFound.mInfo.mAddress + " (" + aFound.mName + ", v" + aFound.mVersion + ", compatible " + aFound.mCompatible + ")"
+                : " (blocked broadcast is not fatal: joining by address still works)" + (aBrowser.mError != null ? ": " + aBrowser.mError : "")));
+            LanDuelSession aClient = LanDuelSession.Join("ClientPlayer", "127.0.0.1", aHost.HostPort);
+            LanDuelSession[] aBoth = { aHost, aClient };
+            if (!Check(Wait(() => aHost.mState == LanDuelSession.State.Connected && aClient.mState == LanDuelSession.State.Connected, aBoth),
+                "handshake: host sees '" + aHost.mPeerName + "', client sees '" + aClient.mPeerName + "' " + aHost.mError + aClient.mError))
+            {
+                return false;
+            }
+            aClient.Send(LanDuelSession.TYPE_GAME, w => w.Write("ping from client"));
+            aHost.Send(LanDuelSession.TYPE_GAME + 1, w => w.Write(12345));
+            Sexy.Net.LanMessage aAtHost = null, aAtClient = null;
+            bool aExchanged = Wait(() =>
+            {
+                aAtHost ??= aHost.Poll();
+                aAtClient ??= aClient.Poll();
+                return aAtHost != null && aAtClient != null;
+            }, aBoth);
+            if (!Check(aExchanged && aAtHost.Reader().ReadString() == "ping from client" && aAtClient.Reader().ReadInt32() == 12345, "messages both ways"))
+            {
+                return false;
+            }
+            aClient.Leave("Client left.");
+            bool aLeft = Wait(() => { aHost.Poll(); return aHost.mState == LanDuelSession.State.Closed; }, new[] { aHost });
+            if (!Check(aLeft && aHost.mError == "Client left.", "leave reaches the host: '" + aHost.mError + "'"))
+            {
+                return false;
+            }
+            Console.WriteLine("LAN self-test passed");
+            return true;
         }
 
         /// <summary>Debug aid: parses every level file in a folder and reports object counts or errors.</summary>

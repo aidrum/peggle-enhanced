@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/build_console_languages.py: iPhone strings the HD table lacks -->
+<Properties>
+  <String id="183">Der Wert der Spielsteine steigt, je mehr orange du abräumst. Auf der rechten Seite ist der Punktemultiplikator zu sehen.</String>
+  <String id="202">Berühre das Kamera-Symbol unten rechts auf dem Bildschirm, um eine Wiederholung des letzten Schusses zu sehen.</String>
+  <String id="209">Im Optionenmenü kannst du Modi für Linkshänder und Farbenblinde auswählen. &nbsp;</String>
+  <String id="705">Klasse-Punkte: %S</String>
+  <String id="759">Wenn dir ein guter Schuss gelingt, kannst du ihn über das ^00FF00^Kamera- ^oldclr^Symbol unten rechts auf dem Bildschirm speichern. Du kannst ihn dir hier ansehen oder einem Freund zeigen!</String>
+  <String id="760">Wenn dir ein guter Schuss gelingt, kannst du ihn über das ^00FF00^Kamera- ^oldclr^Symbol unten rechts auf dem Bildschirm speichern und ihn dir hier ansehen oder Freunden zeigen!&cr;Du hast keine Wiederholungen gespeichert. Speichere eine Wiederholung während des Spiels!</String>
+  <String id="1021">Du hast den Computer nicht besiegt.&nbsp;</String>
+</Properties>

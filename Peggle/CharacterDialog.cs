@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using static Sexy.Layout;
@@ -11,7 +11,7 @@ namespace Sexy
     /// asks friend/computer and difficulty, then player one, then player two. Holding the dialog
     /// fades it out so the board can be seen behind it.
     /// </summary>
-    public class CharacterDialog : ThunderDialog, CheckboxListener, INavHandler
+    public partial class CharacterDialog : ThunderDialog, CheckboxListener, INavHandler
     {
         public const int CHARACTER_RANDOM = 0xb;
 
@@ -78,6 +78,14 @@ namespace Sexy
             mCharacterMgr = mApp.mCharacterMgr;
             mPlayerInfo = mApp.mPlayerInfo;
             mDuel = mBoard.mLogicMgr.mDuelMode;
+#if !PEGGLE_CONSOLE
+            // A LAN duel or Peg Party off Console: each device picks its own master alone (CharacterDialog.LanMobile.cs).
+            mLan = LanDuel.InCharacterSelect;
+            if (mLan || LanParty.OnBoard)
+            {
+                mDuel = false;
+            }
+#endif
             mDuelChallenge = mDuel && mBoard.mGameMode == GameMode.GAMEMODE_CHALLENGE;
             if (!mDuel || mDuelChallenge)
             {
@@ -107,7 +115,8 @@ namespace Sexy
             AddWidget(mNextButton);
             AddWidget(mDoneButton);
             mWidth = SCREEN_WIDTH;
-            TRect aCel = Res.IMAGE_CHR_CHARACTERS.GetCelRect(0);
+            // (The Console build leaves the HD character sheet out; its layout replaces these sizes anyway.)
+            TRect aCel = Res.IMAGE_CHR_CHARACTERS?.GetCelRect(0) ?? new TRect(0, 0, 134, 134);
             int aSpaceX = CHAR_DIALOG_CHAR_BUTTON_SPACE_X;
             int aSpaceY = CHAR_DIALOG_CHAR_BUTTON_SPACE_Y;
             int aRows = 2;
@@ -257,6 +266,11 @@ namespace Sexy
                 mNextButton.SetVisible(false);
                 mDoneButton.SetVisible(true);
             }
+#if PEGGLE_CONSOLE
+            CreateConsole();
+#else
+            CreateLanMobile();
+#endif
         }
 
         /// <summary>Checks the difficulty box for a skill level: -1 easy, 1 hard, 2 master, anything else normal.</summary>
@@ -312,6 +326,11 @@ namespace Sexy
             {
                 return true;
             }
+            // A LAN duel: every master is open (user, 2026-12-11).
+            if ((LanDuel.InCharacterSelect || LanParty.OnBoard) && theCharacter >= 0 && theCharacter < CHARACTER_RANDOM)
+            {
+                return true;
+            }
             return mApp.mPlayerInfo != null && mApp.mPlayerInfo.CheckCharacterUnlocked(theCharacter);
         }
 
@@ -324,6 +343,12 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                return GetConsoleHeight();
+            }
+#endif
             return SCREEN_HEIGHT;
         }
 
@@ -429,8 +454,46 @@ namespace Sexy
             return (theAlpha << 24) | (theRgb & 0xffffff);
         }
 
+        // Pointer previews never commit a pick: selecting still requires a click/tap, followed by Done.
+        private int GetMouseoverCharacter(int column)
+        {
+            if (Main.IsMobile || MenuNav.Active)
+                return -1;
+#if PEGGLE_CONSOLE
+            if (!mConsoleDuel && column != mSelIdx)
+                return -1;
+#else
+            if (column != mSelIdx)
+                return -1;
+#endif
+            for (int i = 0; i < mCharButtons.Length; i++)
+            {
+#if PEGGLE_CONSOLE
+                ThunderButton button = mConsole ? GetConsoleButton(column, i) : mCharButtons[i];
+#else
+                ThunderButton button = mCharButtons[i];
+#endif
+                if (button != null && button.mVisible && !button.mDisabled && button.mIsOver)
+                    return i;
+            }
+            return -1;
+        }
+
+        private int GetPreviewCharacter(int column)
+        {
+            int hovered = GetMouseoverCharacter(column);
+            return hovered >= 0 ? hovered : mSelCharacters[column];
+        }
+
         public override void Draw(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                DrawConsole(g);
+                return;
+            }
+#endif
             TRect aRect = new TRect(0, 0, mWidth, mHeight);
 #if PEGGLE_IPHONE
             // Port addition (ultrawide): the fill, frame and shading reach the window's edges.
@@ -460,12 +523,12 @@ namespace Sexy
 #endif
             if (!mDuel)
             {
-                DrawCharacterInfo(g, mSelCharacters[0]);
+                DrawCharacterInfo(g, GetPreviewCharacter(0));
             }
             else
             {
-                DrawLeftCharacter(g, mSelCharacters[0]);
-                DrawRightCharacter(g, mSelCharacters[1]);
+                DrawLeftCharacter(g, GetPreviewCharacter(0));
+                DrawRightCharacter(g, GetPreviewCharacter(1));
                 g.DrawImage(Res.IMAGE_16_VS, CHAR_DIALOG_CHAR_SEL_VS_X, CHAR_DIALOG_CHAR_SEL_VS_Y);
             }
             int y = CHAR_DIALOG_LINE_FILL_Y;
@@ -502,6 +565,14 @@ namespace Sexy
                 {
                     g.DrawImageBox(new TRect(x, by, aButton.mWidth, aButton.mHeight), Res.IMAGE_CHARSEL_13_YELLOWFRAME);
                 }
+                else if (GetMouseoverCharacter(mSelIdx) == i)
+                {
+                    g.SetColorizeImages(true);
+                    g.SetColor(SexyUtil.MakeColor(0xffffff, (int)(mFade * 160)));
+                    g.DrawImageBox(new TRect(x, by, aButton.mWidth, aButton.mHeight), Res.IMAGE_CHARSEL_13_YELLOWFRAME);
+                    g.SetColor(SexyUtil.MakeColor(0xffffff, (int)(mFade * 255)));
+                    g.SetColorizeImages(mFade < 1);
+                }
             }
             g.SetColorizeImages(false);
             DeferOverlay(0);
@@ -509,6 +580,13 @@ namespace Sexy
 
         public override void DrawOverlay(Graphics g)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                DrawConsoleOverlay(g);
+                return;
+            }
+#endif
             if (mFade < 1.0f)
             {
                 g.SetColorizeImages(true);
@@ -540,6 +618,13 @@ namespace Sexy
         public override void Update()
         {
             float anOldFade = mFade;
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                ConsoleUpdatePeek();
+            }
+            else
+#endif
             if (!mIsDown)
             {
                 mFade = Math.Min(1.0f, mFade + 0.05f);
@@ -580,6 +665,14 @@ namespace Sexy
                     }
                 }
             }
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                ConsoleUpdate();
+            }
+#else
+            UpdateLanMobile();
+#endif
             base.Update();
         }
 
@@ -590,6 +683,27 @@ namespace Sexy
             {
                 return;
             }
+            // A LAN duel: the picks are both players' (Board.SyncCharacterOptions reads them); the profile's Duel
+            // choices stay as they were.
+            if (LanParty.OnBoard)
+            {
+                LanParty.PickCharacter(mSelCharacters[0]);
+                return;
+            }
+            if (mLan)
+            {
+                mBoard.SyncCharacterOptions(true);
+                LanDuel.BeginPlaying();
+                return;
+            }
+#if PEGGLE_CONSOLE
+            // Master Duel: the player's master from Choose Character, the computer's from Choose Opponent.
+            if (mConsoleMaster)
+            {
+                SaveMaster();
+                return;
+            }
+#endif
             if (!mDuel || mDuelChallenge)
             {
                 mPlayerInfo.SetSelCharacter(mSelCharacters[0]);
@@ -654,6 +768,13 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                ConsoleButtonPress(theId);
+                return;
+            }
+#endif
             if ((theId > -1 && theId < 0xc && CanSelectCharacter(theId)) || theId == CHARACTER_RANDOM)
             {
                 mSelCharacters[mSelIdx] = theId;
@@ -667,6 +788,14 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                if (ConsoleButtonDepress(theId)) return;
+            }
+#else
+            if (LanMobileDonePressed(theId)) return;
+#endif
             WidgetManager aManager = mWidgetManager;
             if (mDuel)
             {
@@ -698,6 +827,14 @@ namespace Sexy
             }
             SaveDetails();
             mBoard.mShowingGameTip = false;
+#if PEGGLE_CONSOLE
+            // The console's dialogs leave the way they came, up off the screen.
+            if (mConsole)
+            {
+                DoScrollOff(true);
+            }
+            else
+#endif
             mApp.KillDialog(this);
             mApp.UnloadCharSelectResources();
             ResourceManager aResMgr = mApp.mResourceManager;
@@ -774,6 +911,13 @@ namespace Sexy
         void INavHandler.NavSelectionChanged()
         {
             int aChar = GetNavCharacter();
+#if PEGGLE_CONSOLE
+            // The console shows the focused tile and picks on a press.
+            if (mConsole && aChar >= 0)
+            {
+                return;
+            }
+#endif
             if (aChar >= 0 && mSelCharacters[mSelIdx] != aChar)
             {
                 ButtonPress(aChar, 1);
@@ -787,6 +931,12 @@ namespace Sexy
         /// <summary>Port addition (menu navigation): A is DONE (NEXT when choosing the duel opponent comes next).</summary>
         bool INavHandler.NavAction(NavAction theAction)
         {
+#if PEGGLE_CONSOLE
+            if (mConsole)
+            {
+                return ConsoleNavAction(theAction);
+            }
+#endif
             if (theAction == NavAction.Confirm)
             {
                 MenuNav.Press(mDoneButton.mVisible ? mDoneButton : mNextButton);

@@ -227,6 +227,17 @@ namespace Sexy
         {
         }
 
+        /// <summary>
+        /// Port addition: a top-level widget shown through a zoom (the Console edition's PC Board Zoom): the widget
+        /// manager draws it, its children and its overlays with app point p at (p - from) * zoom + to, and maps the
+        /// mouse and touches back through it. 1 (the default) for none.
+        /// </summary>
+        public virtual float GetScreenZoom(out float theFromX, out float theFromY, out float theToX, out float theToY)
+        {
+            theFromX = theFromY = theToX = theToY = 0;
+            return 1;
+        }
+
         public virtual void DrawOverlay(Graphics g)
         {
         }

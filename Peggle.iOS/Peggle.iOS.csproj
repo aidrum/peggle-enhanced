@@ -19,6 +19,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationId>com.aidrum.peggle.hd</ApplicationId>
     <ApplicationTitle>Peggle HD</ApplicationTitle>
+    <IconEdition>$(PeggleEdition)</IconEdition>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <!-- Device builds only (no simulator setup), so ios-arm64 unless another RID is given. -->
@@ -28,6 +29,11 @@
   <PropertyGroup Condition="'$(PeggleEdition)' == 'iPhone'">
     <ApplicationId>com.aidrum.peggle</ApplicationId>
     <ApplicationTitle>Peggle</ApplicationTitle>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <ApplicationId>com.aidrum.peggle.console</ApplicationId>
+    <ApplicationTitle>Peggle</ApplicationTitle>
+    <IconEdition>HD</IconEdition>
   </PropertyGroup>
   <!-- iOS forbids JIT: Release is fully AOT compiled. As on Android, trimming only touches the framework
        libraries; the game's own assemblies (which use reflection here and there) are kept whole. -->
@@ -54,7 +60,7 @@
     <!-- App icon for the edition (a single 1024px image; actool makes the rest). -->
     <!-- Not the default glob, which would pick up every edition's icon set under its own path. -->
     <ImageAsset Remove="Icons\**" />
-    <ImageAsset Include="Icons\$(PeggleEdition)\Assets.xcassets\**\*" Link="Assets.xcassets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <ImageAsset Include="Icons\$(IconEdition)\Assets.xcassets\**\*" Link="Assets.xcassets\%(RecursiveDir)%(Filename)%(Extension)" />
     <None Remove="Icons\**" />
   </ItemGroup>
   <PropertyGroup>
@@ -75,6 +81,33 @@
     <!-- Converted game assets, read as loose files from the app bundle's Content folder
          (ContentFS's default: AppContext.BaseDirectory/Content). -->
     <BundleResource Include="..\Peggle\Content.Shared\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="..\Peggle\Content.HD\**\*" Exclude="$(ConsoleHDExclude)" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(PeggleEdition)' == 'Console'" />
     <BundleResource Include="..\Peggle\Content.$(PeggleEdition)\**\*" Link="Content\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- libopenmpt, the PC Music option's tracker player, linked in statically (OpenMpt.cs imports it from
+       "__Internal"). Built on a Mac by distribution/build_libopenmpt.sh ios-arm64; without it the game builds
+       and runs with the streamed music only. -->
+  <ItemGroup Condition="Exists('..\natives\libopenmpt\ios-arm64\libopenmpt.a')">
+    <NativeReference Include="..\natives\libopenmpt\ios-arm64\libopenmpt.a">
+      <Kind>Static</Kind>
+      <ForceLoad>true</ForceLoad>
+      <SmartLink>false</SmartLink>
+      <IsCxx>true</IsCxx>
+      <LinkerFlags>-lc++</LinkerFlags>
+    </NativeReference>
+    <BundleResource Include="..\natives\libopenmpt\licenses\**\*" Link="Content\licenses\libopenmpt\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- dav1d, the Console edition's intro video decoder, linked in statically (Dav1d.cs imports it from "__Internal").
+       Built on a Mac by distribution/build_dav1d.sh ios-arm64; without it the intro is skipped. -->
+  <ItemGroup Condition="'$(PeggleEdition)' == 'Console' And Exists('..\natives\dav1d\ios-arm64\libdav1d.a')">
+    <NativeReference Include="..\natives\dav1d\ios-arm64\libdav1d.a">
+      <Kind>Static</Kind>
+      <ForceLoad>true</ForceLoad>
+      <SmartLink>false</SmartLink>
+    </NativeReference>
+    <BundleResource Include="..\natives\dav1d\licenses\**\*" Link="Content\licenses\dav1d\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="WarnNoOpenMpt" BeforeTargets="BeforeBuild" Condition="!Exists('..\natives\libopenmpt\ios-arm64\libopenmpt.a')">
+    <Warning Text="No libopenmpt for iOS (run distribution/build_libopenmpt.sh ios-arm64 on a Mac): the PC Music option won't be offered." />
+  </Target>
 </Project>

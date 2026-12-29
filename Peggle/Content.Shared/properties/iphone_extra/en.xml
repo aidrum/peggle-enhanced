@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/build_console_languages.py: iPhone strings the HD table lacks -->
+<Properties>
+  <String id="183">The value of the pegs goes up as you eliminate orange pegs. The Fevermeter on the right shows the current score multiplier.</String>
+  <String id="202">Touch the Camera icon on the bottom right of the screen to see a replay of the last shot.</String>
+  <String id="209">Left-handed and color blind modes are available in the options menu. &nbsp;</String>
+  <String id="705">Ace Score: %S</String>
+  <String id="759">When you make a good shot you can save it using the ^00FF00^Camera^oldclr^ icon on the bottom right of the screen. You can then view them here or show them to a friend!</String>
+  <String id="760">When you make a good shot you can save it using the ^00FF00^Camera^oldclr^ icon on the bottom right of the screen. You can then view them here or show them to a friend!&cr;&cr;You don&apos;t have any saved replays, save one while playing the game!</String>
+  <String id="1021">You failed to beat the computer&apos;s score.&nbsp;</String>
+</Properties>

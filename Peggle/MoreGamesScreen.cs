@@ -26,13 +26,22 @@ namespace Sexy
 
         // 0019888c
         public MoreGamesScreen(ThunderballApp theApp)
-            : base(DialogId.DIALOG_CREDITS, true, SexyAppBase.Loc("More Games!"), "", "", 0)
+            : base(
+#if PEGGLE_CONSOLE
+                DialogId.DIALOG_CONSOLE_MORE_GAMES,
+#else
+                DialogId.DIALOG_CREDITS,
+#endif
+                true, SexyAppBase.Loc("More Games!"), "", "", 0)
         {
             mApp = theApp;
             mListWidget = new MoreGamesListWidget(theApp);
             mScrollWidget = new ThunderScrollWidget();
             AddWidget(mScrollWidget);
             mScrollWidget.AddWidget(mListWidget);
+#if PEGGLE_CONSOLE
+            mBackButton = BigMenuButton.MakeDialogButton(0, this, "Back");
+#else
             Image orange = Res.IMAGE_BUTTON_ORANGE;
             int w = orange.mWidth;
             int h = orange.mHeight;
@@ -45,6 +54,7 @@ namespace Sexy
             mBackButton.mNormalRect = new TRect(0, 0, w, h / 2);
             mBackButton.mOverRect = new TRect(0, 0, w, h / 2);
             mBackButton.mDownRect = new TRect(0, h / 2, w, h / 2);
+#endif
             AddWidget(mBackButton);
             LoadGames();
         }
@@ -160,7 +170,17 @@ namespace Sexy
         // 0019997c
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
+#if PEGGLE_CONSOLE
+            theWidth = 800;
+            theHeight = 600;
+#endif
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            int listWidth = mWidth - 70;
+            mListWidget.Resize(0, 0, listWidth, mListWidget.GetPreferredHeight());
+            mScrollWidget.Resize(35, 140, listWidth, mHeight - 240);
+            mBackButton.Resize((mWidth - 300) / 2, mHeight - 75, 300, 50);
+#else
             int aGap = DIALOG_MORE_GAMES_GAP_X;
             int x = CHARACTER_IMAGE_STORY_SCREEN_OFFSET_X[7] + Res.IMAGE_WAREN_LARGE.mWidth + aGap;
             int y = GetTop() + Res.FONT_PLAINOUTLINE.GetHeight() * 3;
@@ -168,18 +188,30 @@ namespace Sexy
             mListWidget.Resize(0, 0, w, mListWidget.GetPreferredHeight());
             mScrollWidget.Resize(x, y, w, mHeight - y - mBackgroundInsets.mBottom);
             mBackButton.Move(MOREGAMES_BACK_BUTTON_X, MOREGAMES_BACK_BUTTON_Y);
+#endif
         }
 
         // 00199ae4
         public override void ButtonDepress(int theId)
         {
+#if PEGGLE_CONSOLE
+            DoScrollOff(true);
+            mApp.mMoreGamesScreen = null;
+            if (mApp.mMainMenu != null) mApp.mWidgetManager.SetFocus(mApp.mMainMenu);
+#else
             mApp.DoToMenu();
+#endif
         }
 
         // 00199b1c
         public override void Draw(Graphics g)
         {
             base.Draw(g);
+#if PEGGLE_CONSOLE
+            g.SetFont(Res.FONT_OVERLOAD12OUTLINE);
+            g.SetColor(Color.White);
+            g.WriteWordWrapped(new TRect(35, 70, mWidth - 70, 60), mLexText, -1, 0);
+#else
 #if PEGGLE_IPHONE
             // Port addition (ultrawide): Warren stays in the window's corner when it is wider than the game.
             Graphics aWide = g.Create();
@@ -191,6 +223,7 @@ namespace Sexy
             g.SetFont(Res.FONT_PLAINOUTLINE);
             g.SetColor(Color.White);
             g.WriteWordWrapped(new TRect(mScrollWidget.mX, GetTop(), mScrollWidget.mWidth, Res.FONT_PLAINOUTLINE.GetHeight() * 2), mLexText, -1, 0);
+#endif
             TRect aRect = mScrollWidget.GetRect();
             aRect.Inflate(6, 6);
             g.SetColorizeImages(true);

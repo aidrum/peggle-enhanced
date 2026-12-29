@@ -38,10 +38,19 @@ namespace Sexy
         public static int BOARD_CHANGE_HIGHSCORE_DIALOG_W = 840;
         public static int BOARD_CHANGE_HIGHSCORE_DIALOG_X = 960;
         public static int BOARD_CHANGE_HIGHSCORE_DIALOG_Y = 639;
+#if PEGGLE_CONSOLE
+        // The console's board is the PC's 800x600: the fill covers its playfield (Board.mBoardRect, 75,40,650,560),
+        // DrawDialogFill's margins (22,75,22,20) added back.
+        public static int BOARD_CHAR_DIALOG_FILL_H = 0x230 + 75 + 20;
+        public static int BOARD_CHAR_DIALOG_FILL_W = 0x28a + 22 + 22;
+        public static int BOARD_CHAR_DIALOG_FILL_X = 0x4b - 22;
+        public static int BOARD_CHAR_DIALOG_FILL_Y = 0x28 - 75;
+#else
         public static int BOARD_CHAR_DIALOG_FILL_H = 784;
         public static int BOARD_CHAR_DIALOG_FILL_W = 960;
         public static int BOARD_CHAR_DIALOG_FILL_X = 24;
         public static int BOARD_CHAR_DIALOG_FILL_Y = -8;
+#endif
         public static int BOARD_CHEAT_RECT_H = 116;
         public static int BOARD_CHEAT_RECT_W = 106;
         public static int BOARD_CHEAT_RECT_X = 0;
@@ -155,7 +164,11 @@ namespace Sexy
         public static int CHAR_DIALOG_OPP_CHECK_X = -16;
         public static int CHAR_MGR_CHAR_IMG_OFFSET_X = 0;
         public static int CHAR_MGR_CHAR_IMG_OFFSET_Y = -4;
+#if PEGGLE_CONSOLE
+        public static int CHAR_MGR_CHAR_POS_OFFSET_Y = 0;
+#else
         public static int CHAR_MGR_CHAR_POS_OFFSET_Y = -10;
+#endif
         public static int CHAR_MGR_CLIP_RECT_H = 140;
         public static int CHAR_MGR_CLIP_RECT_W = 125;
         public static int CHAR_MGR_CLIP_RECT_X = 449;
@@ -191,8 +204,16 @@ namespace Sexy
         public static int DEBUG_SCR_BUTTON_INSET_X = 84;
         public static int DEBUG_SCR_BUTTON_OFFSET_Y = -4;
         public static int DEBUG_SCR_BUTTON_Y = 86;
+#if PEGGLE_CONSOLE
+        public static int DIALOG_CONTINUE_W = 0x177;
+#else
         public static int DIALOG_CONTINUE_W = 900;
+#endif
+#if PEGGLE_CONSOLE
+        public static int DIALOG_DEFAULT_WIDTH = 0x226; // the console's NewDialog (0x2839c8)
+#else
         public static int DIALOG_DEFAULT_WIDTH = 840;
+#endif
         public static int DIALOG_DUEL_TUTORIAL_BUTTON_EXTRA_OFFSET_Y = 65;
         public static int DIALOG_EDIT_BOX_PAD_H = 37;
         public static int DIALOG_EDIT_BOX_PAD_W = 58;
@@ -234,16 +255,29 @@ namespace Sexy
         public static int EDIT_DIALOG_OFFSET_Y = 22;
         public static int EDIT_DIALOG_PROMT_TEXT_Y = 128;
         public static int EFFECT_MGR_ADD_EXTREMEFEVER_AHEIGHT = 90;
+#if PEGGLE_CONSOLE
+        // PC Nights Effect::DrawCoinFlip (0x456a40), in board units with the PC coin art: the coin sits on the effect
+        // position and the highlight cel at +0x21,+0x71 from its corner.
+        public static int EFFECT_MGR_COIN_OFFSET_Y = 0;
+        public static int EFFECT_MGR_COIN_X = 0x21;
+        public static int EFFECT_MGR_COIN_Y = 0x71;
+#else
         public static int EFFECT_MGR_COIN_OFFSET_Y = 43;
         public static int EFFECT_MGR_COIN_X = 60;
         public static int EFFECT_MGR_COIN_Y = 206;
+#endif
         public static int EFFECT_MGR_JIMMY_OFFSET_X = 29;
         public static int EFFECT_MGR_JIMMY_OFFSET_Y = 43;
         public static int EFFECT_MGR_JIMMY_SPEECH_OFFSET_X = 5;
         public static int EFFECT_MGR_JIMMY_SPEECH_OFFSET_Y = -22;
         public static int EFFECT_MGR_NUM_CRACKLES = 12;
         public static int EFFECT_MGR_NUM_STREAKS = 12;
+#if PEGGLE_CONSOLE
+        // PC: "Total Miss!" 100 above the coin.
+        public static int EFFECT_MGR_TOTAL_MISS_OFFSET_Y = 100;
+#else
         public static int EFFECT_MGR_TOTAL_MISS_OFFSET_Y = 70;
+#endif
         public static int END_LEVEL_ADV_COMPLETE_DRAW_Y = 171;
         public static int END_LEVEL_ADV_WIN_DRAW_Y = 110;
         public static int END_LEVEL_BADGE_OFFSET_Y = 54;
@@ -289,7 +323,13 @@ namespace Sexy
         public static int FLOAT_TEXT_MGR_BACK_SHADE_PAD = 12;
         public static int GAME_SELECT_DIALOG_TRIAL_X = -30;
         public static int GAME_SELECT_DIALOG_TRIAL_Y = -100;
+#if PEGGLE_CONSOLE
+        // PC Gun::CalcPoints (0x497cc0) rests the ball at radius + mBallOffset + mOffset with no padding; the
+        // console launcher art (CharacterMgr.Console) is placed for that, so HD's 6 left the ball 6 px up the barrel.
+        public static int GUN_BALL_PADDING = 0;
+#else
         public static int GUN_BALL_PADDING = 6;
+#endif
         public static int HELPSCREEN_BTN_W = 348;
         public static int HELPSCREEN_BTN_Y = 22;
         public static int HELPSCREEN_FRAME_DOUBLE_W = 34;
@@ -388,22 +428,47 @@ namespace Sexy
         public static int LEVEL_SCREEN_STAGE_THUMB_H = 100;
         public static int LEVEL_SCREEN_STAGE_THUMB_INSET = 17;
         public static int LEVEL_SCREEN_STAGE_THUMB_W = 113;
+#if PEGGLE_CONSOLE
+        // The console's loader (PS3 EBOOT 0x375644) draws the PC one in PC units at the console origin (0xd0, 0x22).
+        public static int LOADING_BAR_TEXT_Y = 0x221 + 0x22;
+        public static int LOADING_BAR_X = 0xc9;
+        public static int LOADING_BAR_Y = 0x1a4;
+        public static int LOADING_LEFT_OFFSET = 0;
+        public static int LOADING_LIGHT_Y = 0x1bf;
+#else
         public static int LOADING_BAR_TEXT_Y = 680;
         public static int LOADING_BAR_X = 285;
         public static int LOADING_BAR_Y = 528;
         public static int LOADING_LEFT_OFFSET = 26;
         public static int LOADING_LIGHT_Y = 560;
+#endif
         public static int LOADING_NIGHTS_LOAD_LIGHT_OFFSET = 72;
         public static int LOADING_NIGHTS_LOGO_OFFSET = 96;
         public static int LOADING_NIGHTS_LOGO_OFFSET_X = 50;
+#if PEGGLE_CONSOLE
+        // The trail shares the ball's origin, as on PC (HD's 63 is relative to its own 26 px LOADING_LEFT_OFFSET).
+        public static int LOADING_PARTICLE_TRAIL_OFFSET_X = LOADING_LEFT_OFFSET;
+#else
         public static int LOADING_PARTICLE_TRAIL_OFFSET_X = 63;
+#endif
         public static int LOADING_SPAWN_PARTICLES_END = 8;
         public static int LOADING_SPAWN_PARTICLES_START = -7;
+#if PEGGLE_CONSOLE
+        // PS3 LoadingScreen (0x375644) moves the button to (0x1b4, 0x1e0), in screen coordinates; (centring it on the
+        // bar, as before, put it 9 px too high).
+        public static int LOADING_START_BUTTON_X = 0x1b4;
+        public static int LOADING_START_BUTTON_Y = 0x1e0;
+#else
         public static int LOADING_START_BUTTON_X = 317;
         public static int LOADING_START_BUTTON_Y = 560;
+#endif
         // Port fix: 12.5 originally, which spaced the loading lights 16 px apart on the iPad bars, whose baked
         // segments are ~16.2 px apart, so the lights drifted up to 5 px left of them.
+#if PEGGLE_CONSOLE
+        public static float LOAD_BAR_X_END = 13.9f;
+#else
         public static float LOAD_BAR_X_END = 12.65f;
+#endif
         public static int LOGICMGR_BEGIN_TURN_TEXT_MOVETO_X = 430;
         public static int LOGICMGR_BEGIN_TURN_TEXT_MOVETO_Y = 300;
         public static int LOGICMGR_BEGIN_TURN_TEXT_Y = 90;
@@ -514,7 +579,11 @@ namespace Sexy
         public static int PROGRESS_OK_BT_UNDERLINE_OFFSET = -16;
         public static int PROGRESS_OK_BT_UNDERLINE_SIZE = 5;
         public static int PROGRESS_OK_BT_X = 505;
+#if PEGGLE_CONSOLE
+        public static int PROGRESS_OK_BT_Y = 607;
+#else
         public static int PROGRESS_OK_BT_Y = 700;
+#endif
         public static int PROGRESS_PORTRAIT_BJORN_SPEECH_X = 0;
         public static float PROGRESS_PORTRAIT_BJORN_SPEECH_Y = 5.0f;
         public static int PROGRESS_PORTRAIT_BJORN_X = 47;
@@ -634,9 +703,18 @@ namespace Sexy
         public static int RIBBON_RIGHT2_X = 391;
         public static int ROCKET_LIFE_MODIFIER = 50;
         public static int ROCKET_MIN_LIFE = 70;
+#if PEGGLE_CONSOLE
+        public static int SCREEN_HEIGHT = Constants.ScreenHeight;
+        public static int SCREEN_HEIGHT2 = Constants.ScreenHeight;
+#else
         public static int SCREEN_HEIGHT = 768;
         public static int SCREEN_HEIGHT2 = 768;
+#endif
+#if PEGGLE_CONSOLE
+        public static int SCREEN_WIDTH = Constants.ScreenWidth;
+#else
         public static int SCREEN_WIDTH = 1024;
+#endif
         public static int SLOT_MACHINE_ARROW_ROT_X = 43;
         public static int SLOT_MACHINE_ARROW_ROT_Y = 81;
         public static int SLOT_MACHINE_ARROW_X = 124;
@@ -684,7 +762,11 @@ namespace Sexy
         public static int STORY_CONTENTS_X = 230;
         public static int STORY_CONTENTS_Y = 150;
         public static int STORY_CONTINUE_BT_X = 514;
+#if PEGGLE_CONSOLE
+        public static int STORY_CONTINUE_BT_Y = 609;
+#else
         public static int STORY_CONTINUE_BT_Y = 700;
+#endif
         public static int STORY_CREDITS_LENGTH = 13450;
         public static int STORY_MASTER_TEXT_PAD_X = 44;
         public static int STORY_OK_BT_START_OFFSCREEN_OFFSET = 120;

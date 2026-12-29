@@ -1,0 +1,34 @@
+Define CharMapFrom ( ' ' );
+Define CharMapTo ( ' ' );
+SetCharMap CharMapFrom CharMapTo;
+
+Define CharList0
+ ( ',', '-', '.', '/', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' );
+
+Define WidthList0
+ (   4,   9,   4,   4,   9,   9,   9,   9,   9,   9,   9,   9,   9,   9 );
+
+Define RectList0
+ ( (130, 0,  7, 19), (156, 0, 11, 19), (138, 0,  7, 19), (146, 0,  9, 19)
+   (  0, 0, 12, 19), ( 13, 0,  9, 19), ( 23, 0, 12, 19), ( 36, 0, 13, 19)
+   ( 50, 0, 11, 19), ( 62, 0, 13, 19), ( 76, 0, 12, 19), ( 89, 0, 13, 19)
+   (103, 0, 13, 19), (117, 0, 12, 19) );
+
+Define OffsetList0
+ ( (-2, 0), (-2, 0), (-2, 0), (-2, 0), (-2, 0), (-1, 0), (-2, 0), (-2, 0)
+   (-2, 0), (-2, 0), (-2, 0), (-2, 0), (-2, 0), (-2, 0) );
+
+CreateLayer               Main;
+LayerSetImage             Main 'OverloadMono12_layer0';
+LayerSetBaseOrder         Main 0;
+LayerSetAscent            Main 14;
+LayerSetHeight            Main 19;
+LayerSetCharWidths        Main CharList0 WidthList0;
+LayerSetCharWidths        Main (' ') (4);
+LayerSetImageMap          Main CharList0 RectList0;
+LayerSetCharOffsets       Main CharList0 OffsetList0;
+LayerSetAscentPadding     Main 2;
+LayerSetPointSize         Main 12;
+LayerSetAlphaCorrection   Main 1;
+
+SetDefaultPointSize       12;

@@ -22,6 +22,11 @@
     <AssemblyTitle>Peggle Enhanced</AssemblyTitle>
     <Description>Peggle Enhanced</Description>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <AssemblyName>Peggle</AssemblyName>
+    <AssemblyTitle>Peggle</AssemblyTitle>
+    <Description>Peggle</Description>
+  </PropertyGroup>
   <ItemGroup>
     <!-- Window/taskbar icon: MonoGame's SDL window loads the embedded "Icon.bmp" (tools/convert_icons.py). -->
     <EmbeddedResource Include="Icons\$(PeggleEdition)\Icon.bmp" LogicalName="Icon.bmp" />
@@ -30,7 +35,7 @@
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4.1" />
   </ItemGroup>
-  <!-- NativeAOT publish (distribution/publish_windows*.bat): AOT requires trimming, so the game's own
+  <!-- NativeAOT publish (distribution/windows/publish*.bat): AOT requires trimming, so the game's own
        assemblies and MonoGame are kept whole (as the Android Release build does), the rest trimmed. -->
   <PropertyGroup Condition="'$(PublishAot)' == 'true'">
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -50,7 +55,35 @@
     <!-- Converted game assets (see tools/convert_assets.py), loaded as raw files at run time:
          the edition's own art and data plus the sounds and music both editions share. -->
     <Content Include="..\Peggle\Content.Shared\**\*" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The Console edition runs on the HD code and resource maps; its own art (Content.Console) sits under console/. -->
+    <Content Include="..\Peggle\Content.HD\**\*" Exclude="$(ConsoleHDExclude)" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" Condition="'$(PeggleEdition)' == 'Console'" />
     <Content Include="..\Peggle\Content.$(PeggleEdition)\**\*" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
 	 <Content Include="..\alsoft.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- libopenmpt, the PC Music option's tracker player (SexyFramework/Music/OpenMpt.cs), next to the executable.
+       win-x64 is committed; linux-x64 and osx-* come from distribution/build_libopenmpt.sh. Without it the game
+       runs as before, with the streamed music only. -->
+  <PropertyGroup>
+    <OpenMptRid>$(RuntimeIdentifier)</OpenMptRid>
+    <OpenMptRid Condition="'$(OpenMptRid)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win-x64</OpenMptRid>
+    <OpenMptRid Condition="'$(OpenMptRid)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</OpenMptRid>
+    <OpenMptRid Condition="'$(OpenMptRid)' == '' And $([MSBuild]::IsOSPlatform('OSX')) And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">osx-arm64</OpenMptRid>
+    <OpenMptRid Condition="'$(OpenMptRid)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-x64</OpenMptRid>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\natives\libopenmpt\$(OpenMptRid)\*" Exclude="..\natives\libopenmpt\$(OpenMptRid)\build-recipe.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\natives\libopenmpt\licenses\**\*" Link="Content\licenses\libopenmpt\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- dav1d, the Console edition's intro video decoder (SexyFramework/Video/Dav1d.cs), next to the executable.
+       win-x64 is committed; linux-x64 and osx-* come from distribution/build_dav1d.sh. Without it the intro is skipped. -->
+  <ItemGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <Content Include="..\natives\dav1d\$(OpenMptRid)\*" Exclude="..\natives\dav1d\$(OpenMptRid)\build-recipe.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\natives\dav1d\licenses\**\*" Link="Content\licenses\dav1d\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="WarnNoDav1d" BeforeTargets="BeforeBuild" Condition="'$(PeggleEdition)' == 'Console' And !Exists('..\natives\dav1d\$(OpenMptRid)')">
+    <Warning Text="No dav1d for $(OpenMptRid) (run distribution/build_dav1d.sh $(OpenMptRid)): the intro video won't play." />
+  </Target>
+  <Target Name="WarnNoOpenMpt" BeforeTargets="BeforeBuild" Condition="!Exists('..\natives\libopenmpt\$(OpenMptRid)')">
+    <Warning Text="No libopenmpt for $(OpenMptRid) (run distribution/build_libopenmpt.sh $(OpenMptRid)): the PC Music option won't be offered." />
+  </Target>
 </Project>

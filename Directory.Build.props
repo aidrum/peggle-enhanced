@@ -3,8 +3,11 @@
     Which release of Peggle Classic to build:
       HD     - Peggle Classic HD 2.0.6 (iPad, 1024x768). The default.
       iPhone - Peggle Classic 1.7.2 (iPhone 5, 1136x640 with the 960x640 art).
+      Console - the XBLA/PS3 look (1280x720) over the HD code: PEGGLE_CONSOLE is defined without
+                PEGGLE_IPHONE, so everything HD compiles and console code overrides the presentation.
+                Its content is Content.HD (less ConsoleHDExclude) plus Content.Console (references/PeggleConsole/CONSOLE_PLAN.md).
     Pick with: dotnet build -p:PeggleEdition=iPhone
-    Each edition gets its own bin/obj folders so the two builds never mix.
+    Each edition gets its own bin/obj folders so the builds never mix.
   -->
   <PropertyGroup>
     <PeggleEdition Condition="'$(PeggleEdition)' == ''">HD</PeggleEdition>
@@ -17,5 +20,144 @@
     <DefineConstants>$(DefineConstants);PEGGLE_IPHONE</DefineConstants>
     <BaseOutputPath>bin\iPhone\</BaseOutputPath>
     <BaseIntermediateOutputPath>obj\iPhone\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <DefineConstants>$(DefineConstants);PEGGLE_CONSOLE</DefineConstants>
+    <BaseOutputPath>bin\Console\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\Console\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <!--
+    Console edition: the Content.HD files it never reads, left out of its builds (Desktop, Android, iOS):
+      - the 60 HD Nights backgrounds (the console's repainted ones in Content.Console/levels/1280x720 are drawn;
+        Board falls back to those for another edition's saved game or a custom pack naming one);
+      - every <lang>.lproj/net_content (More Games reads the root net_content/ only, ContentFS skips .lproj there);
+      - the resources.xml copies (the data_res .dat maps are what is read);
+      - the HD Nights loading screen (LoadNights is never loaded on Console), except bgd_mid, the mural's hill;
+      - the iPad art the console screens replaced (user, 2026-12-12): the loader (all but the PopCap logo), the main
+        menus (MainMenu, MainMenuNights, MainMenuCommon and nights_pc), the character dialogs (CharDialog*), the HUD
+        frames (IP*), the screen frames, the app icons, the Nights trophy room, the story trophies, the Nights end
+        screen and the help icons. The shared code still loads some of their groups: ResourceManager.sAllowMissingFiles
+        (set by ConsoleSprites.Init) leaves those images null, and the console ids are overridden (ConsoleSprites).
+    Kept: the Board atlas (the High Quality Pegs option's iPad pegs), the dialog atlases, the classic trophy room,
+    TheEnd (the iPad end screen), the level select art, the game select art, emitters, fonts, characters, levels.
+    Paths are relative to the head projects (Peggle.Desktop, Peggle.Android, Peggle.iOS).
+  -->
+  <PropertyGroup Condition="'$(PeggleEdition)' == 'Console'">
+    <ConsoleHDExclude>
+      ..\Peggle\Content.HD\levels\1024x768\Bjorn1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Bjorn2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Bjorn3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Bjorn4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Bjorn5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Cinder1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Cinder2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Cinder3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Cinder4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Cinder5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Claude1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Claude2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Claude3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Claude4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Claude5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Hu1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Hu2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Hu3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Hu4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Hu5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Jimmy1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Jimmy2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Jimmy3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Jimmy4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Jimmy5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Kalah1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Kalah2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Kalah3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Kalah4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Kalah5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Master1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Master2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Master3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Master4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Master5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Renfield1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Renfield2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Renfield3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Renfield4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Renfield5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Splork1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Splork2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Splork3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Splork4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Splork5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tula1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tula2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tula3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tula4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tula5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tut1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tut2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tut3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tut4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Tut5.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Warren1.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Warren2.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Warren3.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Warren4.jpg;
+      ..\Peggle\Content.HD\levels\1024x768\Warren5.jpg;
+      ..\Peggle\Content.HD\*.lproj\net_content\**;
+      ..\Peggle\Content.HD\*.lproj\properties\1024x768\resources.xml;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_back.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_front.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_front_top.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_logo.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_logo_overlay.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\bgd_moon.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\loadingbar.png;
+      ..\Peggle\Content.HD\images\1024x768\loadingNights\logoball.png;
+      ..\Peggle\Content.HD\images\1024x768\IP.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_1.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_2.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_3.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_4.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_5.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_6.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_7.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_8.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_9.png;
+      ..\Peggle\Content.HD\images\1024x768\IP_10.png;
+      ..\Peggle\Content.HD\images\1024x768\appicons.png;
+      ..\Peggle\Content.HD\images\1024x768\mainmenunights\nights_pc.png;
+      ..\Peggle\Content.HD\images\1024x768\game\screenframeff.png;
+      ..\Peggle\Content.HD\images\1024x768\game\screenframeleft.png;
+      ..\Peggle\Content.HD\images\1024x768\game\screenframeright.png;
+      ..\Peggle\Content.HD\images\1024x768\MainMenu.png;
+      ..\Peggle\Content.HD\images\1024x768\MainMenuNights.png;
+      ..\Peggle\Content.HD\images\1024x768\MainMenuCommon.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\MainMenu_loc.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\MainMenuNights_loc.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\MainMenuCommon_loc.png;
+      ..\Peggle\Content.HD\images\1024x768\CharDialog.png;
+      ..\Peggle\Content.HD\images\1024x768\CharDialog8888.png;
+      ..\Peggle\Content.HD\images\1024x768\CharDialogNights.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\LoaderOverlay.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\loaderback.jpg;
+      ..\Peggle\Content.HD\images\1024x768\loading\loaderhill.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\loaderlights.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\logoball.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\peggleloader.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\peggleloader_nohd.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\shadow.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\sunglow_load.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\sunhead.png;
+      ..\Peggle\Content.HD\images\1024x768\loading\tm.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\loading\playnow.png;
+      ..\Peggle\Content.HD\images\1024x768\TrophyNights.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\TrophyNights\trophyroom_nights.png;
+      ..\Peggle\Content.HD\images\1024x768\story\trophies.png;
+      ..\Peggle\Content.HD\images\1024x768\story\trophies_nights.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\story\TheEnd_nights.png;
+      ..\Peggle\Content.HD\*.lproj\images\1024x768\help\Help-Icons.png;
+      ..\Peggle\Content.HD\properties\content.xml
+    </ConsoleHDExclude>
   </PropertyGroup>
 </Project>

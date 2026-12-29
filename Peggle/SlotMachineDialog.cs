@@ -8,7 +8,7 @@ namespace Sexy
     /// score, wizard hat, random power-up, extra ball) and slows to a stop while a ring of 40 rim
     /// lights chases it; the winning sector blinks, then the result goes to LogicMgr.
     /// </summary>
-    public class SlotMachineDialog : ThunderDialog, INavHandler
+    public partial class SlotMachineDialog : ThunderDialog, INavHandler
     {
 #if PEGGLE_IPHONE
         // The iPhone's light positions (480x320 units, scaled by mLayoutScaleFactor).
@@ -89,6 +89,25 @@ namespace Sexy
             mAngle = SexyUtil.DegToRad((float)(SexyUtil.Rand() % 0x168));
             mSpeed = 0.15f;
             mCoastTime = SexyUtil.Rand() % 100;
+            // LAN (every edition, as they cross-play): the shooter's wheel is rolled as in a local game and its start
+            // (angle, coast) sent; the wheel's run follows from those alone, so the other boards play the same spin to the same stop once it arrives.
+            mAwaitingSpin = false;
+            mAwaitFrames = 0;
+            if (LanDuel.Playing)
+            {
+                if (LanDuel.IsRemoteShot(mBoard.mLogicMgr))
+                {
+                    mAwaitingSpin = !TakeRemoteSpin();
+                }
+                else
+                {
+                    LanDuel.SendSpin(mAngle, mCoastTime);
+                }
+            }
+            else if (LanParty.OnBoard && !mBoard.IsMirror)
+            {
+                LanParty.SendSpin(mAngle, mCoastTime);
+            }
             for (int i = 0; i < 0x28; i++)
             {
                 mLights[i] = 0;
@@ -96,6 +115,9 @@ namespace Sexy
             mDingCount = 0;
             mStartDelay = 0x28;
             CalcCurLight();
+#if PEGGLE_CONSOLE
+            InitConsole();
+#endif
         }
 
         /// <summary>Works out the sector under the pointer and lights the rim (or blinks the winning sector).</summary>
@@ -168,7 +190,11 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            return mHeight;
+#else
             return Res.IMAGE_SPIN_SPINNER.mHeight;
+#endif
         }
 
         public override void Draw(Graphics g)
@@ -177,6 +203,10 @@ namespace Sexy
             {
                 return;
             }
+#if PEGGLE_CONSOLE
+            DrawConsole(g);
+            return;
+#else
             g.DrawImage(Res.IMAGE_SPIN_SPINNER, 0, 0);
             int aLit = mCurLight;
             if ((mDoneCount > 0 && mDoneCount / 0x14 % 2 == 0) || mStartDelay > 0)
@@ -233,6 +263,7 @@ namespace Sexy
             g.SetColorizeImages(false);
             g.DrawImageRotatedF(Res.IMAGE_SPIN_ARROW, (float)SLOT_MACHINE_ARROW_X, (float)SLOT_MACHINE_ARROW_Y, (double)mAngle,
                 (float)SLOT_MACHINE_ARROW_ROT_X, (float)SLOT_MACHINE_ARROW_ROT_Y);
+#endif
         }
 
         /// <summary>A tap while spinning skips straight to the result; while paused it unpauses.</summary>
@@ -312,11 +343,43 @@ namespace Sexy
             }
         }
 
+        /// <summary>A LAN duel's other board: the wheel waits (still) for the shooter's start.</summary>
+        public bool mAwaitingSpin;
+
+        private int mAwaitFrames;
+
+        /// <summary>The shooter's start, if it has come: taken, and the wheel set to it.</summary>
+        private bool TakeRemoteSpin()
+        {
+            if (!LanDuel.TakeSpin(out float anAngle, out int aCoast))
+            {
+                return false;
+            }
+            mAngle = anAngle;
+            mCoastTime = aCoast;
+            CalcCurLight();
+            return true;
+        }
+
         public override void Update()
         {
             if (mBoard.mPauseCount != 0)
             {
                 return;
+            }
+            if (mAwaitingSpin)
+            {
+                // (5 seconds without it, the boards have parted; this board's own roll stands, and the turn's sync
+                // point settles the result.)
+                if (TakeRemoteSpin() || ++mAwaitFrames > 300)
+                {
+                    mAwaitingSpin = false;
+                }
+                else
+                {
+                    MarkDirty();
+                    return;
+                }
             }
             int aSteps = 1;
             if (mBoard.mRightClickSpeedup && mWidgetManager != null && mWidgetManager.IsRightButtonDown())
@@ -342,7 +405,12 @@ namespace Sexy
                 mDoneCount++;
                 if (mDoneCount == 0x78)
                 {
+#if PEGGLE_CONSOLE
+                    // Off the bottom of the console's 668-high screen (600 left it peeking out).
+                    mScrollTargetY = Constants.ScreenHeight;
+#else
                     mScrollTargetY = 600;
+#endif
                     mScrollDir = 1;
                 }
                 if (mDoneCount > 0x8c)

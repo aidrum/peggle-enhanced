@@ -1,4 +1,4 @@
-using static Sexy.Layout;
+﻿using static Sexy.Layout;
 
 namespace Sexy
 {
@@ -10,7 +10,7 @@ namespace Sexy
     /// a second page with the Peggle Extreme and Peggle WoW adventures (StageMgr.BONUS_PAGES), with their
     /// own buttons (gameselect/moreadventures); there it reads "Back" and returns to Peggle and Nights.
     /// </summary>
-    public class GameSelectDialog : ThunderDialog
+    public partial class GameSelectDialog : ThunderDialog
     {
         public const int TYPE_ADVENTURE = 0;
 
@@ -76,6 +76,23 @@ namespace Sexy
             mTextAlign = -1;
             mCloseOnButton = true;
             mType = theType;
+#if PEGGLE_CONSOLE
+            // Enhanced's pack selector keeps iPad pack artwork in a vertical console panel;
+            // its footer and bonus adventure rows use console dialog buttons.
+            mPeggleButton = new ConsolePackButton(Res.IMAGE_DLG_BUTTON_PEGGLE_BIG, 0, this);
+            mNightsButton = new ConsolePackButton(Res.IMAGE_DLG_BUTTON_NIGHTS_BIG, 1, this);
+            mYesButton.Dispose();
+            mYesButton = BigMenuButton.MakeDialogButton(1000, this, "Back");
+            if (mType == TYPE_ADVENTURE && StageMgr.GetAdventurePage(StageMgr.ADVENTURE_EXTREME) != null &&
+                StageMgr.GetAdventurePage(StageMgr.ADVENTURE_WOW) != null)
+            {
+                mExtremeButton = MakeMoreAdventuresButton(GameSelect_Extreme, MORE_ADVENTURES_EXTREME);
+                mWoWButton = MakeMoreAdventuresButton(GameSelect_WoW, MORE_ADVENTURES_WOW);
+                mMoreButton = BigMenuButton.MakeDialogButton(GameSelect_More, this, "More Adventures");
+                ShowPage(0);
+            }
+            return;
+#endif
             mPeggleButton = SexyUtil.MakeEmbeddedButton(0, this, Res.IMAGE_DLG_BUTTON_PEGGLE_BIG, false);
             mNightsButton = SexyUtil.MakeEmbeddedButton(1, this, Res.IMAGE_DLG_BUTTON_NIGHTS_BIG, false);
             if (mType == TYPE_ADVENTURE && StageMgr.GetAdventurePage(StageMgr.ADVENTURE_EXTREME) != null &&
@@ -100,6 +117,9 @@ namespace Sexy
             Image aSheet = sMoreAdventuresSheet;
             int w = aSheet.mWidth / 2;
             int h = aSheet.mHeight / 2;
+#if PEGGLE_CONSOLE
+            return new ConsolePackButton(aSheet, theId, this, theColumn, 2);
+#else
             ThunderButton aButton = SexyUtil.MakeEmbeddedButton(theId, this, aSheet, false);
             aButton.mWidth = w;
             aButton.mHeight = h;
@@ -107,6 +127,7 @@ namespace Sexy
             aButton.mOverRect = new TRect(theColumn * w, 0, w, h);
             aButton.mDownRect = new TRect(theColumn * w, h, w, h);
             return aButton;
+#endif
         }
 
         public override void Dispose()
@@ -148,6 +169,9 @@ namespace Sexy
         /// <summary>Port addition: shows one adventure page's two buttons and labels the page button for the other.</summary>
         public void ShowPage(int thePage)
         {
+#if PEGGLE_CONSOLE
+            ConsoleUISounds.ResetSelection();
+#endif
             mPage = thePage;
             bool aMore = thePage == 1;
             ThunderButton[] aFirst = { mPeggleButton, mNightsButton };
@@ -168,6 +192,9 @@ namespace Sexy
 
         public override int GetPreferredHeight(int theWidth)
         {
+#if PEGGLE_CONSOLE
+            return mMoreButton == null ? 500 : 570;
+#endif
 #if PEGGLE_IPHONE
             return SCREEN_HEIGHT;
 #else
@@ -178,6 +205,28 @@ namespace Sexy
         public override void Resize(int theX, int theY, int theWidth, int theHeight)
         {
             base.Resize(theX, theY, theWidth, theHeight);
+#if PEGGLE_CONSOLE
+            int x = mX + 50;
+            int w = mWidth - 100;
+            int packWidth = mWidth - 100;
+            int packLeft = mX + (mWidth - packWidth) / 2;
+            int peggleHeight = Res.IMAGE_DLG_BUTTON_PEGGLE_BIG.mHeight / 2 * packWidth / Res.IMAGE_DLG_BUTTON_PEGGLE_BIG.mWidth;
+            int nightsHeight = Res.IMAGE_DLG_BUTTON_NIGHTS_BIG.mHeight / 2 * packWidth / Res.IMAGE_DLG_BUTTON_NIGHTS_BIG.mWidth;
+            mPeggleButton.Resize(packLeft, mY + 75, packWidth, peggleHeight);
+            mNightsButton.Resize(packLeft, mY + 85 + peggleHeight, packWidth, nightsHeight);
+            mYesButton.Resize(x, mY + mHeight - 70, w, 50);
+            if (mMoreButton != null)
+            {
+                int bonusHeight = mExtremeButton.mNormalRect.mHeight * w / mExtremeButton.mNormalRect.mWidth;
+                mExtremeButton.Resize(x, mY + 65, w, bonusHeight);
+                mWoWButton.Resize(x, mY + 70 + bonusHeight, w, bonusHeight);
+                mMoreButton.Resize(x, mY + mHeight - 130, w, 50);
+                // Nights on WoW's place (their pills sit alike in the art), so the page switch keeps the second
+                // pill where it was and the pair fills the taller panel.
+                mNightsButton.Resize(packLeft, mWoWButton.mY, packWidth, nightsHeight);
+            }
+            return;
+#endif
             int contentWidth = mWidth - mContentInsets.mLeft - mContentInsets.mRight - mBackgroundInsets.mLeft - mBackgroundInsets.mRight;
             int backWidth = (contentWidth - mButtonSidePadding * 2 - mButtonHorzSpacing) / 2;
 #if PEGGLE_IPHONE

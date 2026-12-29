@@ -171,8 +171,13 @@ namespace Sexy
             Graphics aWide = g;
             TRect aDimRect = new TRect(0, 0, mWidth, mHeight);
 #endif
+#if PEGGLE_CONSOLE
+            // The console browser normally embeds details; keep the fallback popup consistent.
+            DrawConsoleBackground(g, anAlpha / (float)aMaxAlpha);
+#else
             aWide.SetColor(new Color(0, 0, 0, anAlpha));
             aWide.FillRect(aDimRect);
+#endif
             if (mFlipper.GetPercentComplete() == 100.0f)
             {
                 DrawContent(g);

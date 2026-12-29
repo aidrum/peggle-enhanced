@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Threading;
 using Microsoft.Xna.Framework.Audio;
 using NVorbis;
@@ -9,24 +11,77 @@ namespace Sexy
     /// Music player implementation on top of NVorbis and DynamicSoundEffectInstance.
     /// Uses a dedicated background thread for decoding and buffer submission so music 
     /// continues playing seamlessly even if the main game thread freezes during screen transitions.
+    /// Port addition: it also plays tracker modules (.mo3, through libopenmpt; see TrackerTrack), the PC
+    /// games' music, which can start at an order and jump to another one in time with the music.
     /// </summary>
-    public class VorbisMusicPlayer : MusicPlayer, IDisposable
+    public partial class VorbisMusicPlayer : MusicPlayer, IDisposable
     {
-        internal sealed class VorbisTrack : IDisposable
+        /// <summary>A track the streaming thread decodes into its DynamicSoundEffectInstance, a buffer at a time.</summary>
+        internal abstract class StreamedTrack : IDisposable
         {
             public string Path;
-            public VorbisReader Reader;
             public DynamicSoundEffectInstance Instance;
             public bool Loop;
             public bool Finished;
-            public float[] FloatBuffer;
 
-            public VorbisTrack(string path)
+            public bool Failed;
+
+            /// <summary>Play was asked for before the track was ready (a module still loading): the streaming thread starts it.</summary>
+            public bool PlayPending;
+
+            protected StreamedTrack(string path)
             {
                 Path = path;
             }
 
-            public bool EnsureLoaded()
+            /// <summary>How many buffers the streaming thread keeps queued.</summary>
+            public abstract int TargetBufferCount { get; }
+
+            /// <summary>Opens what's needed to decode (false if it can't be).</summary>
+            public abstract bool EnsureLoaded();
+
+            /// <summary>Whether it can decode now (a module may still be loading in the background).</summary>
+            public virtual bool IsReady => true;
+
+            /// <summary>Goes back to the start (a tracker module: to theStartOrder, or its first order for -1).</summary>
+            public abstract void Rewind(int theStartOrder);
+
+            /// <summary>Decodes the next buffer of 16-bit PCM, looping when Loop is set; null at the end.</summary>
+            public abstract byte[] Decode(out int theBytes);
+
+            protected void DisposeInstance()
+            {
+                if (Instance != null)
+                {
+                    try
+                    {
+                        if (!Instance.IsDisposed)
+                        {
+                            Instance.Stop();
+                            Instance.Dispose();
+                        }
+                    }
+                    catch { }
+                    Instance = null;
+                }
+            }
+
+            public abstract void Dispose();
+        }
+
+        internal sealed class VorbisTrack : StreamedTrack
+        {
+            public VorbisReader Reader;
+            public float[] FloatBuffer;
+
+            public VorbisTrack(string path)
+                : base(path)
+            {
+            }
+
+            public override int TargetBufferCount => 8; // ~750ms of queued audio headroom
+
+            public override bool EnsureLoaded()
             {
                 if (Reader != null && Instance != null && !Instance.IsDisposed)
                 {
@@ -59,21 +114,66 @@ namespace Sexy
                 }
             }
 
-            public void Dispose()
+            public override void Rewind(int theStartOrder)
             {
-                if (Instance != null)
+                SeekToStart(Reader);
+            }
+
+            public override byte[] Decode(out int theBytes)
+            {
+                theBytes = 0;
+                if (Reader == null)
                 {
-                    try
+                    Finished = true;
+                    return null;
+                }
+                int totalRead = 0;
+                while (totalRead < FloatBuffer.Length)
+                {
+                    int read = Reader.ReadSamples(FloatBuffer, totalRead, FloatBuffer.Length - totalRead);
+                    if (read == 0)
                     {
-                        if (!Instance.IsDisposed)
+                        if (Loop)
                         {
-                            Instance.Stop();
-                            Instance.Dispose();
+                            SeekToStart(Reader);
+                            int loopedRead = Reader.ReadSamples(FloatBuffer, totalRead, FloatBuffer.Length - totalRead);
+                            if (loopedRead == 0)
+                            {
+                                Finished = true;
+                                break;
+                            }
+                            totalRead += loopedRead;
+                        }
+                        else
+                        {
+                            Finished = true;
+                            break;
                         }
                     }
-                    catch { }
-                    Instance = null;
+                    else
+                    {
+                        totalRead += read;
+                    }
                 }
+                if (totalRead == 0)
+                {
+                    return null;
+                }
+                // Allocate a fresh byte array per buffer submission to prevent driver buffer corruption
+                byte[] pcmBuffer = new byte[totalRead * 2];
+                for (int i = 0; i < totalRead; i++)
+                {
+                    short pcm = (short)Math.Clamp((int)(FloatBuffer[i] * 32767f), -32768, 32767);
+                    pcmBuffer[i * 2] = (byte)(pcm & 0xFF);
+                    pcmBuffer[i * 2 + 1] = (byte)(pcm >> 8);
+                }
+                theBytes = totalRead * 2;
+                return pcmBuffer;
+            }
+
+            public override void Dispose()
+            {
+                DisposeInstance();
                 if (Reader != null)
                 {
                     try { Reader.Dispose(); } catch { }
@@ -83,14 +183,90 @@ namespace Sexy
             }
         }
 
-        private const int TARGET_BUFFER_COUNT = 8; // ~750ms of queued audio headroom
+        /// <summary>
+        /// Port fix: MonoGame updates every playing DynamicSoundEffectInstance from the game thread each frame
+        /// (DynamicSoundEffectInstanceManager.UpdatePlayingInstances -> UpdateQueue, which dequeues the buffers OpenAL
+        /// has finished), while this player submits buffers from its streaming thread (SubmitBuffer enqueues). That
+        /// queue isn't thread-safe: after a stall of the game thread (e.g. a window being resized) a buffer could
+        /// finish before its enqueue was seen, and UpdateQueue threw "Queue empty", ending the game. So the music
+        /// instance is taken off MonoGame's list once it plays, and the streaming thread runs its UpdateQueue itself.
+        /// Where those internals aren't there (another backend), MonoGame keeps updating it as before.
+        /// </summary>
+        private static class OwnedQueue
+        {
+            private static bool sInitialized;
+
+            private static MethodInfo sRemoveInstance;
+
+            private static MethodInfo sUpdateQueue;
+
+            [DynamicDependency("RemoveInstance", "Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstanceManager", "MonoGame.Framework")]
+            [DynamicDependency("UpdateQueue", "Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstance", "MonoGame.Framework")]
+            private static void Init()
+            {
+                sInitialized = true;
+                try
+                {
+                    Type aManager = typeof(DynamicSoundEffectInstance).Assembly.GetType("Microsoft.Xna.Framework.Audio.DynamicSoundEffectInstanceManager");
+                    MethodInfo aRemove = aManager?.GetMethod("RemoveInstance", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                        null, new[] { typeof(DynamicSoundEffectInstance) }, null);
+                    MethodInfo anUpdate = typeof(DynamicSoundEffectInstance).GetMethod("UpdateQueue", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                        null, Type.EmptyTypes, null);
+                    if (aRemove != null && anUpdate != null)
+                    {
+                        sRemoveInstance = aRemove;
+                        sUpdateQueue = anUpdate;
+                    }
+                }
+                catch (Exception)
+                {
+                    sRemoveInstance = null;
+                    sUpdateQueue = null;
+                }
+            }
+
+            /// <summary>Takes a playing instance off MonoGame's per-frame update (Play and Resume put it back on).</summary>
+            public static bool Detach(DynamicSoundEffectInstance theInstance)
+            {
+                if (!sInitialized)
+                {
+                    Init();
+                }
+                if (sRemoveInstance == null)
+                {
+                    return false;
+                }
+                try
+                {
+                    sRemoveInstance.Invoke(null, new object[] { theInstance });
+                    return true;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+
+            /// <summary>What MonoGame would do for it each frame: recycle the finished buffers, ask for more.</summary>
+            public static void Update(DynamicSoundEffectInstance theInstance)
+            {
+                sUpdateQueue?.Invoke(theInstance, null);
+            }
+        }
+
+        /// <summary>The current instance is off MonoGame's list (OwnedQueue), so the streaming thread updates it.</summary>
+        private bool mOwnsQueue;
+
         private readonly object mLock = new object();
         private readonly AutoResetEvent mWakeEvent = new AutoResetEvent(false);
         private readonly Thread mStreamingThread;
         private volatile bool mIsRunning = true;
 
-        private VorbisTrack mCurrent;
+        private StreamedTrack mCurrent;
         private float mVolume = 1f;
+
+        /// <summary>Port addition: Pause came while the current track was waiting to start (PlayPending); it waits for Resume.</summary>
+        private bool mPauseRequested;
 
         public VorbisMusicPlayer()
         {
@@ -128,6 +304,7 @@ namespace Sexy
         {
             while (mIsRunning)
             {
+                StreamedTrack decodingTrack = null;
                 try
                 {
                     mWakeEvent.WaitOne(10);
@@ -138,18 +315,44 @@ namespace Sexy
 
                     lock (mLock)
                     {
-                        if (mCurrent != null && mCurrent.EnsureLoaded())
+                        StreamedTrack track = mCurrent;
+                        decodingTrack = track;
+                        if (track == null)
                         {
-                            if (mCurrent.Instance != null && !mCurrent.Instance.IsDisposed && mCurrent.Instance.State == SoundState.Playing)
+                            continue;
+                        }
+                        if (track.PlayPending)
+                        {
+                            // Port addition: a module that was still loading when it was asked to play.
+                            if (!mPauseRequested && track.IsReady && track.EnsureLoaded())
                             {
-                                FillBuffers(mCurrent, TARGET_BUFFER_COUNT);
+                                StartInstance(track);
+                            }
+                        }
+                        else if (track.EnsureLoaded())
+                        {
+                            if (track.Instance != null && !track.Instance.IsDisposed && track.Instance.State == SoundState.Playing)
+                            {
+                                if (mOwnsQueue)
+                                {
+                                    OwnedQueue.Update(track.Instance);
+                                }
+                                FillBuffers(track);
                             }
                         }
                     }
                 }
                 catch (Exception e)
                 {
-                    Debug.OutputDebug("Vorbis audio thread error: " + e.Message);
+                    Debug.Log(DebugType.Warn, "Vorbis audio thread error: " + e.Message);
+                    lock (mLock)
+                    {
+                        if (decodingTrack != null)
+                        {
+                            decodingTrack.Failed = true;
+                            decodingTrack.PlayPending = false;
+                        }
+                    }
                 }
             }
         }
@@ -161,7 +364,19 @@ namespace Sexy
             {
                 return null;
             }
-            var track = new VorbisTrack(theFullPath);
+            StreamedTrack track;
+            if (TrackerTrack.IsTrackerFile(theFullPath))
+            {
+                if (!OpenMpt.Available)
+                {
+                    return null;
+                }
+                track = new TrackerTrack(theFullPath);
+            }
+            else
+            {
+                track = new VorbisTrack(theFullPath);
+            }
             if (!track.EnsureLoaded())
             {
                 return null;
@@ -171,7 +386,7 @@ namespace Sexy
 
         public override void Preload(object theTrack)
         {
-            if (theTrack is VorbisTrack track)
+            if (theTrack is StreamedTrack track)
             {
                 lock (mLock)
                 {
@@ -197,7 +412,12 @@ namespace Sexy
 
         public override void Play(object theTrack, bool loop)
         {
-            if (!(theTrack is VorbisTrack track))
+            Play(theTrack, loop, -1);
+        }
+
+        public override void Play(object theTrack, bool loop, int theStartOrder)
+        {
+            if (!(theTrack is StreamedTrack track))
             {
                 return;
             }
@@ -218,7 +438,8 @@ namespace Sexy
                 track.Loop = loop;
                 track.Instance.Pitch = 0f;
                 track.Finished = false;
-                SeekToStart(track.Reader);
+                track.PlayPending = false;
+                track.Rewind(theStartOrder);
 
                 if (track.Instance.State != SoundState.Stopped)
                 {
@@ -228,14 +449,53 @@ namespace Sexy
                 track.Instance.BufferNeeded -= OnBufferNeeded;
                 track.Instance.BufferNeeded += OnBufferNeeded;
 
-                // Pre-fill initial buffers
-                FillBuffers(track, TARGET_BUFFER_COUNT);
+                if (!track.IsReady)
+                {
+                    // Port addition: a module still loading starts on the streaming thread once it is ready.
+                    track.PlayPending = true;
+                    mWakeEvent.Set();
+                    return;
+                }
+                StartInstance(track);
+            }
+        }
 
+        /// <summary>Pre-fills the track's buffers and starts its instance (under mLock).</summary>
+        private void StartInstance(StreamedTrack track)
+        {
+            track.PlayPending = false;
+            try
+            {
+                // Pre-fill initial buffers, then start only a successfully decoded track.
+                FillBuffers(track);
+                if (track.Failed) return;
                 track.Instance.Volume = mVolume;
                 track.Instance.Play();
+                mOwnsQueue = OwnedQueue.Detach(track.Instance);
                 OpenALDirectChannels.Apply(track.Instance);
-
                 mWakeEvent.Set();
+            }
+            catch (Exception e)
+            {
+                track.Failed = true;
+                Debug.Log(DebugType.Warn, "Music playback failed: " + track.Path + " " + e.Message);
+            }
+        }
+
+        public override void SetTrackGain(object theTrack, int theMillibel)
+        {
+            lock (mLock)
+            {
+                (theTrack as TrackerTrack)?.SetGain(theMillibel);
+            }
+        }
+
+        /// <summary>Port addition: the current tracker module moves to theOrder once its row crosses the next multiple of theBoundaryRows.</summary>
+        public override void QueueOrderJump(int theOrder, int theBoundaryRows)
+        {
+            lock (mLock)
+            {
+                (mCurrent as TrackerTrack)?.QueueJump(theOrder, theBoundaryRows);
             }
         }
 
@@ -244,56 +504,21 @@ namespace Sexy
             mWakeEvent.Set();
         }
 
-        private void FillBuffers(VorbisTrack track, int targetCount)
+        private void FillBuffers(StreamedTrack track)
         {
-            if (track.Instance == null || track.Instance.IsDisposed || track.Reader == null)
+            if (track.Instance == null || track.Instance.IsDisposed)
             {
                 return;
             }
 
-            while (track.Instance.PendingBufferCount < targetCount && !track.Finished)
+            while (track.Instance.PendingBufferCount < track.TargetBufferCount && !track.Finished)
             {
-                int totalRead = 0;
-                while (totalRead < track.FloatBuffer.Length)
+                byte[] pcmBuffer = track.Decode(out int bytes);
+                if (pcmBuffer == null || bytes <= 0)
                 {
-                    int read = track.Reader.ReadSamples(track.FloatBuffer, totalRead, track.FloatBuffer.Length - totalRead);
-                    if (read == 0)
-                    {
-                        if (track.Loop)
-                        {
-                            SeekToStart(track.Reader);
-                            int loopedRead = track.Reader.ReadSamples(track.FloatBuffer, totalRead, track.FloatBuffer.Length - totalRead);
-                            if (loopedRead == 0)
-                            {
-                                track.Finished = true;
-                                break;
-                            }
-                            totalRead += loopedRead;
-                        }
-                        else
-                        {
-                            track.Finished = true;
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        totalRead += read;
-                    }
+                    break;
                 }
-
-                if (totalRead > 0)
-                {
-                    // Allocate a fresh byte array per buffer submission to prevent driver buffer corruption
-                    byte[] pcmBuffer = new byte[totalRead * 2];
-                    for (int i = 0; i < totalRead; i++)
-                    {
-                        short pcm = (short)Math.Clamp((int)(track.FloatBuffer[i] * 32767f), -32768, 32767);
-                        pcmBuffer[i * 2] = (byte)(pcm & 0xFF);
-                        pcmBuffer[i * 2 + 1] = (byte)(pcm >> 8);
-                    }
-                    track.Instance.SubmitBuffer(pcmBuffer, 0, totalRead * 2);
-                }
+                track.Instance.SubmitBuffer(pcmBuffer, 0, bytes);
             }
         }
 
@@ -303,17 +528,19 @@ namespace Sexy
             {
                 if (mCurrent != null)
                 {
+                    mCurrent.PlayPending = false;
                     if (mCurrent.Instance != null && !mCurrent.Instance.IsDisposed)
                     {
                         mCurrent.Instance.BufferNeeded -= OnBufferNeeded;
                         mCurrent.Instance.Stop();
                     }
-                    if (mCurrent.Reader != null)
+                    if (mCurrent is VorbisTrack vorbis)
                     {
-                        SeekToStart(mCurrent.Reader);
+                        SeekToStart(vorbis.Reader);
                     }
                     mCurrent = null;
                 }
+                mPauseRequested = false;
             }
         }
 
@@ -321,6 +548,11 @@ namespace Sexy
         {
             lock (mLock)
             {
+                if (mCurrent != null && mCurrent.PlayPending)
+                {
+                    mPauseRequested = true;
+                    return;
+                }
                 if (mCurrent?.Instance != null && !mCurrent.Instance.IsDisposed && mCurrent.Instance.State == SoundState.Playing)
                 {
                     mCurrent.Instance.Pause();
@@ -332,9 +564,15 @@ namespace Sexy
         {
             lock (mLock)
             {
+                if (mPauseRequested)
+                {
+                    mPauseRequested = false;
+                    mWakeEvent.Set();
+                }
                 if (mCurrent?.Instance != null && !mCurrent.Instance.IsDisposed && mCurrent.Instance.State == SoundState.Paused)
                 {
                     mCurrent.Instance.Resume();
+                    mOwnsQueue = OwnedQueue.Detach(mCurrent.Instance);
                     mWakeEvent.Set();
                 }
             }
@@ -360,11 +598,15 @@ namespace Sexy
                 {
                     return true;
                 }
+                if (mCurrent.PlayPending)
+                {
+                    return false;
+                }
                 if (mCurrent.Instance == null || mCurrent.Instance.IsDisposed)
                 {
                     return true;
                 }
-                 if (mCurrent.Instance.PendingBufferCount != 0)
+                if (mCurrent.Instance.PendingBufferCount != 0)
                 {
                     return false;
                 }
@@ -372,9 +614,23 @@ namespace Sexy
             }
         }
 
+        public override bool HasFailed(object theTrack)
+        {
+            lock (mLock)
+            {
+                if (theTrack is StreamedTrack track)
+                {
+                    // Polling readiness also observes a module's completed background load.
+                    bool ready = track.IsReady;
+                    return track.Failed;
+                }
+                return true;
+            }
+        }
+
         public override void Close(object theTrack)
         {
-            if (theTrack is VorbisTrack track)
+            if (theTrack is StreamedTrack track)
             {
                 lock (mLock)
                 {
