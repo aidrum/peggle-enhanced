@@ -221,8 +221,12 @@ namespace Sexy
             else if (theId == REPLAY_BUTTON_SAVE)
             {
                 mBoard.Pause(true);
-                EditDialog aDialog = new EditDialog(DIALOG_SAVE_REPLAY, SexyAppBase.Loc("Save Replay"),
-                    SexyAppBase.Loc("Enter a description for this replay."), false);
+#if PEGGLE_CONSOLE
+                string aPrompt = SexyAppBase.Loc("Name this replay.");
+#else
+                string aPrompt = SexyAppBase.Loc("Enter a description for this replay.");
+#endif
+                EditDialog aDialog = new EditDialog(DIALOG_SAVE_REPLAY, SexyAppBase.Loc("Save Replay"), aPrompt, false);
                 aDialog.mDialogListener = this;
                 aDialog.SetString("");
                 aDialog.mYesButton.mLabel = SexyAppBase.Loc("OK");

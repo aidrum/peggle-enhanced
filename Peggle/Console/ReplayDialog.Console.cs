@@ -133,11 +133,8 @@ namespace Sexy
         {
             g.Translate(mX - mBoard.mX, mY - mBoard.mY);
             g.SetFastStretch(false);
-            Image aBacking = TouchBacking;
-            if (aBacking != null)
-            {
-                g.DrawImage(aBacking, new TRect(0, 0, mWidth, mHeight), new TRect(0, 0, aBacking.mWidth, aBacking.mHeight));
-            }
+            // User (2026-12-29): no backing (IMAGE_INT_REPLAY_BGD), just the buttons over the fever meter. Its size still
+            // places them (GetConsoleTouchRect).
             foreach (ThunderButton aButton in new[] { mTouchPlayButton, mTouchSaveButton, mTouchDoneButton })
             {
                 if (aButton == null || !aButton.mVisible)

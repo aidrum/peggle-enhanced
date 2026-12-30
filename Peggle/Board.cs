@@ -4655,6 +4655,9 @@ namespace Sexy
             {
                 EndPeggleZoom();
             }
+#if PEGGLE_CONSOLE
+            DrawConsoleTouchFireOverZoom(g);
+#endif
 #if PEGGLE_IPHONE
             // (A Peg Party mirror's view shows the board alone.)
             if (!mMirror)

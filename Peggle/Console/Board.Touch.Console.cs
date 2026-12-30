@@ -136,12 +136,9 @@ namespace Sexy
             g.PushState();
             g.SetDrawMode(Graphics.DrawMode.DRAWMODE_NORMAL);
             g.SetFastStretch(false);
-            Image aFire = mFireButton.mButtonImage ?? Res.IMAGE_INT_FIRE;
-            if (aFire != null)
+            if (!ConsoleFireOverZoom)
             {
-                int aRow = mConsoleFirePressed && aFire.mNumRows > 1 ? 1 : 0;
-                g.SetColorizeImages(false);
-                g.DrawImage(aFire, mConsoleFireRect, aFire.GetCelRect(aRow));
+                DrawConsoleTouchFire(g);
             }
             if (!LanParty.OnBoard)
             {
@@ -150,6 +147,39 @@ namespace Sexy
             }
             DrawTouchButton(g, mFFwdPressed ? Res.IMAGE_IP_FFWD_GLOW_BUTTON : Res.IMAGE_IP_FFWD_BUTTON, mFFwdRect,
                 mInterfaceMgr.mFFwdCover);
+            g.PopState();
+        }
+
+        /// <summary>
+        /// User (2026-12-29): as HD's fire button (DialWidget, outside the zoom), it stays where it is while Peggle Zoom
+        /// or the zoom frame is up, over the frame, instead of zooming off with the console frame. Its touch rect never
+        /// zooms, so it stays pressable there too.
+        /// </summary>
+        private bool ConsoleFireOverZoom => mZoomFrame > 0 || (mZoom > 0.0f && mZoomActive);
+
+        private void DrawConsoleTouchFire(Graphics g)
+        {
+            Image aFire = mFireButton.mButtonImage ?? Res.IMAGE_INT_FIRE;
+            if (aFire == null)
+            {
+                return;
+            }
+            int aRow = mConsoleFirePressed && aFire.mNumRows > 1 ? 1 : 0;
+            g.SetColorizeImages(false);
+            g.DrawImage(aFire, mConsoleFireRect, aFire.GetCelRect(aRow));
+        }
+
+        /// <summary>The fire button over the zoom (Board.Draw, after the zoom frame, outside the zoom's transform).</summary>
+        private void DrawConsoleTouchFireOverZoom(Graphics g)
+        {
+            if (!ConsoleTouch || !ConsoleFireOverZoom)
+            {
+                return;
+            }
+            g.PushState();
+            g.SetDrawMode(Graphics.DrawMode.DRAWMODE_NORMAL);
+            g.SetFastStretch(false);
+            DrawConsoleTouchFire(g);
             g.PopState();
         }
 

@@ -304,8 +304,12 @@ namespace Sexy
             {
                 if (mThumbnails.mSelected != -1)
                 {
-                    EditDialog aDialog = new EditDialog(DIALOG_EDIT_REPLAY, SexyAppBase.Loc("Edit Replay"),
-                        SexyAppBase.Loc("Enter a description for this replay."), false);
+#if PEGGLE_CONSOLE
+                    string aPrompt = SexyAppBase.Loc("Name this replay.");
+#else
+                    string aPrompt = SexyAppBase.Loc("Enter a description for this replay.");
+#endif
+                    EditDialog aDialog = new EditDialog(DIALOG_EDIT_REPLAY, SexyAppBase.Loc("Edit Replay"), aPrompt, false);
                     aDialog.mYesButton.mLabel = SexyAppBase.Loc("OK");
                     aDialog.mNoButton.mLabel = SexyAppBase.Loc("Cancel");
                     aDialog.mDialogListener = this;

@@ -72,6 +72,9 @@ namespace Sexy
             { "Adventure Complete", new[] { "Mode Aventure terminé", "Abenteuer abgeschlossen", "Aventura completada", "Avventura completata" } },
             { "You failed to beat the computer's score", new[] { "Tu n'as pas réussi à battre le score de l'ordinateur",
                 "Du hast den Computer nicht besiegt", "No has batido la puntuación del ordenador", "Il computer ha totalizzato più punti di te" } },
+            // (Console's replay name prompt, from the mobile "Enter a description for this replay." wording.)
+            { "Name this replay.", new[] { "Nomme ce ralenti.", "Benenne diese Wiederholung.",
+                "Ponle un nombre a esta repetición.", "Dai un nome a questo replay." } },
 
             // ---- Deluxe's mouse page (Console help page 1 with the mouse), each line on its own.
             { "Move your mouse cursor to where you want the ball to go.", new[] {
