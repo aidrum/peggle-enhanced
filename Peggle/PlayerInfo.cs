@@ -616,7 +616,7 @@ namespace Sexy
             }
         }
 
-        private string DetailsFileName => SexyUtil.GetDocumentsDir() + "userdata/user" + mId + ".dat";
+        internal string DetailsFileName => SexyUtil.GetDocumentsDir() + "userdata/user" + mId + ".dat";
 
         public void LoadDetails()
         {

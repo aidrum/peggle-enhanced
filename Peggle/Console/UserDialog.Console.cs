@@ -20,7 +20,7 @@ namespace Sexy
             {
                 aTitle = aTitle.Substring(4);
             }
-            mDialogHeader = aTitle;
+            mDialogHeader = mExport ? SexyAppBase.Loc("Select Player") : aTitle;
             mButtonHeight = 50;
             mUserList.mFont = Res.FONT_OVERLOAD16OUTLINE;
             mUserList.mItemHeight = 40;
@@ -39,6 +39,7 @@ namespace Sexy
             mDeleteButton.Resize(left + half + 10, 420, half, 50);
             mYesButton.Resize(mX + left, mY + 495, half, 50);
             mNoButton.Resize(mX + left + half + 10, mY + 495, half, 50);
+            StretchExportList(470 - 6);
         }
 
         private void DrawConsole(Graphics g)
@@ -67,7 +68,7 @@ namespace Sexy
         {
             if (action == NavAction.Back)
             {
-                if (!IsScrolling()) mApp.FinishUserDialog(false);
+                if (!IsScrolling()) Finish(false);
                 return true;
             }
             // Cross on a player picks it and goes on to OK (user, 2026-12-10): going down instead runs through the

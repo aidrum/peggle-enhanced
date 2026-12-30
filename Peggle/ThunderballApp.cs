@@ -154,6 +154,17 @@ namespace Sexy
 
         /// <summary>Port addition (iPhone): the main menu's Multiplayer popup (LAN Peg Party, LAN Duel, Local Duel).</summary>
         public const int DIALOG_MULTIPLAYER = 80;
+
+        /// <summary>Port addition (Extra Options' Save Data page): the player list of Export Save Data (UserDialog, export).</summary>
+        public const int DIALOG_EXPORT_USER = 81;
+
+        /// <summary>Port addition: Import Save Data's naming prompt (NewUserDialog, as a rename), and its name error.</summary>
+        public const int DIALOG_IMPORT_USER = 82;
+
+        public const int DIALOG_IMPORT_USER_ERROR = 83;
+
+        /// <summary>Port addition: Import/Export Save Data's result (done, or why it failed).</summary>
+        public const int DIALOG_SAVE_DATA_MESSAGE = 84;
     }
 
     /// <summary>Port addition: the Menu Theme choices of the port options (ThunderballApp.mMenuTheme).</summary>
@@ -1710,6 +1721,8 @@ namespace Sexy
                 ChangeLanguage();
             }
             UpdatePCControlsLayout();
+            // Port addition: the file pickers' results (Save Data Options).
+            NativeFilePicker.Update();
             LanDuel.Update();
             LanParty.Update();
             SexyAppBase.sKeepRunningInBackground = LanDuel.Session != null || LanParty.Session != null;
@@ -4264,6 +4277,10 @@ namespace Sexy
         public override void DialogButtonDepress(int theDialogId, int theButtonId)
         {
             bool yes = theButtonId == 1000;
+            if (SaveDataButtonDepress(theDialogId, yes))
+            {
+                return;
+            }
             switch (theDialogId)
             {
             case DialogId.DIALOG_CONFIRM_DELETE_USER:

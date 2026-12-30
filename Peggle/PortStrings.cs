@@ -413,6 +413,39 @@ namespace Sexy
                 "Haz clic en Preparado cuando quieras empezar", "Fai clic su Pronto quando tutto è pronto" } },
             { "Tap Ready When Ready", new[] { "Touche Prêt quand tu es prêt", "Tippe auf Bereit, wenn du bereit bist.",
                 "Pulsa Preparado cuando quieras empezar", "Tocca Pronto quando tutto è pronto" } },
+
+            // ---- Extra Options' Save Data page (ThunderballApp.SaveData). Players are joueurs / Spieler / jugadores / giocatori.
+            { "Save Data Options", new[] { "Options de sauvegarde", "Spielstand-Optionen", "Opciones de guardado", "Opzioni salvataggio" } },
+            { "Save Data", new[] { "Sauvegardes", "Spielstände", "Datos guardados", "Salvataggi" } },
+            { "Import Save Data", new[] { "Importer une sauvegarde", "Spielstand importieren", "Importar datos", "Importa salvataggio" } },
+            { "Export Save Data", new[] { "Exporter une sauvegarde", "Spielstand exportieren", "Exportar datos", "Esporta salvataggio" } },
+            // (Worded as the shipped "Select Player One": Choisis le joueur 1, Spieler eins wählen, Selecciona al jugador 1, Seleziona giocatore uno.)
+            { "Select Player", new[] { "Choisis un joueur", "Spieler wählen", "Selecciona un jugador", "Seleziona giocatore" } },
+            { "Export Complete", new[] { "Exportation terminée", "Export abgeschlossen", "Exportación completada", "Esportazione completata" } },
+            { "'%S' has been exported.", new[] { "'%S' a été exporté.", "'%S' wurde exportiert.", "Se ha exportado a '%S'.", "'%S' è stato esportato." } },
+            { "Export Failed", new[] { "Échec de l'exportation", "Export fehlgeschlagen", "Error al exportar", "Esportazione non riuscita" } },
+            { "The save data couldn't be written there.", new[] { "Impossible d'enregistrer la sauvegarde à cet endroit.",
+                "Der Spielstand konnte dort nicht gespeichert werden.", "No se han podido guardar los datos ahí.",
+                "Impossibile salvare i dati in quella posizione." } },
+            { "Import Failed", new[] { "Échec de l'importation", "Import fehlgeschlagen", "Error al importar", "Importazione non riuscita" } },
+            { "The file couldn't be opened.", new[] { "Impossible d'ouvrir le fichier.", "Die Datei konnte nicht geöffnet werden.",
+                "No se ha podido abrir el archivo.", "Impossibile aprire il file." } },
+            { "This file isn't Peggle Enhanced save data.", new[] { "Ce fichier n'est pas une sauvegarde de Peggle Enhanced.",
+                "Diese Datei ist kein Spielstand von Peggle Enhanced.", "Este archivo no contiene datos guardados de Peggle Enhanced.",
+                "Questo file non è un salvataggio di Peggle Enhanced." } },
+            { "This save data is from a newer version of Peggle Enhanced. Update the game to import it.", new[] {
+                "Cette sauvegarde vient d'une version plus récente de Peggle Enhanced. Mets le jeu à jour pour l'importer.",
+                "Dieser Spielstand stammt aus einer neueren Version von Peggle Enhanced. Aktualisiere das Spiel, um ihn zu importieren.",
+                "Estos datos son de una versión más reciente de Peggle Enhanced. Actualiza el juego para importarlos.",
+                "Questo salvataggio proviene da una versione più recente di Peggle Enhanced. Aggiorna il gioco per importarlo." } },
+            { "Import User", new[] { "Importer un joueur", "Spieler importieren", "Importar jugador", "Importa giocatore" } },
+            { "'%S' is already taken. Please enter another name.", new[] { "'%S' est déjà pris. Saisis un autre nom.",
+                "'%S' ist schon vergeben. Bitte gib einen anderen Namen ein.", "'%S' ya existe. Escribe otro nombre.",
+                "'%S' è già in uso. Inserisci un altro nome." } },
+            { "Import Complete", new[] { "Importation terminée", "Import abgeschlossen", "Importación completada", "Importazione completata" } },
+            { "'%S' has been imported.", new[] { "'%S' a été importé.", "'%S' wurde importiert.", "Se ha importado a '%S'.", "'%S' è stato importato." } },
+            { "The save data couldn't be added.", new[] { "Impossible d'ajouter la sauvegarde.", "Der Spielstand konnte nicht hinzugefügt werden.",
+                "No se han podido añadir los datos.", "Impossibile aggiungere il salvataggio." } },
         };
 
         /// <summary>

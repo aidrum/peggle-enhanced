@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Input;
 using Sexy;
 using StbImageSharp;
 using UIKit;
+using UniformTypeIdentifiers;
 
 namespace Peggle.iOS
 {
@@ -60,6 +61,8 @@ namespace Peggle.iOS
             {
                 SetUpAppIcons(app);
             }
+            // Extra Options' Save Data page opens and saves its files through the document picker (Files).
+            SetUpFilePicker(app);
 
             sGame = new Sexy.Main();
             sGame.applicationStoragePath = saveDir;
@@ -88,6 +91,119 @@ namespace Peggle.iOS
                 });
             });
             Sexy.Main.GetAppIconHandler = theAll => app.AlternateIconName ?? theAll[0];
+        }
+
+        // ---------------------------------------------------------------- port addition: file pickers (Save Data Options)
+
+        /// <summary>The picker's delegate, held while the picker is up.</summary>
+        private static FilePickerDelegate sPickerDelegate;
+
+        /// <summary>
+        /// Sexy.NativeFilePicker's handlers: a document picker opening any file as a copy (".peggle" has no registered
+        /// type), and one exporting the file written to the temporary folder under the suggested name.
+        /// </summary>
+        private static void SetUpFilePicker(UIApplication app)
+        {
+            NativeFilePicker.OpenHandler = (theExtension, theDone) => app.BeginInvokeOnMainThread(() =>
+            {
+                try
+                {
+                    UIDocumentPickerViewController aPicker = new UIDocumentPickerViewController(new[] { UTTypes.Data }, true);
+                    aPicker.AllowsMultipleSelection = false;
+                    ShowPicker(app, aPicker, new FilePickerDelegate(theUrls =>
+                    {
+                        NSUrl aUrl = theUrls != null && theUrls.Length > 0 ? theUrls[0] : null;
+                        if (aUrl == null)
+                        {
+                            theDone(FilePickResult.Cancelled, null, null);
+                            return;
+                        }
+                        bool aScoped = aUrl.StartAccessingSecurityScopedResource();
+                        try
+                        {
+                            theDone(FilePickResult.Done, File.ReadAllBytes(aUrl.Path), aUrl.LastPathComponent ?? "");
+                        }
+                        catch (Exception e)
+                        {
+                            Console.WriteLine("Could not read the picked file: " + e.Message);
+                            theDone(FilePickResult.Failed, null, null);
+                        }
+                        finally
+                        {
+                            if (aScoped)
+                            {
+                                aUrl.StopAccessingSecurityScopedResource();
+                            }
+                        }
+                    }, () => theDone(FilePickResult.Cancelled, null, null)));
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Open document picker: " + e.Message);
+                    theDone(FilePickResult.Failed, null, null);
+                }
+            });
+            NativeFilePicker.SaveHandler = (theName, theData, theDone) => app.BeginInvokeOnMainThread(() =>
+            {
+                try
+                {
+                    string aFolder = Path.Combine(Path.GetTempPath(), "export");
+                    Directory.CreateDirectory(aFolder);
+                    string aPath = Path.Combine(aFolder, theName);
+                    File.WriteAllBytes(aPath, theData);
+                    UIDocumentPickerViewController aPicker = new UIDocumentPickerViewController(new[] { NSUrl.FromFilename(aPath) }, true);
+                    ShowPicker(app, aPicker, new FilePickerDelegate(theUrls => theDone(FilePickResult.Done), () => theDone(FilePickResult.Cancelled)));
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Save document picker: " + e.Message);
+                    theDone(FilePickResult.Failed);
+                }
+            });
+        }
+
+        private static void ShowPicker(UIApplication app, UIDocumentPickerViewController thePicker, FilePickerDelegate theDelegate)
+        {
+            sPickerDelegate = theDelegate;
+            thePicker.Delegate = theDelegate;
+            UIViewController aHost = sGame?.Services.GetService(typeof(UIViewController)) as UIViewController;
+#pragma warning disable CA1422
+            aHost ??= app.KeyWindow?.RootViewController;
+#pragma warning restore CA1422
+            while (aHost?.PresentedViewController != null)
+            {
+                aHost = aHost.PresentedViewController;
+            }
+            if (aHost == null)
+            {
+                throw new InvalidOperationException("no view controller to show the picker on");
+            }
+            aHost.PresentViewController(thePicker, true, null);
+        }
+
+        private class FilePickerDelegate : UIDocumentPickerDelegate
+        {
+            private readonly Action<NSUrl[]> mPicked;
+
+            private readonly Action mCancelled;
+
+            public FilePickerDelegate(Action<NSUrl[]> thePicked, Action theCancelled)
+            {
+                mPicked = thePicked;
+                mCancelled = theCancelled;
+            }
+
+            public override void DidPickDocument(UIDocumentPickerViewController controller, NSUrl[] urls)
+            {
+                sPickerDelegate = null;
+                mPicked(urls);
+            }
+
+            public override void WasCancelled(UIDocumentPickerViewController controller)
+            {
+                sPickerDelegate = null;
+                mCancelled();
+            }
         }
 
         /// <summary>The whole screen in landscape, in pixels.</summary>

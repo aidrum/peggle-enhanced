@@ -9,7 +9,8 @@ namespace Sexy
     /// Random Music, (desktop only) PC Controls and the controller's Stick Aim speed;
     /// the second, Theme Settings, holds the Menu Theme choice (left), and the Nights Menu and Main
     /// Menu Theme ones (right); the third, App Icon (Android, or SEXY_APP_ICONS=1 to preview it), the
-    /// launcher icons, each a picture with a radio button below. A button left of DONE, in its row, turns
+    /// launcher icons, each a picture with a radio button below; the last, Save Data Options (every edition),
+    /// Import Save Data and Export Save Data (ThunderballApp.SaveData). A button left of DONE, in its row, turns
     /// the pages.
     /// </summary>
     public partial class PortOptionsDialog : ThunderDialog, CheckboxListener, SliderListener, INavHandler
@@ -68,6 +69,13 @@ namespace Sexy
         public const int PortOptions_AppIcon = 40;
 
         public const int PAGE_ICONS = 2;
+
+        /// <summary>Port addition: Save Data Options, the last page on every edition.</summary>
+        public const int PAGE_SAVE_DATA = 3;
+
+        public const int PortOptions_ImportSave = 90;
+
+        public const int PortOptions_ExportSave = 91;
 
         /// <summary>A launcher icon: its label, its activity alias (Peggle.Android/AndroidManifest.xml) and its picture.</summary>
         public class AppIcon
@@ -206,6 +214,13 @@ namespace Sexy
 
         public ThunderButton mPageButton;
 
+        /// <summary>The Save Data page's buttons and its heading.</summary>
+        public ThunderButton mImportSaveButton;
+
+        public ThunderButton mExportSaveButton;
+
+        public string mSaveDataLabel;
+
         public ThunderButton mDoneButton;
 
         public string mMenuThemeLabel;
@@ -336,6 +351,16 @@ namespace Sexy
                     AddWidget(mAppIconChecks[i]);
                 }
             }
+            mSaveDataLabel = SexyAppBase.Loc("Save Data Options");
+#if PEGGLE_CONSOLE
+            mImportSaveButton = BigMenuButton.MakeDialogButton(PortOptions_ImportSave, this, SexyAppBase.Loc("Import Save Data"));
+            mExportSaveButton = BigMenuButton.MakeDialogButton(PortOptions_ExportSave, this, SexyAppBase.Loc("Export Save Data"));
+#else
+            mImportSaveButton = SexyUtil.MakeButton(PortOptions_ImportSave, this, SexyAppBase.Loc("Import Save Data"));
+            mExportSaveButton = SexyUtil.MakeButton(PortOptions_ExportSave, this, SexyAppBase.Loc("Export Save Data"));
+#endif
+            AddWidget(mImportSaveButton);
+            AddWidget(mExportSaveButton);
 #if PEGGLE_CONSOLE
             mPageButton = BigMenuButton.MakeDialogButton(PortOptions_Page, this, "");
 #else
@@ -389,14 +414,20 @@ namespace Sexy
             return anAliases;
         }
 
-        /// <summary>The page after thePage (General, Theme, then App Icon where there is one).</summary>
+        /// <summary>The page after thePage (General, Theme, App Icon where there is one, then Save Data).</summary>
         private int NextPage(int thePage)
         {
-            if (thePage == PAGE_GENERAL)
+            switch (thePage)
             {
+            case PAGE_GENERAL:
                 return PAGE_THEME;
+            case PAGE_THEME:
+                return mAppIconChecks != null ? PAGE_ICONS : PAGE_SAVE_DATA;
+            case PAGE_ICONS:
+                return PAGE_SAVE_DATA;
+            default:
+                return PAGE_GENERAL;
             }
-            return thePage == PAGE_THEME && mAppIconChecks != null ? PAGE_ICONS : PAGE_GENERAL;
         }
 
         /// <summary>Shows one page's options and points the page button at the next page.</summary>
@@ -454,9 +485,12 @@ namespace Sexy
 #if PEGGLE_CONSOLE
             mIntroVideoCheckbox?.SetVisible(general);
 #endif
+            mImportSaveButton.SetVisible(thePage == PAGE_SAVE_DATA);
+            mExportSaveButton.SetVisible(thePage == PAGE_SAVE_DATA);
             int aNext = NextPage(thePage);
             mPageButton.mLabel = aNext == PAGE_THEME ? SexyAppBase.Loc("Theme Settings") :
-                aNext == PAGE_ICONS ? SexyAppBase.Loc("App Icon") : SexyAppBase.Loc("General Settings");
+                aNext == PAGE_ICONS ? SexyAppBase.Loc("App Icon") :
+                aNext == PAGE_SAVE_DATA ? SexyAppBase.Loc("Save Data") : SexyAppBase.Loc("General Settings");
             MarkDirty();
         }
 
@@ -543,6 +577,9 @@ namespace Sexy
             {
                 LayoutAppIcons(left, top, pageY - 10, (int)(first.mHeight * APP_ICON_CHECK_SCALE));
             }
+            // The Save Data page: Import in the left column, Export beside it, under the page's heading.
+            mImportSaveButton.Resize(left, top, OPTIONS_CHECKBOX_W, pageH);
+            mExportSaveButton.Layout(LAY_BESIDE | (int)LayoutFlags.LAY_SameHeight, mImportSaveButton, 5, 0, 0, 0);
             // DONE sits halfway between the Options dialog's spot for it and the bottom, for more room
             // above; the page button goes in its row, in the left column, at its own cel height.
             mDoneButton.Resize(OPTIONS_DONE_BT_X + aGutter * 2, doneY, mDoneButton.mNormalRect.mWidth, doneH);
@@ -639,6 +676,11 @@ namespace Sexy
                 DrawAppIcons(g);
                 return;
             }
+            if (mPage == PAGE_SAVE_DATA)
+            {
+                DrawSaveData(g);
+                return;
+            }
             if (mPage == PAGE_THEME)
             {
                 DrawColumnLabel(g, mMenuThemeLabel, mMenuThemeChecks[0]);
@@ -683,6 +725,24 @@ namespace Sexy
             {
                 g.DrawImage(mAppIconSheet, mAppIconPictures[i], new TRect(i * aCel, 0, aCel, aCel));
             }
+        }
+
+        /// <summary>The Save Data page: its heading over both buttons.</summary>
+        private void DrawSaveData(Graphics g)
+        {
+            int aLeft = mImportSaveButton.mX;
+            int aRowW = mExportSaveButton.mX + mExportSaveButton.mWidth - aLeft;
+#if PEGGLE_CONSOLE
+            g.SetFont(Res.FONT_OVERLOAD16OUTLINE);
+            g.SetColor(SexyUtil.MakeColor(0xffffff));
+#else
+            g.SetFont(Res.FONT_BUTTON);
+            g.SetColor(SexyUtil.MakeColor(0xffffff));
+            SexyUtil.SetButtonFontColor(0xd, 1.0f);
+#endif
+            Font font = g.GetFont();
+            g.DrawString(mSaveDataLabel, aLeft + (aRowW - font.StringWidth(mSaveDataLabel)) / 2,
+                mImportSaveButton.mY - GetLabelHeight() + font.GetAscent());
         }
 
         /// <summary>A column's heading, centred over its first option.</summary>
@@ -914,6 +974,16 @@ namespace Sexy
                 ShowPage(NextPage(mPage));
                 return;
             }
+            if (theId == PortOptions_ImportSave)
+            {
+                mApp.DoImportSaveData();
+                return;
+            }
+            if (theId == PortOptions_ExportSave)
+            {
+                mApp.DoExportUserDialog();
+                return;
+            }
 #if PEGGLE_CONSOLE
             if (theId == PortOptions_PadGlyphs)
             {
@@ -955,8 +1025,17 @@ namespace Sexy
 
         private int PreviousPage(int thePage)
         {
-            return thePage == PAGE_GENERAL ? (mAppIconChecks != null ? PAGE_ICONS : PAGE_THEME)
-                : thePage == PAGE_THEME ? PAGE_GENERAL : PAGE_THEME;
+            switch (thePage)
+            {
+            case PAGE_GENERAL:
+                return PAGE_SAVE_DATA;
+            case PAGE_SAVE_DATA:
+                return mAppIconChecks != null ? PAGE_ICONS : PAGE_THEME;
+            case PAGE_ICONS:
+                return PAGE_THEME;
+            default:
+                return PAGE_GENERAL;
+            }
         }
 
         private void TurnPage(bool theNext)

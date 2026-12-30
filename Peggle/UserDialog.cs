@@ -6,6 +6,7 @@ namespace Sexy
     /// <summary>
     /// "Who are you?" profile picker (Sexy::UserDialog): a scrolling list of player names with
     /// Rename / Delete / Create New User buttons and OK/Cancel.
+    /// Port addition: with theExport (Extra Options' Export Save Data) only OK and Cancel, OK exporting the player picked.
     /// </summary>
     public partial class UserDialog : ThunderDialog, ListListener
     {
@@ -23,9 +24,13 @@ namespace Sexy
 
         public bool mHasCreateLine;                               // 0x144
 
-        public UserDialog(ThunderballApp theApp)
-            : base(DialogId.DIALOG_USER, true, SexyAppBase.Loc(""), "", "", 2)
+        /// <summary>Port addition: picks a player to export (DIALOG_EXPORT_USER), with no Rename, Delete or Create New User.</summary>
+        public bool mExport;
+
+        public UserDialog(ThunderballApp theApp, bool theExport = false)
+            : base(theExport ? DialogId.DIALOG_EXPORT_USER : DialogId.DIALOG_USER, true, SexyAppBase.Loc(""), "", "", 2)
         {
+            mExport = theExport;
             mApp = theApp;
             mCloseOnButton = true;
             mHasCreateLine = false;
@@ -65,9 +70,40 @@ namespace Sexy
             AddWidget(mRenameButton);
             AddWidget(mDeleteButton);
             AddWidget(mCreateButton);
+            if (mExport)
+            {
+                mRenameButton.SetVisible(false);
+                mDeleteButton.SetVisible(false);
+                mCreateButton.SetVisible(false);
+            }
 #if PEGGLE_CONSOLE
             InitConsole();
 #endif
+        }
+
+        /// <summary>OK or Cancel: the player dialog's, or the export's.</summary>
+        private void Finish(bool theOk)
+        {
+            if (mExport)
+            {
+                mApp.FinishExportUserDialog(theOk);
+            }
+            else
+            {
+                mApp.FinishUserDialog(theOk);
+            }
+        }
+
+        /// <summary>Port addition: the export's list reaches down to where its hidden buttons were.</summary>
+        private void StretchExportList(int theBottom)
+        {
+            if (!mExport)
+            {
+                return;
+            }
+            TRect aRect = mScrollWidget.GetRect();
+            mScrollWidget.Resize(aRect.mX, aRect.mY, aRect.mWidth, theBottom - aRect.mY);
+            mScrollWidget.ClientSizeChanged();
         }
 
         public override void Dispose()
@@ -97,6 +133,8 @@ namespace Sexy
             mCreateButton.Layout((int)(LayoutFlags.LAY_SameLeft | LayoutFlags.LAY_Above | LayoutFlags.LAY_SameHeight),
                 mRenameButton, 0, -5, 0, 0);
             mCreateButton.Layout((int)LayoutFlags.LAY_GrowToRight, mDeleteButton, 0, 0, 0, 0);
+            // (6 for the box drawn around the list.)
+            StretchExportList(mRenameButton.mY + mRenameButton.mHeight - 6);
         }
 
         public override int GetPreferredHeight(int theWidth)
@@ -173,7 +211,8 @@ namespace Sexy
             g.SetColor(SexyUtil.MakeColor(0x63f7ff));
             g.SetFont(mHeaderFont);
             int y = mBackgroundInsets.mTop + mContentInsets.mTop + mHeaderFont.GetAscent() - mHeaderFont.GetAscentPadding();
-            string title = SexyAppBase.Loc("HU ARE YOU?");
+            // (Port addition: the export's list is titled Select Player.)
+            string title = mExport ? SexyAppBase.Loc("Select Player") : SexyAppBase.Loc("HU ARE YOU?");
 #if PEGGLE_IPHONE
             g.DrawString(title, USER_DIALOG_HU_STRING_X, y);
 #else
@@ -200,7 +239,7 @@ namespace Sexy
             mUserList.SetSelect(theIdx);
             if (theClickCount == 2)
             {
-                mApp.FinishUserDialog(true);
+                Finish(true);
             }
         }
 

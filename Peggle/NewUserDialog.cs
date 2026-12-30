@@ -27,8 +27,9 @@ namespace Sexy
 
         public int mFocusDelay;                                   // 0x144
 
-        public NewUserDialog(ThunderballApp theApp, bool isRename, bool isCertificate, bool canCancel)
-            : base(isRename ? DialogId.DIALOG_RENAME_USER : DialogId.DIALOG_CREATE_USER, true,
+        /// <param name="theDialogId">Port addition: another id for the dialog (Import Save Data's naming prompt, as a rename).</param>
+        public NewUserDialog(ThunderballApp theApp, bool isRename, bool isCertificate, bool canCancel, int theDialogId = -1)
+            : base(theDialogId >= 0 ? theDialogId : isRename ? DialogId.DIALOG_RENAME_USER : DialogId.DIALOG_CREATE_USER, true,
                 isRename ? SexyAppBase.Loc("Rename User") : SexyAppBase.Loc("New User"),
                 SexyAppBase.Loc("Please enter your name."), "", 2)
         {

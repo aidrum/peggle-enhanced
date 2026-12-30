@@ -65,6 +65,9 @@ namespace Sexy
             mDisableBlurCheckbox.Resize(right, top + step * 3, column, height);
             mPadAimSlider.Resize(left, top + step * 4, column, height);
             mLightBarSlider.Resize(left, top + step * 5, column, height);
+            // Save Data: Import left, Export right, under the page's heading.
+            mImportSaveButton.Resize(left, top, column, height);
+            mExportSaveButton.Resize(right, top, column, height);
             int footer = mHeight - 75;
             mPageButton.Resize(left, footer, column, 50);
             mDoneButton.Resize(right, footer, column, 50);

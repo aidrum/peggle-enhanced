@@ -175,6 +175,8 @@ namespace Peggle.Android
             Sexy.Main.SetAppIconHandler = SetAppIcon;
             Sexy.Main.GetAppIconHandler = GetAppIcon;
 #endif
+            // Extra Options' Save Data page opens and saves its files through the system's document picker.
+            SetUpFilePicker();
             // Android TV / Google TV: the remote drives the game from the start (MenuNav.SetTvDevice).
             mIsTv = IsTelevision();
             if (mIsTv)
@@ -352,6 +354,163 @@ namespace Peggle.Android
                 NotePad(e.Device);
             }
             return base.DispatchGenericMotionEvent(e);
+        }
+
+        // ---------------------------------------------------------------- port addition: file pickers (Save Data Options)
+
+        private const int REQUEST_OPEN_FILE = 0x5e01;
+
+        private const int REQUEST_SAVE_FILE = 0x5e02;
+
+        /// <summary>The open picker's callback, while it's up.</summary>
+        private Action<FilePickResult, byte[], string> mOpenFileDone;
+
+        /// <summary>The save picker's callback and the bytes to write, while it's up.</summary>
+        private Action<FilePickResult> mSaveFileDone;
+
+        private byte[] mSaveFileData;
+
+        /// <summary>
+        /// Sexy.NativeFilePicker's handlers: ACTION_OPEN_DOCUMENT to open any file (".peggle" has no MIME type), and
+        /// ACTION_CREATE_DOCUMENT to save one under the suggested name. No storage permission is needed for either.
+        /// </summary>
+        private void SetUpFilePicker()
+        {
+            NativeFilePicker.OpenHandler = (theExtension, theDone) => RunOnUiThread(() =>
+            {
+                try
+                {
+                    Intent anIntent = new Intent(Intent.ActionOpenDocument);
+                    anIntent.AddCategory(Intent.CategoryOpenable);
+                    anIntent.SetType("*/*");
+                    mOpenFileDone = theDone;
+                    StartActivityForResult(anIntent, REQUEST_OPEN_FILE);
+                }
+                catch (Exception e)
+                {
+                    // (Some TVs have no document picker.)
+                    Console.WriteLine("Open document picker: " + e.Message);
+                    mOpenFileDone = null;
+                    theDone(FilePickResult.Failed, null, null);
+                }
+            });
+            NativeFilePicker.SaveHandler = (theName, theData, theDone) => RunOnUiThread(() =>
+            {
+                try
+                {
+                    Intent anIntent = new Intent(Intent.ActionCreateDocument);
+                    anIntent.AddCategory(Intent.CategoryOpenable);
+                    anIntent.SetType("application/octet-stream");
+                    anIntent.PutExtra(Intent.ExtraTitle, theName);
+                    mSaveFileDone = theDone;
+                    mSaveFileData = theData;
+                    StartActivityForResult(anIntent, REQUEST_SAVE_FILE);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Save document picker: " + e.Message);
+                    mSaveFileDone = null;
+                    mSaveFileData = null;
+                    theDone(FilePickResult.Failed);
+                }
+            });
+        }
+
+        protected override void OnActivityResult(int requestCode, [GeneratedEnum] Result resultCode, Intent data)
+        {
+            base.OnActivityResult(requestCode, resultCode, data);
+            global::Android.Net.Uri aUri = resultCode == Result.Ok ? data?.Data : null;
+            if (requestCode == REQUEST_OPEN_FILE)
+            {
+                Action<FilePickResult, byte[], string> aDone = mOpenFileDone;
+                mOpenFileDone = null;
+                if (aDone == null)
+                {
+                    return;
+                }
+                if (aUri == null)
+                {
+                    aDone(FilePickResult.Cancelled, null, null);
+                    return;
+                }
+                try
+                {
+                    using (Stream anInput = ContentResolver.OpenInputStream(aUri))
+                    using (MemoryStream aBytes = new MemoryStream())
+                    {
+                        anInput.CopyTo(aBytes);
+                        aDone(FilePickResult.Done, aBytes.ToArray(), GetDisplayName(aUri));
+                    }
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Could not read the picked file: " + e.Message);
+                    aDone(FilePickResult.Failed, null, null);
+                }
+            }
+            else if (requestCode == REQUEST_SAVE_FILE)
+            {
+                Action<FilePickResult> aDone = mSaveFileDone;
+                byte[] aData = mSaveFileData;
+                mSaveFileDone = null;
+                mSaveFileData = null;
+                if (aDone == null)
+                {
+                    return;
+                }
+                if (aUri == null)
+                {
+                    aDone(FilePickResult.Cancelled);
+                    return;
+                }
+                try
+                {
+                    // "wt" truncates a file picked to be replaced; not every provider takes it.
+                    Stream anOutput;
+                    try
+                    {
+                        anOutput = ContentResolver.OpenOutputStream(aUri, "wt");
+                    }
+                    catch (Java.Lang.Exception)
+                    {
+                        anOutput = ContentResolver.OpenOutputStream(aUri, "w");
+                    }
+                    using (anOutput)
+                    {
+                        anOutput.Write(aData, 0, aData.Length);
+                    }
+                    aDone(FilePickResult.Done);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Could not write the picked file: " + e.Message);
+                    aDone(FilePickResult.Failed);
+                }
+            }
+        }
+
+        /// <summary>The picked document's file name (the import names a raw .dat player after it).</summary>
+        private string GetDisplayName(global::Android.Net.Uri theUri)
+        {
+            try
+            {
+                using (global::Android.Database.ICursor aCursor = ContentResolver.Query(theUri,
+                    new[] { "_display_name" /* OpenableColumns.DISPLAY_NAME */ }, null, null, null))
+                {
+                    if (aCursor != null && aCursor.MoveToFirst())
+                    {
+                        string aName = aCursor.GetString(0);
+                        if (!string.IsNullOrEmpty(aName))
+                        {
+                            return aName;
+                        }
+                    }
+                }
+            }
+            catch (Java.Lang.Exception)
+            {
+            }
+            return theUri.LastPathSegment ?? "";
         }
 
 #pragma warning disable CA1422, CS0672

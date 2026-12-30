@@ -216,6 +216,70 @@ namespace Sexy
             return true;
         }
 
+        /// <summary>
+        /// Port addition (Save Data Options): theName's own entries in both maps, for an export: each one's map (0 Peggle,
+        /// 1 Nights), level (or "_adventure..." key) and score.
+        /// </summary>
+        public List<(int thePack, string theLevel, int theScore)> GetPlayerEntries(string theName)
+        {
+            List<(int, string, int)> anEntries = new List<(int, string, int)>();
+            for (int aPack = 0; aPack < 2; aPack++)
+            {
+                foreach (KeyValuePair<string, List<HighScoreEntry>> aTable in aPack == 1 ? mNightsScoreMap : mScoreMap)
+                {
+                    foreach (HighScoreEntry anEntry in aTable.Value)
+                    {
+                        if (string.Equals(anEntry.mName, theName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            anEntries.Add((aPack, aTable.Key, anEntry.mScore));
+                        }
+                    }
+                }
+            }
+            return anEntries;
+        }
+
+        /// <summary>
+        /// Port addition (Save Data Options): puts an imported entry in its table as Submit would (a missing table gets
+        /// its default scores first; the table keeps its top 10), unless the table already has it (the same file
+        /// imported twice). Not saved here, nor marked new.
+        /// </summary>
+        public void MergeEntry(int thePack, string theLevelName, string thePlayerName, int theScore, int theAceScore)
+        {
+            if (theScore < 1 || string.IsNullOrEmpty(theLevelName))
+            {
+                return;
+            }
+            SortedDictionary<string, List<HighScoreEntry>> aMap = thePack == 1 ? mNightsScoreMap : mScoreMap;
+            if (!aMap.TryGetValue(theLevelName, out List<HighScoreEntry> aList))
+            {
+                aList = new List<HighScoreEntry>();
+                aMap[theLevelName] = aList;
+            }
+            if (aList.Count == 0)
+            {
+                CreateDefHighScores(aList, theLevelName, theAceScore);
+            }
+            if (aList.Exists(e => e.mScore == theScore && string.Equals(e.mName, thePlayerName, StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+            int aPos = 0;
+            while (aPos < aList.Count && aList[aPos].mScore >= theScore)
+            {
+                aPos++;
+            }
+            if (aPos >= 10)
+            {
+                return;
+            }
+            aList.Insert(aPos, new HighScoreEntry { mName = thePlayerName, mScore = theScore });
+            while (aList.Count > 10)
+            {
+                aList.RemoveAt(aList.Count - 1);
+            }
+        }
+
         /// <summary>The table for a level (created with defaults if missing); null if requireNew and nothing is new.</summary>
         public List<HighScoreEntry> GetScores(string theLevelName, bool requireNew, int theAceScore)
         {
