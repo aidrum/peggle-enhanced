@@ -6,42 +6,46 @@
 
 By aidrum and TheAwesomeBlue
 
-Peggle Enhanced is a Peggle iOS decompilation ported to MonoGame, available for Windows, macOS, Linux, Android and iOS. It features the complete Peggle, Peggle Nights, Peggle Extreme and Peggle World of Warcraft adventures! It includes both the original version adapted for ultrawide and the HD version for tablets.
+Peggle Enhanced is a Peggle iOS and Console decompilation ported to MonoGame, available for Windows, macOS, Linux, Android and iOS. It features the complete Peggle, Peggle Nights, Peggle Extreme and Peggle World of Warcraft adventures! It includes a version optimized for phones, a version for PC and a version for tablets.
 
-While PC builds are offered, this project is mostly intended for Android/iOS phones and tablets. You're still recommended to play the original version of each game on PC, as this version is optimized for mobile.
+As of 2.0, the game has been adapted to also be a modernized desktop Peggle experience. While the game is fully adapted for PC, you should still play the original version of the game first.
 
 ## How was this made?
 
 Using [PlantsVsZombies.NET](https://github.com/Mewnojs/PlantsVsZombies.NET) by Mewnojs and [Bejeweled Plus](https://github.com/ariidesu/BejeweledPlus) by ariidesu as a base for the mobile SexyAppFramework being ported to MonoGame, the Objective C iOS code was decompiled with Ghidra, migrated to C# and fixed/expanded from there. This is a fully native port, there are no weird emulation layers here. Additionally, many animations were ported from the original PC versions of Peggle Nights, Peggle Extreme and Peggle WoW.
 
-While it was vibecoded, it has been tested properly and all games should be completable. Please let us know if you encounter any bugs or inconsistencies. Keep in mind that a few differences from the PC version may have been carried over from the original Peggle mobile version and are working as intended, but feel free to report them anyways if you think they're important.
+While it's vibecoded, it has been tested properly and all games should be completable. Please let us know if you encounter any bugs or inconsistencies.
 
 ## Why was this made?
 
-This was made due to the original Android version of Peggle not working properly on modern devices, having weird audio issues or even not being installable on certain devices. This version has higher quality graphics, extra levels ported from other games and ultrawide display support (non-HD only).
-Essentially, we wanted to make Peggle more accessible for modern mobile phones.
-
-Additionally, TheAwesomeBlue simply had a strange thought for a while now: It has to be possible to decompile Peggle's iOS version using the Plants vs. Zombies Windows Phone version as a base. Turns out, he was correct!
+This was originally made due to the original Android version of Peggle not working properly on modern devices, having weird audio issues or even not being installable on certain devices. This version has higher quality graphics, extra levels ported from other games and ultrawide display support.
+Essentially, we wanted to make Peggle more accessible for modern mobile phones, which then evolved into making the ultimate Peggle version.
 
 ## Download
 
-The latest release for each platform. Newer automatic builds are on the [Releases](../../releases) page as pre-releases.
+### Recommended versions for each platform
 
-| Platform | Peggle HD | Peggle | Notes |
+This table contains the best version for each platform. You can find every edition for every platform on the [Releases](../../releases) page.
+
+| Platform | Edition | Link | Notes |
 |---|---|---|---|
-| Android | [Download](../../releases/latest/download/PeggleHD-android.apk) | ⭐[Download](../../releases/latest/download/Peggle-android.apk) | Android 6.0 or later. |
-| iOS / iPadOS | [Download](../../releases/latest/download/PeggleHD-unsigned.ipa) | ⭐[Download](../../releases/latest/download/Peggle-unsigned.ipa) | iOS 15 or later. Install with AltStore, SideStore, Sideloadly or TrollStore, or add the [AltStore / SideStore source](https://aidrum.github.io/peggle-enhanced/ios/) to get updates. |
-| Windows (x64) | [Download](../../releases/latest/download/PeggleHD-windows-x64.zip) | [Download](../../releases/latest/download/Peggle-windows-x64.zip) | Extract, then run `PeggleHD.exe` / `Peggle.exe`. |
-| macOS (Apple Silicon) | [Download](../../releases/latest/download/PeggleHD-macOS-osx-arm64.zip) | [Download](../../releases/latest/download/Peggle-macOS-osx-arm64.zip) | The first time, right-click the app and choose **Open**. |
-| macOS (Intel) | [Download](../../releases/latest/download/PeggleHD-macOS-osx-x64.zip) | [Download](../../releases/latest/download/Peggle-macOS-osx-x64.zip) | The first time, right-click the app and choose **Open**. |
-| Linux (x64, AppImage) | [Download](../../releases/latest/download/PeggleHD-x86_64.AppImage) | [Download](../../releases/latest/download/Peggle-x86_64.AppImage) | Make it executable, then run it. |
-| Linux (x64, .tar.gz) | [Download](../../releases/latest/download/PeggleHD-linux-x64.tar.gz) | [Download](../../releases/latest/download/Peggle-linux-x64.tar.gz) | Extract, then run `PeggleHD` / `Peggle`. |
+| **Android** | iPhone | [Download](../../releases/latest/download/Peggle-android.apk) | Android 6.0 or later. |
+| **Android TV** | Console | [Download](../../releases/latest/download/PeggleConsole-android.apk) | Android 6.0 or later. Can also work for some tablets, though [HD](../../releases/latest/download/PeggleHD-android.apk) could be more comfortable there. **Not recommended for normal phones** |
+| **iOS** | iPhone |[Download](../../releases/latest/download/Peggle-unsigned.ipa) | iOS 15 or later. Install with AltStore, SideStore, Sideloadly or TrollStore, or add the [AltStore / SideStore source](https://aidrum.github.io/peggle-enhanced/ios/) to get updates. |
+| **iPadOS** | HD | [Download](../../releases/latest/download/PeggleHD-unsigned.ipa) | [Console edition](../../releases/download/2.0/PeggleConsole-unsigned.ipa) can also work well on iPads, especially ones that aren't 4:3.  |
+| Windows (x64) | Console | [Download](../../releases/latest/download/PeggleConsole-windows-x64.zip) | Extract, then run `Peggle.exe`. |
+| MacOS (Apple Silicon) | Console | [Download](../../releases/latest/download/PeggleConsole-macOS-osx-arm64.zip) | The first time, right-click the app and choose **Open**.  |
+| MacOS (Intel) | Console | [Download](../../releases/latest/download/PeggleConsole-macOS-osx-x64.zip) | The first time, right-click the app and choose **Open**.  |
+| Linux (x64, AppImage) | Console | [Download](../../releases/latest/download/PeggleConsole-x86_64.AppImage) | Make it executable, then run it.  |
+| Linux (x64, .tar.gz) | Console | [Download](../../releases/latest/download/PeggleHD-linux-x64.tar.gz) | Extract, then run `Peggle`. |
 
+- **iPhone** is the iPhone version, with widescreen and ultrawide support, best on phones.
 
-- **Peggle HD** is the iPad version (4:3), best on tablets and PCs.
-- **Peggle** is the iPhone version, with widescreen and ultrawide support, best on phones.
+- **Console** is the console version, with widescreen and ultrawide support, best on PCs and TVs.
 
-The two editions are separate apps, so both can be installed side by side. See [BUILDING.md](BUILDING.md) for more on installing each platform, and for building the game yourself.
+- **HD** is the iPad version (4:3), best on some tablets.
+
+The three editions are separate apps, so they can all be installed side by side. See [BUILDING.md](BUILDING.md) for more on installing each platform, and for building the game yourself.
 
 ## Custom Level Packs
 
@@ -59,15 +63,14 @@ Peggle Enhanced supports Nights custom level packs! To install them, place the .
 
 - **Will this get any more updates?**
 
-  If we think of cool stuff to add, likely. If we have to fix bugs, definitely.
+  Definitely. Especially for bugs, but it might get a few new features here and there. I consider the project complete now, though.
 
 - **Will any other PopCap Games get the same treatment?**
 
-  [Bookworm got it!](https://github.com/aidrum/bookworm-enhanced/) Any other iOS PopCap games will probably not. The reason being that there's already great ways of playing nearly all of the PopCap games that ever received an iOS port on modern devices. You can find these on the "MORE GAMES" button in-game.
+  [Bookworm](https://github.com/aidrum/bookworm-enhanced/) and [Bejeweled 2 iOS](https://github.com/aidrum/bejeweled-2-enhanced/) got it! Any other iOS PopCap games will probably not. The reason being that there's already great ways of playing nearly all of the PopCap games that ever received an iOS port on modern devices. You can find these on the "MORE GAMES" button in-game.
+  
+  Keep in mind that these two are made for mobile devices, especially Bejeweled 2, which will not be a comfortable experience on desktop.
 
-- **What devices are supported?**
-
-  Any Android device with an armv7, arm64 or x64 processor running Android 6.0 or later.
 
 - **What devices was this tested on?**
 
@@ -80,15 +83,15 @@ Peggle Enhanced supports Nights custom level packs! To install them, place the .
 
 - **Does it support controllers?**
 
-  Yes. In a level the left stick aims (hold LB/RB, L1/R1 on PlayStation, for slow aim), LT/RT or the D-pad nudge the aim, A fires, X fast-forwards, Y zooms and Start pauses. In menus the left stick moves a pointer, A clicks and B goes back. Stick aim speed can be changed in Extra Options. Any controller your device supports should work; on iPhone, iPad and Mac that means Xbox, PlayStation, Switch Pro or MFi controllers.
+  Yes. In a level the left stick aims (hold LB/RB, L1/R1 on PlayStation, for slow aim), LT/RT or the D-pad nudge the aim, A fires, X fast-forwards, Y opens the replay menu, Select zooms and Start pauses. Stick aim speed can be changed in Extra Options. Any controller your device supports should work, and, in console edition, be detected for glyphs automatically.
 
 - **Why do some textures look different from the original iOS version?**
 
-  On the non-HD version, a small number of textures were modified or added to make them look better on ultrawide displays. These replacement textures were taken from the Peggle console version.
+  On the iPhone version, a small number of textures were modified or added to make them look better on ultrawide displays. These replacement textures were taken from the Peggle console version.
 
 - **Dynamic music??**
 
-  Maybe in the future, but unlikely. If it does get added, it will be a setting due to performance concerns on lower end devices.
+  As of 2.0, Peggle Enhanced has dynamic music from the PC version of Peggle and Peggle Nights!
 
 - **Was AI used to generate graphics or music?**
 
@@ -96,4 +99,4 @@ Peggle Enhanced supports Nights custom level packs! To install them, place the .
 
 - **Why was AI used for the code?**
 
-  We do not have the time or resources needed to do a full analysis of the iOS code manually. We playtested it for a while, even comparing it with real hardware to ensure the game was working right/accurately. (HD: iPad 3 - Original: iPhone 4S)
+  We do not have the time or resources needed to do a full analysis of the iOS or console code manually. We playtested it for a while, even comparing it with real hardware to ensure the game was working right/accurately. (HD: iPad 3 - Original: iPhone 4S - Console: PS3)
